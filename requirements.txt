@@ -1,0 +1,6 @@
+# Python dependencies for QA checks, image verification, and Hugging Face 3D client
+numpy==2.2.6
+OpenImageIO==3.1.20.0
+scikit-image==0.25.2
+Pillow>=11.0.0
+gradio_client==2.7.2

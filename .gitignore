@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Blender binaries, downloads, and texture caches
+blender-*/
+*.tar.xz
+*.sha256
+*.tx
+*.blend1
+*.blend2
+.cache/
+
+# Heavy generated outputs (shipped via GitHub Releases / Actions artifacts, not git)
+build/
+renders/
+out/
+bakes/
+assets/downloads/
+assets/cache/
+
+# Keep small QA evidence files tracked, ignore huge raw temporary scratch dumps
+qa/evidence/**/tmp/
+*.tmp
+*.log
