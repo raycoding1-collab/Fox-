@@ -1,0 +1,98 @@
+name: Assemble Master Film & Publish Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to publish (e.g. v1.0.0-final)"
+        required: true
+        default: "v1.0.0-master"
+      expected_frames:
+        description: "Expected total frames in assembled loop"
+        required: true
+        default: "3456"
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python QA dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download all rendered chunk artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: render-r*
+          path: build/segments
+
+      - name: Join segments, run film-level checks (A5/A6/D1), and encode deliverables
+        run: |
+          mkdir -p build/deliverables build/seam_check
+          find build/segments -name '*.mkv' | sort | awk '{print "file \x27" $0 "\x27"}' > build/concat.txt
+          test -s build/concat.txt
+
+          # Concatenate lossless FFV1 master
+          ffmpeg -y -f concat -safe 0 -i build/concat.txt -c copy build/deliverables/master_lossless.mkv
+
+          # Verify frame count & resolution (D1)
+          FRAME_COUNT=$(ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=nb_read_frames -of default=nokey=1:noprint_wrappers=1 \
+            build/deliverables/master_lossless.mkv)
+          echo "Assembled frame count: $FRAME_COUNT (expected: ${{ inputs.expected_frames }})"
+          test "$FRAME_COUNT" -eq "${{ inputs.expected_frames }}"
+
+          # Extract seam frames (1, 2, N-1, N) for A6 loop seam check
+          N="$FRAME_COUNT"
+          ffmpeg -y -i build/deliverables/master_lossless.mkv -vf "select='eq(n,0)'" -vframes 1 build/seam_check/f0001.png
+          ffmpeg -y -i build/deliverables/master_lossless.mkv -vf "select='eq(n,1)'" -vframes 1 build/seam_check/f0002.png
+          ffmpeg -y -i build/deliverables/master_lossless.mkv -vf "select='eq(n,$((N-2)))'" -vframes 1 build/seam_check/f_prev.png
+          ffmpeg -y -i build/deliverables/master_lossless.mkv -vf "select='eq(n,$((N-1)))'" -vframes 1 build/seam_check/f_last.png
+
+          python3 qa/tools/check_loop.py \
+            --first build/seam_check/f0001.png \
+            --last build/seam_check/f_last.png \
+            --second build/seam_check/f0002.png \
+            --penultimate build/seam_check/f_prev.png \
+            --output build/deliverables/loop_check_a6.json
+
+          # Encode graded H.265 10-bit master (3840x2160, 24 fps)
+          ffmpeg -y -i build/deliverables/master_lossless.mkv \
+            -c:v libx265 -preset slow -crf 14 -pix_fmt yuv420p10le \
+            -tag:v hvc1 -movflags +faststart \
+            build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4
+
+          # Encode H.264 8-bit compatibility delivery copy
+          ffmpeg -y -i build/deliverables/master_lossless.mkv \
+            -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p \
+            -movflags +faststart \
+            build/deliverables/white_fox_four_seasons_4k_h264.mp4
+
+      - name: Publish deliverables to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ inputs.release_tag }}" >/dev/null 2>&1 || \
+            gh release create "${{ inputs.release_tag }}" \
+              --title "The White Fox of the Four Seasons (${{ inputs.release_tag }})" \
+              --notes "Automated 4K 24fps master release (H.265 10-bit + H.264 + A6 QA report)."
+          gh release upload "${{ inputs.release_tag }}" \
+            build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
+            build/deliverables/white_fox_four_seasons_4k_h264.mp4 \
+            build/deliverables/loop_check_a6.json \
+            --clobber

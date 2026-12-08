@@ -1,0 +1,120 @@
+name: QA Preview Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      cameras:
+        description: "QA cameras to render ('all' or comma-separated list)"
+        required: true
+        default: "all"
+      width:
+        description: "Render width (px)"
+        required: true
+        default: "960"
+      height:
+        description: "Render height (px)"
+        required: true
+        default: "540"
+      samples:
+        description: "Cycles CPU sample count"
+        required: true
+        default: "32"
+      frame:
+        description: "Frame number to render"
+        required: true
+        default: "1"
+      view_transform:
+        description: "Color management view transform"
+        type: choice
+        options:
+          - AgX
+          - ACES 2.0
+        default: "AgX"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python QA dependencies
+        run: pip install -r requirements.txt
+
+      - name: Cache Blender 5.2.5 LTS download
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/blender-downloads
+          key: blender-5.2.5-linux-x64-6a93f131
+
+      - name: Install pinned Blender 5.2.5 LTS
+        run: bash scripts/install_blender.sh
+
+      - name: Build scene deterministically
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
+            --output build/scene.blend \
+            --view-transform "${{ inputs.view_transform }}"
+
+      - name: Render QA cameras (Cycles CPU)
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P scene/render_qa.py -- \
+            --cameras "${{ inputs.cameras }}" \
+            --width "${{ inputs.width }}" \
+            --height "${{ inputs.height }}" \
+            --samples "${{ inputs.samples }}" \
+            --frame "${{ inputs.frame }}" \
+            --view-transform "${{ inputs.view_transform }}" \
+            --out-dir build/preview 2>&1 | tee build/preview_time.log
+
+      - name: Run Layer A QA checks
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          EXPECTED_COUNT=""
+          if [ "${{ inputs.cameras }}" = "all" ]; then
+            EXPECTED_COUNT="--expected-count 6"
+          fi
+          python3 qa/tools/run_qa_suite.py \
+            --render-dir build/preview \
+            --expected-width "${{ inputs.width }}" \
+            --expected-height "${{ inputs.height }}" \
+            $EXPECTED_COUNT \
+            --blend build/scene.blend \
+            --blender "$BLENDER_BIN" \
+            --output build/preview/qa_report.json
+
+      - name: Report disk footprint
+        if: always()
+        run: |
+          du -sh "$HOME/.local/blender-5.2.5" build/
+          df -h /
+
+      - name: Upload preview images and QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-preview-f${{ inputs.frame }}-${{ inputs.width }}x${{ inputs.height }}
+          path: |
+            build/preview/*.png
+            build/preview/*.exr
+            build/preview/*.json
+            build/preview/firefly_crops/
+            build/preview_time.log
+          retention-days: 14

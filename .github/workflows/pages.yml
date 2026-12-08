@@ -1,0 +1,82 @@
+name: Build & Deploy GitHub Pages Showcase
+
+on:
+  workflow_dispatch:
+    inputs:
+      stills_release_tag:
+        description: "Optional GitHub Release tag containing 8K hero stills and 360 orbit frames"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install libvips for DZI deep-zoom tiling
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libvips-tools
+
+      - name: Prepare showcase site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site_dist/stills site_dist/orbit
+          if [ -d "site" ]; then
+            cp -r site/* site_dist/
+          else
+            cat <<'HTML' > site_dist/index.html
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <title>The White Fox of the Four Seasons</title>
+          </head>
+          <body>
+            <h1>The White Fox of the Four Seasons</h1>
+            <p>Interactive OpenSeadragon 8K deep-zoom and 360° drag-to-orbit viewers will be populated at Phase 7.</p>
+          </body>
+          </html>
+          HTML
+          fi
+
+          if [ -n "${{ inputs.stills_release_tag }}" ]; then
+            mkdir -p build/release_assets
+            gh release download "${{ inputs.stills_release_tag }}" --dir build/release_assets || true
+            for img in build/release_assets/*_8k.png; do
+              [ -f "$img" ] || continue
+              base=$(basename "$img" .png)
+              vips dzsave "$img" "site_dist/stills/${base}" --tile-size 256 --overlap 1 --suffix .jpg[Q=92]
+            done
+            if [ -f build/release_assets/orbit_frames.tar.gz ]; then
+              tar -xzf build/release_assets/orbit_frames.tar.gz -C site_dist/orbit/
+            fi
+          fi
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site_dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

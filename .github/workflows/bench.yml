@@ -1,0 +1,149 @@
+name: Benchmark & Sampling Adequacy
+
+on:
+  workflow_dispatch:
+    inputs:
+      cameras:
+        description: "Benchmark cameras (comma-separated)"
+        required: true
+        default: "qa_wide,qa_eye_macro,qa_water_edge"
+      width:
+        description: "Benchmark width (px)"
+        required: true
+        default: "3840"
+      height:
+        description: "Benchmark height (px)"
+        required: true
+        default: "2160"
+      samples:
+        description: "Target final samples (4x reference renders at 4 * samples)"
+        required: true
+        default: "128"
+      frame:
+        description: "Frame number to benchmark"
+        required: true
+        default: "1"
+      view_transform:
+        description: "Color management view transform"
+        type: choice
+        options:
+          - AgX
+          - ACES 2.0
+        default: "AgX"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python QA dependencies
+        run: pip install -r requirements.txt
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/blender-downloads
+          key: blender-5.2.5-linux-x64-6a93f131
+
+      - name: Install pinned Blender 5.2.5 LTS
+        run: bash scripts/install_blender.sh
+
+      - name: Build scene
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
+            --output build/scene.blend \
+            --view-transform "${{ inputs.view_transform }}"
+
+      - name: Render target-sample benchmark frames
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P scene/render_qa.py -- \
+            --cameras "${{ inputs.cameras }}" \
+            --width "${{ inputs.width }}" \
+            --height "${{ inputs.height }}" \
+            --samples "${{ inputs.samples }}" \
+            --frame "${{ inputs.frame }}" \
+            --view-transform "${{ inputs.view_transform }}" \
+            --out-dir build/bench_target 2>&1 | tee build/bench_target.log
+
+      - name: Render 4x-sample reference frames
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          REF_SAMPLES=$(( ${{ inputs.samples }} * 4 ))
+          /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P scene/render_qa.py -- \
+            --cameras "${{ inputs.cameras }}" \
+            --width "${{ inputs.width }}" \
+            --height "${{ inputs.height }}" \
+            --samples "$REF_SAMPLES" \
+            --frame "${{ inputs.frame }}" \
+            --view-transform "${{ inputs.view_transform }}" \
+            --seed-offset 1000 \
+            --out-dir build/bench_ref 2>&1 | tee build/bench_ref.log
+
+      - name: Evaluate A3 sampling adequacy & A12 budget report
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from qa.tools.check_ssim import compare_images
+          from qa.tools.common import write_json
+
+          target_meta = json.loads(Path("build/bench_target/render_meta.json").read_text())
+          ref_meta = json.loads(Path("build/bench_ref/render_meta.json").read_text())
+
+          comparisons = []
+          for entry in target_meta["renders"]:
+              cam = entry["camera"]
+              t_png = Path("build/bench_target") / entry["png"]
+              r_png = Path("build/bench_ref") / entry["png"]
+              res = compare_images(t_png, r_png, mode="A3")
+              res["minutes_per_frame"] = round(entry["elapsed_sec"] / 60.0, 3)
+              res["peak_rss_mb"] = entry["peak_rss_mb"]
+              comparisons.append(res)
+
+          peak_gb = max(target_meta["peak_rss_gb"], ref_meta["peak_rss_gb"])
+          avg_min = sum(c["minutes_per_frame"] for c in comparisons) / max(1, len(comparisons))
+          frames_per_6h_job = int(330.0 / max(avg_min, 0.01))
+          summary = {
+              "peak_rss_gb": peak_gb,
+              "ram_pass": peak_gb < 12.0,
+              "avg_minutes_per_frame": round(avg_min, 3),
+              "est_frames_per_job_5h30m": frames_per_6h_job,
+              "est_frames_per_20job_round": frames_per_6h_job * 20,
+              "a3_pass": all(c["pass"] for c in comparisons),
+              "comparisons": comparisons,
+          }
+          write_json("build/bench_report.json", summary)
+          print(json.dumps(summary, indent=2))
+          if not (summary["ram_pass"] and summary["a3_pass"]):
+              raise SystemExit(1)
+          PY
+
+      - name: Upload benchmark artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-f${{ inputs.frame }}-${{ inputs.width }}x${{ inputs.height }}-${{ inputs.samples }}spp
+          path: |
+            build/bench_report.json
+            build/bench_target/*.png
+            build/bench_target/render_meta.json
+            build/bench_ref/*.png
+            build/bench_ref/render_meta.json
+            build/*.log
+          retention-days: 14

@@ -1,0 +1,65 @@
+name: Simulation & Cache Bake
+
+on:
+  workflow_dispatch:
+    inputs:
+      bake_script:
+        description: "Path to headless Blender bake script (e.g. scene/bake_caches.py)"
+        required: true
+        default: "scene/bake_caches.py"
+      release_tag:
+        description: "Optional GitHub Release tag to attach baked cache tarball (leave blank for artifact only)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/blender-downloads
+          key: blender-5.2.5-linux-x64-6a93f131
+
+      - name: Install pinned Blender 5.2.5 LTS
+        run: bash scripts/install_blender.sh
+
+      - name: Build scene & run bake script
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- --output build/scene.blend
+          mkdir -p bakes
+          if [ -f "${{ inputs.bake_script }}" ]; then
+            /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P "${{ inputs.bake_script }}" -- --out-dir bakes
+          else
+            echo "No non-frame-pure bake script present (${{ inputs.bake_script }}); scene is 100% frame-pure." > bakes/README.txt
+          fi
+          tar -czf build/bakes.tar.gz bakes/
+          ls -lh build/bakes.tar.gz
+
+      - name: Upload baked cache artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene-bakes
+          path: build/bakes.tar.gz
+          retention-days: 14
+
+      - name: Attach to GitHub Release (if tag provided)
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ inputs.release_tag }}" >/dev/null 2>&1 || \
+            gh release create "${{ inputs.release_tag }}" --title "Baked Caches (${{ inputs.release_tag }})" --notes "Automated bake output"
+          gh release upload "${{ inputs.release_tag }}" build/bakes.tar.gz --clobber

@@ -1,0 +1,164 @@
+name: Production Render Round (20 Parallel Jobs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      round:
+        description: "Round number (1-indexed; computes chunks for this round)"
+        required: true
+        default: "1"
+      frames_per_job:
+        description: "Frames rendered per matrix job"
+        required: true
+        default: "12"
+      total_frames:
+        description: "Total frames in film loop"
+        required: true
+        default: "3456"
+      width:
+        description: "Frame width (px)"
+        required: true
+        default: "3840"
+      height:
+        description: "Frame height (px)"
+        required: true
+        default: "2160"
+      samples:
+        description: "Cycles CPU sample count"
+        required: true
+        default: "128"
+      camera:
+        description: "Camera name to render"
+        required: true
+        default: "qa_wide"
+      view_transform:
+        description: "Color management view transform"
+        type: choice
+        options:
+          - AgX
+          - ACES 2.0
+        default: "AgX"
+
+permissions:
+  contents: read
+
+jobs:
+  plan_round:
+    runs-on: ubuntu-latest
+    outputs:
+      chunks: ${{ steps.calc.outputs.chunks }}
+    steps:
+      - name: Compute contiguous frame chunks for round ${{ inputs.round }}
+        id: calc
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          round_num = int("${{ inputs.round }}")
+          fpj = int("${{ inputs.frames_per_job }}")
+          total = int("${{ inputs.total_frames }}")
+          jobs_per_round = 20
+
+          round_start = (round_num - 1) * jobs_per_round * fpj + 1
+          chunks = []
+          for idx in range(jobs_per_round):
+              f_start = round_start + idx * fpj
+              if f_start > total:
+                  break
+              f_end = min(total, f_start + fpj - 1)
+              chunks.append({
+                  "slot": f"{idx + 1:02d}",
+                  "frame_start": f_start,
+                  "frame_end": f_end,
+              })
+
+          if not chunks:
+              raise SystemExit(f"Round {round_num} starts past total_frames={total}")
+
+          out = json.dumps(chunks)
+          print("Planned chunks:", out)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"chunks={out}\n")
+          PY
+
+  render_chunk:
+    needs: plan_round
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: ${{ fromJson(needs.plan_round.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python QA dependencies
+        run: pip install -r requirements.txt
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/blender-downloads
+          key: blender-5.2.5-linux-x64-6a93f131
+
+      - name: Install pinned Blender 5.2.5 LTS
+        run: bash scripts/install_blender.sh
+
+      - name: Build scene deterministically
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
+            --output build/scene.blend \
+            --view-transform "${{ inputs.view_transform }}"
+
+      - name: Render contiguous chunk (resumable)
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P scene/render_chunk.py -- \
+            --camera "${{ inputs.camera }}" \
+            --frame-start "${{ matrix.chunk.frame_start }}" \
+            --frame-end "${{ matrix.chunk.frame_end }}" \
+            --width "${{ inputs.width }}" \
+            --height "${{ inputs.height }}" \
+            --samples "${{ inputs.samples }}" \
+            --view-transform "${{ inputs.view_transform }}" \
+            --out-dir build/chunk
+
+      - name: Run Layer A frame checks on chunk
+        run: |
+          EXPECTED=$(( ${{ matrix.chunk.frame_end }} - ${{ matrix.chunk.frame_start }} + 1 ))
+          python3 qa/tools/run_qa_suite.py \
+            --render-dir build/chunk \
+            --expected-width "${{ inputs.width }}" \
+            --expected-height "${{ inputs.height }}" \
+            --expected-count "$EXPECTED" \
+            --output build/chunk/qa_report.json
+
+      - name: Encode lossless FFV1 segment
+        run: |
+          START_NUM="${{ matrix.chunk.frame_start }}"
+          ffmpeg -y -framerate 24 -start_number "$START_NUM" \
+            -i "build/chunk/frame_%05d.png" \
+            -c:v ffv1 -level 3 -pix_fmt rgb48le -g 1 \
+            "build/chunk/round${{ inputs.round }}_slot${{ matrix.chunk.slot }}.mkv"
+
+      - name: Upload compact segment, key EXRs, and QA report
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-r${{ inputs.round }}-slot${{ matrix.chunk.slot }}-f${{ matrix.chunk.frame_start }}-${{ matrix.chunk.frame_end }}
+          path: |
+            build/chunk/*.mkv
+            build/chunk/exr_stills/*.exr
+            build/chunk/chunk_meta.json
+            build/chunk/qa_report.json
+          retention-days: 7
