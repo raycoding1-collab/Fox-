@@ -1,0 +1,182 @@
+{
+  "check_id": "A13",
+  "name": "Reproducibility (same-runner clean rebuild + two distinct GitHub Actions runners, PNG & linear EXR)",
+  "threshold": "SSIM >= 0.995",
+  "run_a_id": 48114092527,
+  "run_b_id": 48114108347,
+  "same_runner_repeat_png": {
+    "check_id": "A13",
+    "name": "Reproducibility",
+    "test_file": "build/preview_repeat/qa_wide_f0001.png",
+    "ref_file": "build/preview/qa_wide_f0001.png",
+    "full_ssim": 1.0,
+    "full_psnr_db": 99.0,
+    "full_threshold": 0.995,
+    "full_pass": true,
+    "crops": {},
+    "pass": true
+  },
+  "same_runner_repeat_exr": {
+    "check_id": "A13",
+    "name": "Reproducibility",
+    "test_file": "build/preview_repeat/qa_wide_f0001.exr",
+    "ref_file": "build/preview/qa_wide_f0001.exr",
+    "full_ssim": 1.0,
+    "full_psnr_db": 99.0,
+    "full_threshold": 0.995,
+    "full_pass": true,
+    "crops": {},
+    "pass": true
+  },
+  "cross_runner_min_ssim_png": 0.997838,
+  "cross_runner_min_ssim_exr": 0.999712,
+  "cross_runner_png": [
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_wide_f0001.png",
+      "ref_file": "build/ci_b/preview/qa_wide_f0001.png",
+      "full_ssim": 0.998488,
+      "full_psnr_db": 55.661,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_medium_fox_f0001.png",
+      "ref_file": "build/ci_b/preview/qa_medium_fox_f0001.png",
+      "full_ssim": 0.999075,
+      "full_psnr_db": 57.838,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_face_closeup_f0001.png",
+      "ref_file": "build/ci_b/preview/qa_face_closeup_f0001.png",
+      "full_ssim": 0.999201,
+      "full_psnr_db": 59.163,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_eye_macro_f0001.png",
+      "ref_file": "build/ci_b/preview/qa_eye_macro_f0001.png",
+      "full_ssim": 0.999123,
+      "full_psnr_db": 58.975,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_water_edge_f0001.png",
+      "ref_file": "build/ci_b/preview/qa_water_edge_f0001.png",
+      "full_ssim": 0.997838,
+      "full_psnr_db": 54.484,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_canopy_f0001.png",
+      "ref_file": "build/ci_b/preview/qa_canopy_f0001.png",
+      "full_ssim": 0.999349,
+      "full_psnr_db": 58.517,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    }
+  ],
+  "cross_runner_exr": [
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_wide_f0001.exr",
+      "ref_file": "build/ci_b/preview/qa_wide_f0001.exr",
+      "full_ssim": 0.99975,
+      "full_psnr_db": 60.997,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_medium_fox_f0001.exr",
+      "ref_file": "build/ci_b/preview/qa_medium_fox_f0001.exr",
+      "full_ssim": 0.999856,
+      "full_psnr_db": 61.76,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_face_closeup_f0001.exr",
+      "ref_file": "build/ci_b/preview/qa_face_closeup_f0001.exr",
+      "full_ssim": 0.99986,
+      "full_psnr_db": 62.322,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_eye_macro_f0001.exr",
+      "ref_file": "build/ci_b/preview/qa_eye_macro_f0001.exr",
+      "full_ssim": 0.999782,
+      "full_psnr_db": 61.372,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_water_edge_f0001.exr",
+      "ref_file": "build/ci_b/preview/qa_water_edge_f0001.exr",
+      "full_ssim": 0.999712,
+      "full_psnr_db": 60.046,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    },
+    {
+      "check_id": "A13",
+      "name": "Reproducibility",
+      "test_file": "build/ci_a/preview/qa_canopy_f0001.exr",
+      "ref_file": "build/ci_b/preview/qa_canopy_f0001.exr",
+      "full_ssim": 0.999897,
+      "full_psnr_db": 63.671,
+      "full_threshold": 0.995,
+      "full_pass": true,
+      "crops": {},
+      "pass": true
+    }
+  ],
+  "pass": true
+}

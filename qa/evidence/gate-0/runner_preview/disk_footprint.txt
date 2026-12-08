@@ -1,0 +1,6 @@
+=== Disk Usage (du -sh) ===
+1.2G	/home/runner/.local/blender-5.2.5
+9.7M	build/
+=== Filesystem (df -h /) ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   60G   85G  42% /

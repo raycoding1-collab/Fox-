@@ -1,0 +1,714 @@
+{
+  "render_dir": "build/preview",
+  "blend_file": "build/scene.blend",
+  "pass": false,
+  "checks": {
+    "A1": {
+      "check_id": "A1",
+      "name": "Frame integrity",
+      "threshold": "100% frames exist, exact resolution, 0 NaN/Inf, mean_luma > 0.001",
+      "expected_count": 12,
+      "checked_count": 12,
+      "passed_count": 12,
+      "pass": true,
+      "frames": [
+        {
+          "file": "build/preview/qa_canopy_f0001.png",
+          "width": 960,
+          "height": 540,
+          "channels": 3,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.651387,
+          "max_luma": 0.981478,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_eye_macro_f0001.png",
+          "width": 960,
+          "height": 540,
+          "channels": 3,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.804775,
+          "max_luma": 1.0,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_face_closeup_f0001.png",
+          "width": 960,
+          "height": 540,
+          "channels": 3,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.687822,
+          "max_luma": 0.999717,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_medium_fox_f0001.png",
+          "width": 960,
+          "height": 540,
+          "channels": 3,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.662895,
+          "max_luma": 1.0,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_water_edge_f0001.png",
+          "width": 960,
+          "height": 540,
+          "channels": 3,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.551002,
+          "max_luma": 0.881169,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_wide_f0001.png",
+          "width": 960,
+          "height": 540,
+          "channels": 3,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.61908,
+          "max_luma": 0.89672,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_canopy_f0001.exr",
+          "width": 960,
+          "height": 540,
+          "channels": 4,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.566454,
+          "max_luma": 11.827637,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_eye_macro_f0001.exr",
+          "width": 960,
+          "height": 540,
+          "channels": 4,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 1.678903,
+          "max_luma": 457.574158,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_face_closeup_f0001.exr",
+          "width": 960,
+          "height": 540,
+          "channels": 4,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.864011,
+          "max_luma": 21.290432,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_medium_fox_f0001.exr",
+          "width": 960,
+          "height": 540,
+          "channels": 4,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.720428,
+          "max_luma": 43.395916,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_water_edge_f0001.exr",
+          "width": 960,
+          "height": 540,
+          "channels": 4,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.405482,
+          "max_luma": 2.730096,
+          "pass": true,
+          "issues": []
+        },
+        {
+          "file": "build/preview/qa_wide_f0001.exr",
+          "width": 960,
+          "height": 540,
+          "channels": 4,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.592268,
+          "max_luma": 3.857779,
+          "pass": true,
+          "issues": []
+        }
+      ]
+    },
+    "A2": {
+      "check_id": "A2",
+      "name": "Stray bright pixels (fireflies)",
+      "threshold": "0 unverified isolated bright pixels (>10x 5x5 local median)",
+      "checked_count": 6,
+      "total_unverified_fireflies": 3,
+      "pass": false,
+      "frames": [
+        {
+          "file": "build/preview/qa_canopy_f0001.exr",
+          "is_exr": true,
+          "unverified_firefly_count": 1,
+          "verified_highlight_count": 0,
+          "flagged": [
+            {
+              "x": 497,
+              "y": 505,
+              "cluster_px": 1,
+              "peak_luma": 11.8276,
+              "local_median": 0.5129,
+              "ratio": 23.06,
+              "crop_200pct": "build/preview/firefly_crops/qa_canopy_f0001_firefly_497_505_200pct.png"
+            }
+          ],
+          "pass": false
+        },
+        {
+          "file": "build/preview/qa_eye_macro_f0001.exr",
+          "is_exr": true,
+          "unverified_firefly_count": 0,
+          "verified_highlight_count": 0,
+          "flagged": [],
+          "pass": true
+        },
+        {
+          "file": "build/preview/qa_face_closeup_f0001.exr",
+          "is_exr": true,
+          "unverified_firefly_count": 1,
+          "verified_highlight_count": 0,
+          "flagged": [
+            {
+              "x": 408,
+              "y": 272,
+              "cluster_px": 2,
+              "peak_luma": 21.2904,
+              "local_median": 1.9799,
+              "ratio": 10.75,
+              "crop_200pct": "build/preview/firefly_crops/qa_face_closeup_f0001_firefly_408_272_200pct.png"
+            }
+          ],
+          "pass": false
+        },
+        {
+          "file": "build/preview/qa_medium_fox_f0001.exr",
+          "is_exr": true,
+          "unverified_firefly_count": 1,
+          "verified_highlight_count": 0,
+          "flagged": [
+            {
+              "x": 279,
+              "y": 451,
+              "cluster_px": 1,
+              "peak_luma": 2.7736,
+              "local_median": 0.2507,
+              "ratio": 11.06,
+              "crop_200pct": "build/preview/firefly_crops/qa_medium_fox_f0001_firefly_279_451_200pct.png"
+            }
+          ],
+          "pass": false
+        },
+        {
+          "file": "build/preview/qa_water_edge_f0001.exr",
+          "is_exr": true,
+          "unverified_firefly_count": 0,
+          "verified_highlight_count": 0,
+          "flagged": [],
+          "pass": true
+        },
+        {
+          "file": "build/preview/qa_wide_f0001.exr",
+          "is_exr": true,
+          "unverified_firefly_count": 0,
+          "verified_highlight_count": 0,
+          "flagged": [],
+          "pass": true
+        }
+      ]
+    },
+    "A7": {
+      "check_id": "A7",
+      "name": "Exposure & clipping",
+      "threshold": "<= 0.1% clipped pixels (excluding light sources/glints); 0% white fur clipping",
+      "checked_count": 6,
+      "pass": true,
+      "frames": [
+        {
+          "file": "build/preview/qa_canopy_f0001.png",
+          "clipped_pixels": 0,
+          "evaluated_pixels": 518400,
+          "clipped_percent": 0.0,
+          "max_allowed_percent": 0.1,
+          "fur_clipped_pixels": 0,
+          "pass": true
+        },
+        {
+          "file": "build/preview/qa_eye_macro_f0001.png",
+          "clipped_pixels": 30,
+          "evaluated_pixels": 518400,
+          "clipped_percent": 0.00579,
+          "max_allowed_percent": 0.1,
+          "fur_clipped_pixels": 0,
+          "pass": true
+        },
+        {
+          "file": "build/preview/qa_face_closeup_f0001.png",
+          "clipped_pixels": 2,
+          "evaluated_pixels": 518400,
+          "clipped_percent": 0.00039,
+          "max_allowed_percent": 0.1,
+          "fur_clipped_pixels": 0,
+          "pass": true
+        },
+        {
+          "file": "build/preview/qa_medium_fox_f0001.png",
+          "clipped_pixels": 10,
+          "evaluated_pixels": 518400,
+          "clipped_percent": 0.00193,
+          "max_allowed_percent": 0.1,
+          "fur_clipped_pixels": 0,
+          "pass": true
+        },
+        {
+          "file": "build/preview/qa_water_edge_f0001.png",
+          "clipped_pixels": 0,
+          "evaluated_pixels": 518400,
+          "clipped_percent": 0.0,
+          "max_allowed_percent": 0.1,
+          "fur_clipped_pixels": 0,
+          "pass": true
+        },
+        {
+          "file": "build/preview/qa_wide_f0001.png",
+          "clipped_pixels": 0,
+          "evaluated_pixels": 518400,
+          "clipped_percent": 0.0,
+          "max_allowed_percent": 0.1,
+          "fur_clipped_pixels": 0,
+          "pass": true
+        }
+      ]
+    },
+    "A8": {
+      "check_id": "A8",
+      "name": "Geometry hygiene",
+      "threshold": "0 non-manifold edges, 0 flipped/inconsistent normals, 0 NaN verts, 0 degenerate faces on evaluated hero meshes",
+      "checked_count": 11,
+      "pass": true,
+      "meshes": [
+        {
+          "object": "Armor_DoMaru_Proxy",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.0024,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "CherryTree_Hero",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 54.49061,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Eye_L",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 2e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Eye_R",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 2e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Hero",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.0843,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Nose",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 2e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Island_Main",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 63.12039,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Kabuto_Proxy",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.00556,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Katana_Scabbard_Proxy",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.00124,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Lake_Water",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 4133460.91853,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "StoneLantern_Hero",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.10946,
+          "flipped_normals": false,
+          "pass": true
+        }
+      ]
+    },
+    "A9": {
+      "check_id": "A9",
+      "name": "Interpenetration",
+      "threshold": "0 armor-body overlaps; < 0.5% fur points inside armor",
+      "armor_body_overlaps": [],
+      "fur_points_checked": 0,
+      "fur_points_inside_percent": 0.0,
+      "pass": true
+    },
+    "A10": {
+      "check_id": "A10",
+      "name": "Material plausibility",
+      "threshold": "All non-metal linear albedos (constants, textures, ramps, hair) in [0.02, 0.90]",
+      "checked_count": 11,
+      "pass": true,
+      "materials": [
+        {
+          "material": "Mat_AmberEye",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.58,
+                0.32,
+                0.06
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_BlackLacquer",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.03,
+                0.03,
+                0.035
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_BlossomProxy",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.82,
+                0.62,
+                0.68
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_CherryBark",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.14,
+                0.1,
+                0.08
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_Granite",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.22,
+                0.21,
+                0.2
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_Lakebed",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.14,
+                0.16,
+                0.13
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_LakeWater",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.78,
+                0.86,
+                0.84
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_LanternStone",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.28,
+                0.27,
+                0.25
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_Moss",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.11,
+                0.24,
+                0.08
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_NoseLeather",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.04,
+                0.04,
+                0.045
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_WhiteFurProxy",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.8,
+                0.78,
+                0.74
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        }
+      ]
+    },
+    "A11": {
+      "check_id": "A11",
+      "name": "Real-world scale",
+      "threshold": "Within +/-10% of brief targets",
+      "pass": true,
+      "objects": [
+        {
+          "object": "Island_Main",
+          "metric": "diameter_xy",
+          "target_m": 9.0,
+          "measured_m": 9.2045,
+          "rel_error_percent": 2.27,
+          "tolerance_percent": 10.0,
+          "pass": true
+        },
+        {
+          "object": "Fox_Hero",
+          "metric": "height_z",
+          "target_m": 1.15,
+          "measured_m": 1.1497,
+          "rel_error_percent": 0.02,
+          "tolerance_percent": 10.0,
+          "pass": true
+        },
+        {
+          "object": "CherryTree_Hero",
+          "metric": "height_z",
+          "target_m": 6.8,
+          "measured_m": 6.4448,
+          "rel_error_percent": 5.22,
+          "tolerance_percent": 10.0,
+          "pass": true
+        },
+        {
+          "object": "StoneLantern_Hero",
+          "metric": "height_z",
+          "target_m": 1.35,
+          "measured_m": 1.35,
+          "rel_error_percent": 0.0,
+          "tolerance_percent": 10.0,
+          "pass": true
+        }
+      ]
+    },
+    "A14": {
+      "check_id": "A14",
+      "name": "Timing & SeasonController",
+      "threshold": "4 transitions of 10-20 s each; all 10 SeasonController properties present",
+      "missing_properties": [],
+      "transition_durations_sec": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "total_frames": 3456,
+      "pass": true
+    },
+    "A12_RAM": {
+      "check_id": "A12",
+      "name": "Peak RAM footprint",
+      "threshold": "< 12.0 GB peak RSS per frame",
+      "peak_rss_gb": 1.0657,
+      "pass": true
+    },
+    "A12_DISK": {
+      "check_id": "A12_DISK",
+      "name": "Disk footprint (Blender + scene + caches)",
+      "threshold": "< 10.0 GB total footprint",
+      "total_gb": 1.1735,
+      "max_gb": 10.0,
+      "breakdown_gb": {
+        "/home/runner/.local/blender-5.2.5": 1.1641,
+        "build": 0.0093
+      },
+      "pass": true
+    }
+  }
+}

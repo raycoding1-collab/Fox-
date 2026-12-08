@@ -1,0 +1,12 @@
+{
+  "check_id": "A13",
+  "name": "Reproducibility",
+  "test_file": "build/preview_repeat/qa_wide_f0001.exr",
+  "ref_file": "build/preview/qa_wide_f0001.exr",
+  "full_ssim": 1.0,
+  "full_psnr_db": 99.0,
+  "full_threshold": 0.995,
+  "full_pass": true,
+  "crops": {},
+  "pass": true
+}

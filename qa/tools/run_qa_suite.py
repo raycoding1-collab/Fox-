@@ -65,6 +65,7 @@ def main() -> int:
     parser.add_argument("--blend", default=None, help="Optional .blend file for A8/A9/A10/A11/A14 scene checks")
     parser.add_argument("--blender", default="blender", help="Path to Blender 5.2.5 binary")
     parser.add_argument("--disk-paths", nargs="*", default=None, help="Paths to sum for A12_DISK (< 10.0 GB)")
+    parser.add_argument("--firefly-allowlist", default=None, help="Optional JSON of critic-verified physical highlights (A2)")
     parser.add_argument("--output", default=None, help="Consolidated JSON report output path")
     args = parser.parse_args()
 
@@ -87,7 +88,8 @@ def main() -> int:
 
     # A2: Stray bright pixels on EXR (preferred linear) or PNG fallback
     a2_targets = exr_files if exr_files else png_files
-    a2 = check_fireflies(a2_targets, crop_dir=render_dir / "firefly_crops")
+    allow_map = json.loads(Path(args.firefly_allowlist).read_text(encoding="utf-8")) if args.firefly_allowlist else None
+    a2 = check_fireflies(a2_targets, crop_dir=render_dir / "firefly_crops", allowlist_map=allow_map)
 
     # A7: Exposure & clipping on display-referred PNGs
     a7 = check_exposure(png_files)

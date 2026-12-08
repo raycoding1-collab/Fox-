@@ -38,6 +38,10 @@ on:
         description: "Optional GitHub Release tag providing bakes.tar.gz"
         required: false
         default: ""
+      firefly_allowlist:
+        description: "Optional path to critic-verified physical highlights JSON (A2)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -55,6 +59,7 @@ jobs:
       VIEW_TRANSFORM: ${{ inputs.view_transform }}
       REPRO_REPEAT: ${{ inputs.repro_repeat }}
       BAKES_RELEASE_TAG: ${{ inputs.bakes_release_tag }}
+      FIREFLY_ALLOWLIST: ${{ inputs.firefly_allowlist }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -152,6 +157,10 @@ jobs:
           if [ "$CAMERAS" = "all" ]; then
             EXPECTED_COUNT="--expected-count 6"
           fi
+          ALLOW_ARG=""
+          if [ -n "$FIREFLY_ALLOWLIST" ] && [ -f "$FIREFLY_ALLOWLIST" ]; then
+            ALLOW_ARG="--firefly-allowlist $FIREFLY_ALLOWLIST"
+          fi
           python3 qa/tools/run_qa_suite.py \
             --render-dir build/preview \
             --expected-width "$WIDTH" \
@@ -160,6 +169,7 @@ jobs:
             --blend build/scene.blend \
             --blender "$BLENDER_BIN" \
             --disk-paths "$HOME/.local/blender-5.2.5" build \
+            $ALLOW_ARG \
             --output build/preview/qa_report.json
 
       - name: Upload preview images, disk report, and QA report

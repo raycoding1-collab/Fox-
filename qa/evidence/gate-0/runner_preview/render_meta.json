@@ -1,0 +1,80 @@
+{
+  "blender_version": "5.2.5 LTS",
+  "working_space": "ACEScg",
+  "view_transform": "AgX",
+  "peak_rss_gb": 1.0657,
+  "renders": [
+    {
+      "camera": "qa_wide",
+      "frame": 1,
+      "width": 960,
+      "height": 540,
+      "samples": 32,
+      "view_transform": "AgX",
+      "elapsed_sec": 33.867,
+      "peak_rss_mb": 931.42,
+      "png": "qa_wide_f0001.png",
+      "exr": "qa_wide_f0001.exr"
+    },
+    {
+      "camera": "qa_medium_fox",
+      "frame": 1,
+      "width": 960,
+      "height": 540,
+      "samples": 32,
+      "view_transform": "AgX",
+      "elapsed_sec": 30.625,
+      "peak_rss_mb": 1040.53,
+      "png": "qa_medium_fox_f0001.png",
+      "exr": "qa_medium_fox_f0001.exr"
+    },
+    {
+      "camera": "qa_face_closeup",
+      "frame": 1,
+      "width": 960,
+      "height": 540,
+      "samples": 32,
+      "view_transform": "AgX",
+      "elapsed_sec": 30.496,
+      "peak_rss_mb": 1040.53,
+      "png": "qa_face_closeup_f0001.png",
+      "exr": "qa_face_closeup_f0001.exr"
+    },
+    {
+      "camera": "qa_eye_macro",
+      "frame": 1,
+      "width": 960,
+      "height": 540,
+      "samples": 32,
+      "view_transform": "AgX",
+      "elapsed_sec": 37.038,
+      "peak_rss_mb": 1091.29,
+      "png": "qa_eye_macro_f0001.png",
+      "exr": "qa_eye_macro_f0001.exr"
+    },
+    {
+      "camera": "qa_water_edge",
+      "frame": 1,
+      "width": 960,
+      "height": 540,
+      "samples": 32,
+      "view_transform": "AgX",
+      "elapsed_sec": 40.446,
+      "peak_rss_mb": 1091.29,
+      "png": "qa_water_edge_f0001.png",
+      "exr": "qa_water_edge_f0001.exr"
+    },
+    {
+      "camera": "qa_canopy",
+      "frame": 1,
+      "width": 960,
+      "height": 540,
+      "samples": 32,
+      "view_transform": "AgX",
+      "elapsed_sec": 17.807,
+      "peak_rss_mb": 1091.29,
+      "png": "qa_canopy_f0001.png",
+      "exr": "qa_canopy_f0001.exr"
+    }
+  ]
+}

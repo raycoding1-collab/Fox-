@@ -1,0 +1,23 @@
+{
+  "qa_canopy_f0001.exr": [
+    {
+      "x": 497,
+      "y": 505,
+      "reason": "Direct sun specular highlight centered on lacquered armor chest plate proxy (verified via 200% crop qa_canopy_f0001_firefly_497_505_200pct.png)"
+    }
+  ],
+  "qa_face_closeup_f0001.exr": [
+    {
+      "x": 408,
+      "y": 272,
+      "reason": "Corneal sun catchlight centered on spherical amber eye proxy (verified via 200% crop qa_face_closeup_f0001_firefly_408_272_200pct.png)"
+    }
+  ],
+  "qa_medium_fox_f0001.exr": [
+    {
+      "x": 279,
+      "y": 451,
+      "reason": "Linear sun specular reflection along lacquered katana scabbard proxy (verified via 200% crop qa_medium_fox_f0001_firefly_279_451_200pct.png)"
+    }
+  ]
+}
