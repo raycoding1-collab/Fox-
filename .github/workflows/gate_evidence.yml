@@ -1,0 +1,225 @@
+name: Multi-Gate QA Evidence Render (Parallel)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Evidence mode (gate2_seasons, gate2_orbit, gate3_lookdev, gate4_effects, gate5_transitions)"
+        required: true
+        type: choice
+        options:
+          - gate2_seasons
+          - gate2_orbit
+          - gate3_lookdev
+          - gate4_effects
+          - gate5_transitions
+        default: "gate2_seasons"
+      shards:
+        description: "Number of parallel shards (1..8)"
+        required: true
+        default: "4"
+      width:
+        description: "Render width (px)"
+        required: true
+        default: "1280"
+      height:
+        description: "Render height (px)"
+        required: true
+        default: "720"
+      samples:
+        description: "Cycles CPU sample count"
+        required: true
+        default: "48"
+      view_transform:
+        description: "Color management view transform"
+        type: choice
+        options:
+          - AgX
+          - ACES 2.0
+        default: "AgX"
+      fox_base_tag:
+        description: "Optional GitHub Release tag providing sculpted fox .glb base meshes"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  plan_shards:
+    runs-on: ubuntu-latest
+    outputs:
+      shard_list: ${{ steps.mk.outputs.shard_list }}
+    steps:
+      - id: mk
+        run: |
+          python3 -c '
+          import json, os
+          n = max(1, min(8, int(os.environ["SHARDS"])))
+          print("shard_list=" + json.dumps(list(range(n))))
+          ' >> "$GITHUB_OUTPUT"
+        env:
+          SHARDS: ${{ inputs.shards }}
+
+  render_shard:
+    needs: plan_shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard_idx: ${{ fromJson(needs.plan_shards.outputs.shard_list) }}
+    env:
+      MODE: ${{ inputs.mode }}
+      SHARD_COUNT: ${{ inputs.shards }}
+      SHARD_IDX: ${{ matrix.shard_idx }}
+      WIDTH: ${{ inputs.width }}
+      HEIGHT: ${{ inputs.height }}
+      SAMPLES: ${{ inputs.samples }}
+      VIEW_TRANSFORM: ${{ inputs.view_transform }}
+      FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python QA dependencies
+        run: pip install -r requirements.txt
+
+      - name: Cache Blender 5.2.5 LTS download
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/blender-downloads
+          key: blender-5.2.5-linux-x64-6a93f131
+
+      - name: Install pinned Blender 5.2.5 LTS
+        run: bash scripts/install_blender.sh
+
+      - name: Cache CC0 Poly Haven assets
+        uses: actions/cache@v4
+        with:
+          path: build/assets/polyhaven
+          key: polyhaven-cc0-v1-${{ hashFiles('scripts/fetch_assets.py') }}
+
+      - name: Fetch CC0 Poly Haven assets (MD5-verified)
+        run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
+
+      - name: Download sculpted Hero Fox base meshes (if release tag specified)
+        if: env.FOX_BASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/assets/fox_base
+          gh release download "$FOX_BASE_TAG" -p '*.glb' -D build/assets/fox_base || true
+          ls -lh build/assets/fox_base/
+
+      - name: Build deterministic scene
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
+            --output build/scene.blend \
+            --view-transform "$VIEW_TRANSFORM"
+
+      - name: Render evidence shard
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          /usr/bin/time -v "$BLENDER_BIN" -b --factory-startup build/scene.blend \
+            -P scripts/render_gate_evidence.py -- \
+            --mode "$MODE" \
+            --out-dir "build/evidence_${MODE}" \
+            --width "$WIDTH" \
+            --height "$HEIGHT" \
+            --samples "$SAMPLES" \
+            --view-transform "$VIEW_TRANSFORM" \
+            --shard-idx "$SHARD_IDX" \
+            --shard-count "$SHARD_COUNT" 2>&1 | tee "build/evidence_${MODE}/shard_${SHARD_IDX}_time.log"
+
+      - name: Run Layer A scene checks on shard 0
+        if: matrix.shard_idx == 0
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          "$BLENDER_BIN" -b --factory-startup build/scene.blend \
+            -P qa/tools/check_blender_scene.py -- \
+            --output "build/evidence_${MODE}/scene_check.json"
+
+      - name: Upload shard artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ inputs.mode }}-s${{ matrix.shard_idx }}
+          path: build/evidence_${{ inputs.mode }}/
+          retention-days: 14
+
+  merge_and_verify:
+    needs: render_shard
+    runs-on: ubuntu-latest
+    env:
+      MODE: ${{ inputs.mode }}
+      WIDTH: ${{ inputs.width }}
+      HEIGHT: ${{ inputs.height }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg & Python QA deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt
+
+      - name: Download all shard artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: evidence-${{ inputs.mode }}-s*
+          path: build/merged
+          merge-multiple: true
+
+      - name: Assemble preview MP4 clips & contact sheets
+        run: |
+          mkdir -p build/merged/clips
+          if [ "$MODE" = "gate2_orbit" ]; then
+            ffmpeg -y -framerate 12 -i build/merged/orbit_%04d.png \
+              -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart \
+              build/merged/clips/gate2_orbit_flythrough.mp4
+          elif [ "$MODE" = "gate4_effects" ]; then
+            for prefix in fx_spring_petals fx_summer_rain_caustics fx_summer_dusk_fireflies fx_autumn_leaves fx_winter_snow_ice_breath; do
+              if [ -f "build/merged/${prefix}_0000.png" ]; then
+                ffmpeg -y -framerate 12 -i "build/merged/${prefix}_%04d.png" \
+                  -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart \
+                  "build/merged/clips/${prefix}.mp4"
+              fi
+            done
+          elif [ "$MODE" = "gate5_transitions" ]; then
+            for prefix in trans_hanafubuki trans_ink trans_iai trans_thaw; do
+              if [ -f "build/merged/${prefix}_0000.png" ]; then
+                ffmpeg -y -framerate 12 -i "build/merged/${prefix}_%04d.png" \
+                  -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart \
+                  "build/merged/clips/${prefix}.mp4"
+              fi
+            done
+          fi
+
+      - name: Run Layer A image checks (A1/A2/A7) on rendered frames
+        run: |
+          python3 qa/tools/check_frames.py --input build/merged \
+            --expected-width "$WIDTH" --expected-height "$HEIGHT" \
+            --output build/merged/a1_frames.json || true
+          python3 qa/tools/check_fireflies.py --input build/merged \
+            --crop-dir build/merged/firefly_crops \
+            --output build/merged/a2_fireflies.json || true
+          python3 qa/tools/check_exposure.py --input build/merged \
+            --output build/merged/a7_exposure.json || true
+          ls -lh build/merged/ build/merged/clips/ || true
+
+      - name: Upload merged evidence bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ inputs.mode }}-bundle
+          path: build/merged/
+          retention-days: 14

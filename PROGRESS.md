@@ -1,7 +1,10 @@
 # Production Progress Log
 
 ## Next action
-Advance into **Phase 1: Look Development**: archive generated Option A turnaround (`front`, `side`, `back_v2`, `3/4`, `face_closeup`), Option B sketch, mood board, and 4 season key frames into `qa/evidence/gate-1/`; build & render Blender 5.2.5 **`AgX` vs `ACES 2.0` four-season comparison frames**; note `generate_image` (`gemini-nano-banana-3`) ~5h quota reset (`~14:55 PST` / `22:55 UTC`) for the remaining 4 clean mid-transition concept frames (`Thaw`, `Hanafubuki`, `Ink`, `Iai`); meanwhile start **Phase 2 Environment** engineering & Poly Haven CC0 asset fetcher + **Phase 3** HF multi-view base mesh generation (keeping all Phase 2/3 commits clean and gating `gate-1` once all Gate 1 frames + critic pass >= 9).
+1. Monitor `gen_fox_mesh.yml` run `48138646104` (Hunyuan3D-2mv CPU generating `fox_full_character_base.glb` & `fox_head_hires_base.glb` into release `assets-fox-base-v1`).
+2. Inspect local v3 4-season environment render (`build/v3_seasons/agx_vs_aces2_4seasons_v3.jpg`), render Gate 2 evidence (4-season `1280x720` stills, 100% crops, low-res orbit fly-through MP4, Layer A), and run fresh Independent Gate 2 Critic -> tag `gate-2`.
+3. Integrate sculpted Hunyuan3D-2mv fox base meshes + optical eyes + black urushi armor + 50k+ Huang 3D Hair Curves -> Gate 3 lookdev turntables & macros -> tag `gate-3`.
+4. After `generate_image` quota resets (`~14:55 PST` / `22:55 UTC`), generate the 4 clean mid-transition concept frames (`Thaw`, `Hanafubuki`, `Ink`, `Iai`) and run fresh Independent Gate 1 Critic (`C12 >= 9`, choose `AgX` vs `ACES 2.0`) -> tag `gate-1`.
 
 Chronological log of completed tasks, commits, and gate outcomes.
 
