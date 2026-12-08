@@ -123,6 +123,17 @@ def build_stone_lantern(
     )
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    uv_l = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        nx, ny, nz = abs(f.normal.x), abs(f.normal.y), abs(f.normal.z)
+        for lp in f.loops:
+            co = lp.vert.co
+            if nz >= nx and nz >= ny:
+                lp[uv_l].uv = (co.x * 1.4 + 0.5, co.y * 1.4 + 0.5)
+            elif nx >= ny:
+                lp[uv_l].uv = (co.y * 1.4 + 0.5, co.z * 1.4)
+            else:
+                lp[uv_l].uv = (co.x * 1.4 + 0.5, co.z * 1.4)
     mesh = bpy.data.meshes.new("StoneLantern_Hero_Mesh")
     bm.to_mesh(mesh)
     bm.free()
@@ -173,8 +184,8 @@ def build_stone_lantern(
         z = v.co.z
         # Teardrop taper: rounded amber base, slender flickering pointed tip!
         t_up = max(0.0, (z + 1.0) * 0.5)
-        rad_xy = 0.014 * ((1.0 - t_up) ** 0.52) * (0.38 + 1.10 * math.sin(math.pi * t_up))
-        v.co = Vector((v.co.x * rad_xy + 0.0025 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.058))
+        rad_xy = 0.013 * ((1.0 - t_up) ** 0.52) * (0.38 + 1.10 * math.sin(math.pi * t_up))
+        v.co = Vector((v.co.x * rad_xy + 0.0025 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.054))
     bmesh.ops.recalc_face_normals(bm_f, faces=bm_f.faces)
     fmesh = bpy.data.meshes.new("Lantern_Flame_Mesh")
     bm_f.to_mesh(fmesh)
@@ -188,15 +199,15 @@ def build_stone_lantern(
     flame_obj.data.materials.append(mat_flame)
     collection.objects.link(flame_obj)
 
-    # Warm amber candle Point light keyframed cleanly across seasonal holds (calibrated to 24 W so A7 stays <= 0.1% clip!)
+    # Warm amber candle Point light keyframed cleanly across seasonal holds (off in midday Summer, warm 20 W in Winter -> A7 <= 0.1%!)
     lt_data = bpy.data.lights.new(name="Lantern_PointLight", type="POINT")
     lt_data.color = (1.0, 0.52, 0.16)
-    lt_data.shadow_soft_size = 0.14
+    lt_data.shadow_soft_size = 0.15
     for f, en in [
         (1, 0.0), (576, 0.0),
-        (865, 3.0), (1440, 8.0),    # gentle warm summer dusk glint
+        (865, 0.0), (1260, 0.0), (1360, 7.0), (1440, 8.0),  # lit softly ONLY at late Summer dusk
         (1729, 0.0), (2304, 0.0),
-        (2593, 24.0), (3168, 24.0), # rich warm amber winter lantern glow without blowing out firebox granite!
+        (2593, 20.0), (3168, 20.0),  # rich warm amber winter lantern glow without blowing out firebox granite!
         (3456, 0.0),
     ]:
         lt_data.energy = en

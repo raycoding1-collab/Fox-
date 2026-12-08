@@ -142,14 +142,20 @@ def _run_gate2_seasons(scene, args, out_dir: Path) -> list[dict]:
         scene.frame_set(frame)
         saved_override = scene.view_layers[0].material_override
         orig_samples = scene.cycles.samples
+        mist_obj = bpy.data.objects.get("Lake_Mist_Volume")
+        orig_mist_hide = mist_obj.hide_render if mist_obj else False
         if is_uv_check:
             scene.view_layers[0].material_override = _make_uv_checker_material()
             scene.cycles.samples = min(24, orig_samples)
+            if mist_obj:
+                mist_obj.hide_render = True
         t0 = time.monotonic()
         bpy.ops.render.render(write_still=False)
         dt = time.monotonic() - t0
         scene.view_layers[0].material_override = saved_override
         scene.cycles.samples = orig_samples
+        if mist_obj:
+            mist_obj.hide_render = orig_mist_hide
         png_p = out_dir / f"{tag}_f{frame:04d}.png"
         exr_p = None if is_uv_check else out_dir / f"{tag}_f{frame:04d}.exr"
         _save_render_outputs(scene, png_p, exr_p, extra_vts=["AgX", "ACES 2.0"] if dual_vt else None)

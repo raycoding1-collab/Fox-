@@ -79,46 +79,30 @@ def _generate_one(
 ) -> dict:
     prep_dir = out_dir / f"inputs_{mode}"
     if mode == "head_hires":
-        # Pixel-aligned orthographic head band across front, back, left, mirrored-right
-        views = {
-            "front": _prepare_rgba_view(tdir / "option_a_turnaround_front.jpg", prep_dir / "front.png", rembg, (0.28, 0.12, 0.72, 0.42)),
-            "back":  _prepare_rgba_view(tdir / "option_a_turnaround_back.jpg",  prep_dir / "back.png",  rembg, (0.28, 0.12, 0.72, 0.42)),
-            "left":  _prepare_rgba_view(tdir / "option_a_turnaround_side.jpg",  prep_dir / "left.png",  rembg, (0.26, 0.12, 0.70, 0.42)),
-            "right": _prepare_rgba_view(tdir / "option_a_turnaround_side.jpg",  prep_dir / "right.png", rembg, (0.26, 0.12, 0.70, 0.42), mirror=True),
-        }
+        # High-resolution Gate 1 face & ears portrait for ultra-clean sculpted vulpine cranium, muzzle, and ears
+        img = _prepare_rgba_view(
+            tdir / "option_a_turnaround_face_closeup.jpg",
+            prep_dir / "head_closeup.png",
+            rembg,
+            (0.08, 0.02, 0.92, 0.78),
+        )
     else:
-        views = {
-            "front": _prepare_rgba_view(
-                tdir / "option_a_turnaround_front.jpg", prep_dir / "front.png", rembg,
-                (0.21, 0.12, 0.90, 0.89),
-                mask_rects_norm=[(0.0, 0.70, 0.27, 1.0), (0.60, 0.84, 1.0, 1.0)],
-            ),
-            "back": _prepare_rgba_view(
-                tdir / "option_a_turnaround_back.jpg", prep_dir / "back.png", rembg,
-                (0.10, 0.12, 0.79, 0.89),
-                mask_rects_norm=[(0.0, 0.84, 0.40, 1.0), (0.72, 0.72, 1.0, 1.0)],
-            ),
-            "left": _prepare_rgba_view(
-                tdir / "option_a_turnaround_side.jpg", prep_dir / "left.png", rembg,
-                (0.23, 0.12, 0.96, 0.87),
-                mask_rects_norm=[(0.0, 0.72, 0.27, 1.0), (0.25, 0.865, 1.0, 1.0)],
-            ),
-            "right": _prepare_rgba_view(
-                tdir / "option_a_turnaround_side.jpg", prep_dir / "right.png", rembg,
-                (0.23, 0.12, 0.96, 0.87),
-                mirror=True,
-                mask_rects_norm=[(0.0, 0.72, 0.27, 1.0), (0.25, 0.865, 1.0, 1.0)],
-            ),
-        }
+        img = _prepare_rgba_view(
+            tdir / "option_a_turnaround_front.jpg",
+            prep_dir / "front.png",
+            rembg,
+            (0.21, 0.12, 0.90, 0.89),
+            mask_rects_norm=[(0.0, 0.70, 0.27, 1.0), (0.60, 0.84, 1.0, 1.0)],
+        )
 
     t0 = time.monotonic()
-    print(f"[{mode}] Running Hunyuan3D-2mv-turbo on CPU (steps={steps}, octree={octree_res}, seed={seed})...")
+    print(f"[{mode}] Running Hunyuan3D-2mini-turbo on CPU (steps={steps}, octree={octree_res}, seed={seed})...", flush=True)
     with torch.no_grad():
         mesh = pipeline(
-            image=views,
+            image=img,
             num_inference_steps=steps,
             octree_resolution=octree_res,
-            num_chunks=20000,
+            num_chunks=8000,
             generator=torch.manual_seed(seed),
             output_type="trimesh",
         )[0]
@@ -140,30 +124,30 @@ def _generate_one(
         "octree_resolution": octree_res,
         "seed": seed,
     }
-    print(f"[{mode}] DONE in {elapsed:.1f}s -> {glb_path} ({stats['vertices']} verts, {stats['faces']} faces, {stats['size_mb']} MB)")
+    print(f"[{mode}] DONE in {elapsed:.1f}s -> {glb_path} ({stats['vertices']} verts, {stats['faces']} faces, {stats['size_mb']} MB)", flush=True)
     gc.collect()
     return stats
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="CPU multi-view Hunyuan3D-2mv-turbo fox base mesh generator")
+    parser = argparse.ArgumentParser(description="CPU Hunyuan3D-2mini-turbo fox base mesh generator")
     parser.add_argument("--turnaround-dir", default="qa/evidence/gate-1")
     parser.add_argument("--out-dir", default="build/fox_meshes")
-    parser.add_argument("--modes", default="full_character,head_hires")
-    parser.add_argument("--octree-res", type=int, default=320)
+    parser.add_argument("--modes", default="head_hires,full_character")
+    parser.add_argument("--octree-res", type=int, default=224)
     parser.add_argument("--steps", type=int, default=5)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     torch.set_num_threads(max(1, torch.get_num_threads()))
     dtype = torch.bfloat16
-    print(f"CPU threads={torch.get_num_threads()}, dtype={dtype}")
+    print(f"CPU threads={torch.get_num_threads()}, dtype={dtype}", flush=True)
 
     rembg = BackgroundRemover()
-    print("Loading tencent/Hunyuan3D-2mv (hunyuan3d-dit-v2-mv-turbo)...")
+    print("Loading tencent/Hunyuan3D-2mini (hunyuan3d-dit-v2-mini-turbo)...", flush=True)
     pipeline = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
-        "tencent/Hunyuan3D-2mv",
-        subfolder="hunyuan3d-dit-v2-mv-turbo",
+        "tencent/Hunyuan3D-2mini",
+        subfolder="hunyuan3d-dit-v2-mini-turbo",
         device="cpu",
         dtype=dtype,
         use_safetensors=True,
@@ -177,7 +161,7 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     report = {
-        "model": "tencent/Hunyuan3D-2mv (hunyuan3d-dit-v2-mv-turbo + hunyuan3d-vae-v2-0-turbo)",
+        "model": "tencent/Hunyuan3D-2mini (hunyuan3d-dit-v2-mini-turbo + flashvdm)",
         "dtype": str(dtype),
         "meshes": [],
     }
@@ -187,7 +171,7 @@ def main() -> int:
         )
 
     (out_dir / "generation_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print("ALL MESHES COMPLETE:", json.dumps(report, indent=2))
+    print("ALL MESHES COMPLETE:", json.dumps(report, indent=2), flush=True)
     return 0
 
 

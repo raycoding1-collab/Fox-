@@ -46,6 +46,10 @@ jobs:
       FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
       - name: Install system deps & Python QA deps
         run: |
           sudo apt-get update -qq
@@ -93,6 +97,10 @@ jobs:
       FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
       - name: Install system deps & Python QA deps
         run: |
           sudo apt-get update -qq
@@ -134,6 +142,10 @@ jobs:
       RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
       - run: pip install -r requirements.txt
       - uses: actions/download-artifact@v4
         with:

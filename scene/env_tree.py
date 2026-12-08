@@ -641,14 +641,25 @@ def build_cherry_tree(
     rem.voxel_size = 0.024
     rem.use_smooth_shade = True
     sm = tmp_h.modifiers.new("SmoothOrganic", "SMOOTH")
-    sm.factor = 0.45
-    sm.iterations = 3
+    sm.factor = 0.42
+    sm.iterations = 2
+
+    # Subtle 3D gnarled ancient bark surface displacement (keeps trunk 100% manifold & catches grazing light!)
+    tex_bk = bpy.data.textures.new("AncientBarkDispTex", type="CLOUDS")
+    tex_bk.noise_scale = 0.16
+    tex_bk.noise_depth = 4
+    disp = tmp_h.modifiers.new("BarkGnarlDisp", "DISPLACE")
+    disp.texture = tex_bk
+    disp.texture_coords = "OBJECT"
+    disp.strength = 0.024
+    disp.mid_level = 0.5
 
     deps = bpy.context.evaluated_depsgraph_get()
     eval_h = tmp_h.evaluated_get(deps)
     welded_mesh = bpy.data.meshes.new_from_object(eval_h, depsgraph=deps)
     bpy.data.objects.remove(tmp_h, do_unlink=True)
     bpy.data.meshes.remove(raw_heavy)
+    bpy.data.textures.remove(tex_bk)
 
     # Combine welded organic trunk/boughs + crisp 3rd/4th-order twigs into final `CherryTree_Hero`
     bm_final = bmesh.new()

@@ -4,17 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       modes:
-        description: "Comma-separated modes (full_character,head_hires)"
+        description: "Comma-separated modes (head_hires,full_character)"
         required: true
-        default: "full_character,head_hires"
+        default: "head_hires,full_character"
       octree_res:
-        description: "Marching cubes octree resolution (256..384)"
+        description: "Marching cubes octree resolution (192..256)"
         required: true
-        default: "320"
+        default: "224"
       steps:
-        description: "Turbo diffusion inference steps (5..10)"
+        description: "Turbo diffusion inference steps (4..8)"
         required: true
-        default: "6"
+        default: "5"
       release_tag:
         description: "GitHub Release tag to publish generated .glb base meshes"
         required: true
