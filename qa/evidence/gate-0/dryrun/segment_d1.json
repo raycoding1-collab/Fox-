@@ -1,0 +1,30 @@
+{
+  "pass": true,
+  "checks": {
+    "D1_SEGMENTS": {
+      "check_id": "D1_SEGMENTS",
+      "name": "Full-chroma 4:4:4 10-bit FFV1 intermediate segments (< 2 GB each)",
+      "threshold": "codec=ffv1, pix_fmt in ['gbrp10le', 'yuv444p10le'], 320x180 @ 24 fps, size < 2.0 GB",
+      "checked_count": 1,
+      "total_frames": 1,
+      "pass": true,
+      "segments": [
+        {
+          "file": "build/chunk/round001_slot01.mkv",
+          "size_bytes": 53671,
+          "size_gb": 0.0,
+          "max_gb": 2.0,
+          "codec": "ffv1",
+          "pix_fmt": "gbrp10le",
+          "width": 320,
+          "height": 180,
+          "r_frame_rate": "24/1",
+          "nb_read_frames": 1,
+          "full_chroma_444_ok": true,
+          "under_2gb_ok": true,
+          "pass": true
+        }
+      ]
+    }
+  }
+}

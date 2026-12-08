@@ -1,0 +1,35 @@
+{
+  "pass": true,
+  "checks": {
+    "D1": {
+      "check_id": "D1",
+      "name": "Master film deliverables (H.265 10-bit + H.264, BT.709)",
+      "threshold": "320x180 @ 24 fps, 1 frames, HEVC 10-bit + H.264, BT.709 color signaling",
+      "h265": {
+        "codec_name": "hevc",
+        "width": 320,
+        "height": 180,
+        "pix_fmt": "yuv420p10le",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "color_transfer": "bt709",
+        "color_primaries": "bt709",
+        "r_frame_rate": "24/1",
+        "nb_read_frames": "1"
+      },
+      "h264": {
+        "codec_name": "h264",
+        "width": 320,
+        "height": 180,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "color_transfer": "bt709",
+        "color_primaries": "bt709",
+        "r_frame_rate": "24/1",
+        "nb_read_frames": "1"
+      },
+      "pass": true
+    }
+  }
+}

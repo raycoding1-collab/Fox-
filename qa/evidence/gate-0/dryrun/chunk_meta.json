@@ -1,0 +1,17 @@
+{
+  "camera": "qa_wide",
+  "frame_start": 1,
+  "frame_end": 1,
+  "width": 320,
+  "height": 180,
+  "samples": 4,
+  "rendered_count": 1,
+  "skipped_count": 0,
+  "peak_rss_gb": 0.4244,
+  "frames": [
+    {
+      "frame": 1,
+      "elapsed_sec": 1.533
+    }
+  ]
+}

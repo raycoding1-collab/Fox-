@@ -1,0 +1,11 @@
+{
+  "check_id": "A12_DISK",
+  "name": "Disk footprint (Blender + scene + caches)",
+  "threshold": "< 10.0 GB total footprint",
+  "total_gb": 0.0,
+  "max_gb": 10.0,
+  "breakdown_gb": {
+    "build": 0.0
+  },
+  "pass": true
+}

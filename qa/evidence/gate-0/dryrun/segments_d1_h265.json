@@ -1,0 +1,28 @@
+{
+  "check_id": "D1_SEGMENTS",
+  "codec": "h265",
+  "output_video": "white_fox_four_seasons_4k_h265_10bit.mp4",
+  "chunks_release_tag": "dryrun-chunks-g0",
+  "segment_count": 1,
+  "total_frames": 1,
+  "expected_frames": 1,
+  "frame_count_ok": true,
+  "pass": true,
+  "segments": [
+    {
+      "file": "build/deliverables/_active_chunk_h265/round001_slot01.mkv",
+      "size_bytes": 53671,
+      "size_gb": 0.0,
+      "max_gb": 2.0,
+      "codec": "ffv1",
+      "pix_fmt": "gbrp10le",
+      "width": 320,
+      "height": 180,
+      "r_frame_rate": "24/1",
+      "nb_read_frames": 1,
+      "full_chroma_444_ok": true,
+      "under_2gb_ok": true,
+      "pass": true
+    }
+  ]
+}

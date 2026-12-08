@@ -1,0 +1,5 @@
+{
+  "check_id": "A5",
+  "skipped": true,
+  "reason": "dry_run=true with expected_frames=1 (< 4 frames)"
+}

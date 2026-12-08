@@ -1,0 +1,86 @@
+{
+  "render_dir": "build/chunk",
+  "blend_file": null,
+  "pass": true,
+  "checks": {
+    "A1": {
+      "check_id": "A1",
+      "name": "Frame integrity",
+      "threshold": "100% frames exist, exact resolution, 0 NaN/Inf, mean_luma > 0.001",
+      "expected_count": 1,
+      "checked_count": 1,
+      "passed_count": 1,
+      "pass": true,
+      "frames": [
+        {
+          "file": "build/chunk/frame_00001.png",
+          "width": 320,
+          "height": 180,
+          "channels": 3,
+          "nan_count": 0,
+          "inf_count": 0,
+          "mean_luma": 0.619131,
+          "max_luma": 0.879336,
+          "pass": true,
+          "issues": []
+        }
+      ]
+    },
+    "A2": {
+      "check_id": "A2",
+      "name": "Stray bright pixels (fireflies)",
+      "threshold": "0 unverified isolated bright pixels (>10x 5x5 local median)",
+      "checked_count": 1,
+      "total_unverified_fireflies": 0,
+      "pass": true,
+      "frames": [
+        {
+          "file": "build/chunk/frame_00001.png",
+          "is_exr": false,
+          "unverified_firefly_count": 0,
+          "verified_highlight_count": 0,
+          "flagged": [],
+          "pass": true
+        }
+      ]
+    },
+    "A7": {
+      "check_id": "A7",
+      "name": "Exposure & clipping",
+      "threshold": "<= 0.1% clipped pixels (excluding light sources/glints); 0% white fur clipping",
+      "checked_count": 1,
+      "pass": true,
+      "frames": [
+        {
+          "file": "build/chunk/frame_00001.png",
+          "clipped_pixels": 0,
+          "evaluated_pixels": 57600,
+          "clipped_percent": 0.0,
+          "max_allowed_percent": 0.1,
+          "fur_clipped_pixels": 0,
+          "pass": true
+        }
+      ]
+    },
+    "A12_RAM": {
+      "check_id": "A12",
+      "name": "Peak RAM footprint",
+      "threshold": "< 12.0 GB peak RSS per frame",
+      "peak_rss_gb": 0.4244,
+      "pass": true
+    },
+    "A12_DISK": {
+      "check_id": "A12_DISK",
+      "name": "Disk footprint (Blender + scene + caches)",
+      "threshold": "< 10.0 GB total footprint",
+      "total_gb": 1.5208,
+      "max_gb": 10.0,
+      "breakdown_gb": {
+        "/home/runner/.local/blender-5.2.5": 1.1622,
+        "/home/runner/.cache/blender-downloads": 0.3579,
+        "build": 0.0007
+      },
+      "pass": true
+    }
+  }
+}

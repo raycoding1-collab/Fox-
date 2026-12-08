@@ -1,7 +1,7 @@
 # Production Progress Log
 
 ## Next action
-Re-run `qa/tools/test_qa_selfcheck.py` (verifying 43/43 PASS and valid RFC 8259 JSON), commit Option 2 workflow/QA fixes to `main`, run the live 1-frame `render.yml -> assemble.yml` CI dry-run (archiving `qa/evidence/gate-0/dryrun/` and deleting temporary test releases), then run a fresh Gate 0 Iteration 4 critic pass and tag `gate-0`.
+Run fresh-context Gate 0 Iteration 4 critic pass reviewing Option 2 fixes and archived live `render.yml -> assemble.yml` dry-run evidence (`qa/evidence/gate-0/dryrun/`), then tag `gate-0` and advance into Phase 1 Look Development (`AgX` vs `ACES 2.0` comparison + Gate 1 concept art turnaround & season frames).
 
 Chronological log of completed tasks, commits, and gate outcomes.
 
