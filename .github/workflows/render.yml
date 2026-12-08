@@ -46,6 +46,10 @@ on:
         description: "Optional GitHub Release tag providing bakes.tar.gz"
         required: false
         default: ""
+      firefly_allowlist:
+        description: "Optional path to critic-verified physical highlights JSON (A2)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -119,6 +123,7 @@ jobs:
       VIEW_TRANSFORM: ${{ inputs.view_transform }}
       CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
       BAKES_RELEASE_TAG: ${{ inputs.bakes_release_tag }}
+      FIREFLY_ALLOWLIST: ${{ inputs.firefly_allowlist }}
     steps:
       - uses: actions/checkout@v4
 
@@ -192,18 +197,6 @@ jobs:
             --view-transform "$VIEW_TRANSFORM" \
             --out-dir build/chunk
 
-      - name: Run Layer A checks on chunk (including A12_DISK < 10 GB)
-        if: steps.resume_check.outputs.skip != 'true'
-        run: |
-          EXPECTED=$(( FRAME_END - FRAME_START + 1 ))
-          python3 qa/tools/run_qa_suite.py \
-            --render-dir build/chunk \
-            --expected-width "$WIDTH" \
-            --expected-height "$HEIGHT" \
-            --expected-count "$EXPECTED" \
-            --disk-paths "$HOME/.local/blender-5.2.5" build \
-            --output build/chunk/qa_report.json
-
       - name: Encode full-chroma 4:4:4 10-bit lossless FFV1 segment (gbrp10le, < 2 GB)
         if: steps.resume_check.outputs.skip != 'true'
         run: |
@@ -218,22 +211,47 @@ jobs:
             --seg-width "$WIDTH" --seg-height "$HEIGHT" \
             --output "build/chunk/segment_d1.json"
 
-      - name: Publish verified segment to chunks Release
+      - name: Run Layer A checks on chunk (including post-encode A12_DISK < 10 GB)
+        if: steps.resume_check.outputs.skip != 'true'
+        run: |
+          EXPECTED=$(( FRAME_END - FRAME_START + 1 ))
+          ALLOW_ARG=""
+          if [ -n "$FIREFLY_ALLOWLIST" ] && [ -f "$FIREFLY_ALLOWLIST" ]; then
+            ALLOW_ARG="--firefly-allowlist $FIREFLY_ALLOWLIST"
+          fi
+          python3 qa/tools/run_qa_suite.py \
+            --render-dir build/chunk \
+            --expected-width "$WIDTH" \
+            --expected-height "$HEIGHT" \
+            --expected-count "$EXPECTED" \
+            --disk-paths "$HOME/.local/blender-5.2.5" "$HOME/.cache/blender-downloads" build \
+            $ALLOW_ARG \
+            --output build/chunk/qa_report.json
+
+      - name: Publish verified 4:4:4 segment to chunks Release (with concurrent retry)
         if: steps.resume_check.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           SEG_NAME="round${ROUND_PAD}_slot${SLOT}.mkv"
-          gh release upload "$CHUNKS_TAG" "build/chunk/${SEG_NAME}" --clobber
+          for attempt in 1 2 3 4 5; do
+            if gh release upload "$CHUNKS_TAG" "build/chunk/${SEG_NAME}" --clobber; then
+              echo "Uploaded $SEG_NAME on attempt $attempt"
+              exit 0
+            fi
+            sleep $(( attempt * 8 ))
+          done
+          echo "ERROR: Failed to upload $SEG_NAME after 5 attempts" >&2
+          exit 1
 
-      - name: Upload chunk logs, key EXRs, and partial recovery frames (always)
+      - name: Upload compact chunk QA reports & key EXR stills (mkv lives on Release)
         if: always() && steps.resume_check.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: render-r${{ needs.plan_round.outputs.round_pad }}-slot${{ matrix.chunk.slot }}-f${{ matrix.chunk.frame_start }}-${{ matrix.chunk.frame_end }}
           path: |
-            build/chunk/*.mkv
             build/chunk/exr_stills/*.exr
             build/chunk/chunk_meta.json
             build/chunk/qa_report.json
+            build/chunk/segment_d1.json
           retention-days: 7

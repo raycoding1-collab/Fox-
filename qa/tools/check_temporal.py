@@ -57,7 +57,9 @@ def check_temporal_sequence(
         raise ValueError("Need at least 2 frames for temporal checks")
 
     mask = None
-    if static_mask_path is not None and static_mask_path.exists():
+    if static_mask_path is not None:
+        if not static_mask_path.exists():
+            raise FileNotFoundError(f"Static mask not found: {static_mask_path}")
         m_arr, _ = load_image_float(static_mask_path)
         mask = m_arr[:, :, 0] > 0.5
 

@@ -113,6 +113,18 @@ def main() -> int:
 
     ffmpeg_res = run_cmd(["ffmpeg", "-version"])
     gh_res = run_cmd(["gh", "auth", "status"])
+    pages_res = run_cmd(["gh", "api", "repos/raycoding1-collab/Fox-/pages"])
+    pages_info = {"configured": False}
+    if pages_res["ok"] and pages_res["stdout"]:
+        try:
+            pdata = json.loads(pages_res["stdout"])
+            pages_info = {
+                "configured": True,
+                "build_type": pdata.get("build_type"),
+                "html_url": pdata.get("html_url"),
+            }
+        except Exception as exc:
+            pages_info = {"configured": False, "error": str(exc)}
 
     report = {
         "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -138,6 +150,7 @@ def main() -> int:
         "blender": blender_info,
         "github_cli": {
             "authenticated": gh_res["ok"],
+            "pages": pages_info,
         },
         "huggingface": {
             "token_configured": bool(os.environ.get("HF_TOKEN")),
@@ -158,6 +171,7 @@ def main() -> int:
 
     all_ok = (
         blender_info.get("ok", False)
+        and blender_info.get("tarball_sha256_verified", False)
         and ffmpeg_res["ok"]
         and all(p["ok"] for p in py_mods.values())
         and report["network"]["blender_org"]["ok"]

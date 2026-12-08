@@ -168,7 +168,7 @@ jobs:
             $EXPECTED_COUNT \
             --blend build/scene.blend \
             --blender "$BLENDER_BIN" \
-            --disk-paths "$HOME/.local/blender-5.2.5" build \
+            --disk-paths "$HOME/.local/blender-5.2.5" "$HOME/.cache/blender-downloads" build \
             $ALLOW_ARG \
             --output build/preview/qa_report.json
 

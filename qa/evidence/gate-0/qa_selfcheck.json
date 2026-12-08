@@ -21,7 +21,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_nan.exr",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_nan.exr",
         "width": 640,
         "height": 360,
         "channels": 4,
@@ -42,7 +42,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_inf.exr",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_inf.exr",
         "width": 640,
         "height": 360,
         "channels": 4,
@@ -63,7 +63,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_black.png",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_black.png",
         "width": 640,
         "height": 360,
         "channels": 3,
@@ -84,7 +84,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_empty.png",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_empty.png",
         "pass": false,
         "issues": [
           "Zero-byte placeholder file"
@@ -98,7 +98,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/nonexistent.png",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/nonexistent.png",
         "pass": false,
         "issues": [
           "File missing"
@@ -112,7 +112,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_res.png",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_res.png",
         "width": 320,
         "height": 180,
         "channels": 3,
@@ -184,8 +184,10 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "full_ssim": 0.969016,
-        "crop_ssim": 0.04115
+        "full_ssim": 0.9941,
+        "full_pass": true,
+        "crop_ssim": 0.0418,
+        "crop_pass": false
       }
     },
     {
@@ -227,8 +229,8 @@
         "check_id": "A4",
         "name": "Temporal stability",
         "threshold": "min consecutive SSIM >= 0.99 (masked strictly over static pixels)",
-        "min_ssim": 0.050027,
-        "mean_ssim": 0.827178,
+        "min_ssim": 0.049926,
+        "mean_ssim": 0.82716,
         "pass": false
       }
     },
@@ -328,7 +330,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_clipped.png",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_clipped.png",
         "clipped_pixels": 14400,
         "evaluated_pixels": 230400,
         "clipped_percent": 6.25,
@@ -344,7 +346,7 @@
       "actual_pass": true,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_clipped.png",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_clipped.png",
         "clipped_pixels": 0,
         "evaluated_pixels": 216000,
         "clipped_percent": 0.0,
@@ -360,7 +362,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_fur_clip.png",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_fur_clip.png",
         "clipped_pixels": 1,
         "evaluated_pixels": 230400,
         "clipped_percent": 0.00043,
@@ -832,7 +834,7 @@
       }
     },
     {
-      "test_id": "A10_broken_linked_texture_albedo",
+      "test_id": "A10_broken_linked_texture_high_albedo",
       "check_id": "A10",
       "expected_pass": false,
       "actual_pass": false,
@@ -846,8 +848,8 @@
             {
               "source": "TEX_IMAGE:BadBrightTex",
               "colorspace": "Non-Color",
-              "p0_5_linear": 0.0,
-              "p99_5_linear": 0.0,
+              "p0_5_linear": 0.9804,
+              "p99_5_linear": 0.9804,
               "pass": false
             }
           ],
@@ -1021,7 +1023,7 @@
       "actual_pass": true,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/round001_slot01_444.mkv",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/round001_slot01_444.mkv",
         "size_bytes": 4548,
         "size_gb": 0.0,
         "max_gb": 2.0,
@@ -1043,7 +1045,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/round001_slot01_420.mkv",
+        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/round001_slot01_420.mkv",
         "size_bytes": 2768,
         "size_gb": 0.0,
         "max_gb": 2.0,

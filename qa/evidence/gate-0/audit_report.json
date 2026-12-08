@@ -1,17 +1,17 @@
 {
-  "timestamp_utc": "2026-12-08T16:54:58.256257+00:00",
+  "timestamp_utc": "2026-12-08T17:28:05.917450+00:00",
   "host": {
     "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
     "machine": "x86_64",
     "cpu_count": 2,
     "memory_gib": {
       "MemTotal": 7.77,
-      "MemAvailable": 7.03,
+      "MemAvailable": 7.04,
       "SwapTotal": 8.0
     },
     "disk_root_gib": {
       "total": 97.87,
-      "free": 81.33
+      "free": 81.29
     },
     "gpu_present": false
   },
@@ -67,7 +67,12 @@
     "cycles_cpu_smoke_render_ok": true
   },
   "github_cli": {
-    "authenticated": true
+    "authenticated": true,
+    "pages": {
+      "configured": true,
+      "build_type": "workflow",
+      "html_url": "https://raycoding1-collab.github.io/Fox-/"
+    }
   },
   "huggingface": {
     "token_configured": true,

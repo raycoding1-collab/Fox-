@@ -125,8 +125,9 @@ def check_a9_interpenetration() -> dict:
     total_fur_pts = 0
     inside_fur_pts = 0
     for fur in fur_objs:
-        mw = fur.matrix_world
-        pts = fur.data.points
+        fur_eval = fur.evaluated_get(depsgraph)
+        mw = fur_eval.matrix_world
+        pts = fur_eval.data.points
         step = max(1, len(pts) // 5000)
         for i in range(0, len(pts), step):
             wpt = mw @ pts[i].position
@@ -152,7 +153,7 @@ def _srgb_to_linear(arr: np.ndarray) -> np.ndarray:
 
 
 def _inspect_color_socket(socket, visited: set | None = None) -> tuple[bool, list[dict]]:
-    """Recursively audit linear RGB bounds [0.02, 0.90] for constant colors, image textures, ColorRamps, and mixes."""
+    """Recursively audit linear RGB bounds [0.02, 0.90] for constant colors, image textures, ColorRamps, and safe mixes."""
     if visited is None:
         visited = set()
 
@@ -204,21 +205,38 @@ def _inspect_color_socket(socket, visited: set | None = None) -> tuple[bool, lis
             ok = (min(rgb) >= 0.02) and (max(rgb) <= 0.90)
             all_ok = all_ok and ok
             findings.append({"source": f"RGB:{node.name}", "rgb": [round(v, 4) for v in rgb], "pass": ok})
-        elif node.type in ("MIX", "MIX_RGB", "HUE_SAT", "BRIGHTCONTRAST", "GAMMA", "REROUTE"):
-            color_inputs = [inp for inp in node.inputs if inp.type == "RGBA"]
-            if not color_inputs:
+        elif node.type == "REROUTE":
+            for cin in [inp for inp in node.inputs if inp.type == "RGBA"]:
+                sub_ok, sub_f = _inspect_color_socket(cin, visited)
+                all_ok = all_ok and sub_ok
+                findings.extend(sub_f)
+        elif node.type in ("MIX", "MIX_RGB"):
+            # Only convex MIX (clamped blend between bounded inputs) preserves [0.02, 0.90] guarantees
+            blend_type = getattr(node, "blend_type", "MIX")
+            if blend_type != "MIX":
                 all_ok = False
-                findings.append({"source": f"{node.type}:{node.name}", "error": "No RGBA inputs to audit", "pass": False})
+                findings.append({"source": f"{node.type}:{node.name}", "error": f"Non-convex blend_type '{blend_type}' can violate albedo bounds", "pass": False})
+                continue
+            color_inputs = [inp for inp in node.inputs if inp.type == "RGBA"]
             for cin in color_inputs:
                 sub_ok, sub_f = _inspect_color_socket(cin, visited)
                 all_ok = all_ok and sub_ok
                 findings.extend(sub_f)
+        elif node.type == "HUE_SAT":
+            val_inp = node.inputs.get("Value")
+            if val_inp is None or val_inp.is_linked or float(val_inp.default_value) != 1.0:
+                all_ok = False
+                findings.append({"source": f"HUE_SAT:{node.name}", "error": "HUE_SAT with Value != 1.0 or linked can push albedo outside [0.02, 0.90]", "pass": False})
+                continue
+            sub_ok, sub_f = _inspect_color_socket(node.inputs["Color"], visited)
+            all_ok = all_ok and sub_ok
+            findings.extend(sub_f)
         else:
-            # Never auto-pass unknown/uninspectable procedural shader graphs
+            # Never auto-pass unknown/unbounded color modifier nodes (e.g. BRIGHTCONTRAST, GAMMA, procedural noise)
             all_ok = False
             findings.append({
                 "source": f"{node.type}:{node.name}",
-                "error": "Uninspectable procedural Base Color node; clamp/verify via explicit ColorRamp or texture",
+                "error": "Unbounded/uninspectable Base Color node; bound explicitly via ColorRamp or texture",
                 "pass": False,
             })
 

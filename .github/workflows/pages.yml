@@ -31,6 +31,7 @@ jobs:
       - name: Prepare showcase site
         env:
           GH_TOKEN: ${{ github.token }}
+          STILLS_RELEASE_TAG: ${{ inputs.stills_release_tag }}
         run: |
           mkdir -p site_dist/stills site_dist/orbit
           if [ -d "site" ]; then
@@ -52,9 +53,9 @@ jobs:
           HTML
           fi
 
-          if [ -n "${{ inputs.stills_release_tag }}" ]; then
+          if [ -n "$STILLS_RELEASE_TAG" ]; then
             mkdir -p build/release_assets
-            gh release download "${{ inputs.stills_release_tag }}" --dir build/release_assets || true
+            gh release download "$STILLS_RELEASE_TAG" --dir build/release_assets
             for img in build/release_assets/*_8k.png; do
               [ -f "$img" ] || continue
               base=$(basename "$img" .png)

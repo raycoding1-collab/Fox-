@@ -27,7 +27,9 @@ def check_exposure_file(
     # Display-referred clipping threshold (>= 0.999 in any channel)
     clipped = np.any(rgb >= 0.999, axis=-1)
 
-    if exclude_mask_path is not None and exclude_mask_path.exists():
+    if exclude_mask_path is not None:
+        if not exclude_mask_path.exists():
+            raise FileNotFoundError(f"Exclude mask not found: {exclude_mask_path}")
         m_arr, _ = load_image_float(exclude_mask_path)
         exclude = m_arr[:, :, 0] > 0.5
         eval_mask = ~exclude
@@ -41,7 +43,9 @@ def check_exposure_file(
 
     fur_clipped_px = 0
     fur_ok = True
-    if fur_mask_path is not None and fur_mask_path.exists():
+    if fur_mask_path is not None:
+        if not fur_mask_path.exists():
+            raise FileNotFoundError(f"Fur mask not found: {fur_mask_path}")
         f_arr, _ = load_image_float(fur_mask_path)
         fur_mask = (f_arr[:, :, 0] > 0.5) & eval_mask
         fur_clipped_px = int((clipped & fur_mask).sum())

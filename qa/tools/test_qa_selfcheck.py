@@ -112,7 +112,7 @@ def main() -> int:
         record("A2_verified_allowlist_pass", "A2", True, r["pass"], {"verified": r["frames"][0]["verified_highlight_count"]})
 
         # --- A3 / A13: Valid match, Noisy full-frame FAIL, Localized crop-only degradation FAIL ---
-        crop_roi = {"roi": [w // 4, h // 4, 80, 80]}
+        crop_roi = {"roi": [w // 4, h // 4, 32, 32]}
         r = compare_images(valid_png, valid_png, mode="A3", crops=crop_roi)
         record("A3_valid_match", "A3", True, r["pass"], {"full_ssim": r["full_ssim"]})
 
@@ -123,16 +123,23 @@ def main() -> int:
         r = compare_images(noisy_p, valid_png, mode="A3")
         record("A3_broken_noisy_full", "A3", False, r["pass"], {"full_ssim": r["full_ssim"]})
 
-        # Corrupt ONLY inside the 80x80 ROI so full-frame SSIM stays >= 0.98 while crop SSIM fails (< 0.97)
+        # Corrupt ONLY inside the 32x32 ROI so full-frame SSIM stays >= 0.98 (full_pass=True) while crop SSIM fails (< 0.97)
         crop_bad = png_arr.copy()
         y0, x0 = h // 4, w // 4
-        crop_bad[y0 : y0 + 80, x0 : x0 + 80, :] = np.clip(
-            crop_bad[y0 : y0 + 80, x0 : x0 + 80, :] + rng.normal(0.0, 0.18, (80, 80, 3)).astype(np.float32), 0.0, 1.0
+        crop_bad[y0 : y0 + 32, x0 : x0 + 32, :] = np.clip(
+            crop_bad[y0 : y0 + 32, x0 : x0 + 32, :] + rng.normal(0.0, 0.20, (32, 32, 3)).astype(np.float32), 0.0, 1.0
         )
         crop_bad_p = tmp / "broken_crop_only.png"
         save_image_png(crop_bad_p, crop_bad)
         r = compare_images(crop_bad_p, valid_png, mode="A3", crops=crop_roi)
-        record("A3_broken_crop_only", "A3", False, r["pass"], {"full_ssim": r["full_ssim"], "crop_ssim": r["crops"]["roi"]["ssim"]})
+        crop_only_isolated = bool(r["full_pass"]) and (not r["crops"]["roi"]["pass"]) and (not r["pass"])
+        record(
+            "A3_broken_crop_only",
+            "A3",
+            False,
+            not crop_only_isolated,
+            {"full_ssim": r["full_ssim"], "full_pass": r["full_pass"], "crop_ssim": r["crops"]["roi"]["ssim"], "crop_pass": r["crops"]["roi"]["pass"]},
+        )
 
         # --- A4 & A5: Valid seq, Masked static flicker FAIL, L1 MAE pop FAIL ---
         seq_valid = []
@@ -260,6 +267,7 @@ def main() -> int:
             "img = bpy.data.images.new('BadBrightTex', width=4, height=4, alpha=True)",
             "img.colorspace_settings.name = 'Non-Color'",
             "img.pixels = [0.98, 0.98, 0.98, 1.0] * 16",
+            "img.pack()",
             "mat = bpy.data.materials['Mat_Granite']",
             "nt = mat.node_tree",
             "tex = nt.nodes.new('ShaderNodeTexImage')",
@@ -278,7 +286,9 @@ def main() -> int:
         bs1 = json.loads(broken1_json.read_text(encoding="utf-8"))
         record("A8_broken_single_flipped_face", "A8", False, bs1["checks"]["A8"]["pass"], {"fox": next(m for m in bs1["checks"]["A8"]["meshes"] if m["object"] == "Fox_Hero")})
         record("A9_broken_fur_inside_armor", "A9", False, bs1["checks"]["A9"]["pass"], bs1["checks"]["A9"])
-        record("A10_broken_linked_texture_albedo", "A10", False, bs1["checks"]["A10"]["pass"], {"granite": next(m for m in bs1["checks"]["A10"]["materials"] if m["material"] == "Mat_Granite")})
+        granite_a10 = next(m for m in bs1["checks"]["A10"]["materials"] if m["material"] == "Mat_Granite")
+        high_tex_caught = (not bs1["checks"]["A10"]["pass"]) and (granite_a10["sources"][0].get("p99_5_linear", 0.0) > 0.90)
+        record("A10_broken_linked_texture_high_albedo", "A10", False, not high_tex_caught, {"granite": granite_a10})
         record("A11_broken_scale", "A11", False, bs1["checks"]["A11"]["pass"], bs1["checks"]["A11"])
         record("A14_broken_timing", "A14", False, bs1["checks"]["A14"]["pass"], bs1["checks"]["A14"])
 

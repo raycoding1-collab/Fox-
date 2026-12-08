@@ -22,7 +22,7 @@ permissions:
 jobs:
   assemble:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     env:
       CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
       RELEASE_TAG: ${{ inputs.release_tag }}

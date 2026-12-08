@@ -58,14 +58,22 @@ def main() -> int:
     h265_out = out_dir / "white_fox_four_seasons_4k_h265_10bit.mp4"
     h264_out = out_dir / "white_fox_four_seasons_4k_h264.mp4"
 
-    # Both encoders consume full-chroma 10-bit RGB (gbrp10le) on stdin and convert to 4:2:0 ONLY at final encode
+    # Both encoders consume full-chroma 10-bit RGB (gbrp10le) on stdin and convert to BT.709 4:2:0 ONLY at final delivery
     raw_in_args = [
         "-f", "rawvideo", "-pix_fmt", "gbrp10le",
         "-s", f"{args.width}x{args.height}", "-r", "24", "-i", "pipe:0",
     ]
+    bt709_color_args = [
+        "-vf", "scale=out_color_matrix=bt709:out_range=tv",
+        "-color_range", "tv",
+        "-colorspace", "bt709",
+        "-color_primaries", "bt709",
+        "-color_trc", "bt709",
+    ]
     enc_h265 = subprocess.Popen(
         [
             "ffmpeg", "-y", *raw_in_args,
+            *bt709_color_args,
             "-c:v", "libx265", "-preset", "slow", "-crf", "14",
             "-pix_fmt", "yuv420p10le", "-tag:v", "hvc1", "-movflags", "+faststart",
             str(h265_out),
@@ -75,6 +83,7 @@ def main() -> int:
     enc_h264 = subprocess.Popen(
         [
             "ffmpeg", "-y", *raw_in_args,
+            *bt709_color_args,
             "-c:v", "libx264", "-preset", "slow", "-crf", "16",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart",
             str(h264_out),
