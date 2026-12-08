@@ -63,7 +63,8 @@ def main() -> int:
         "-s", f"{args.width}x{args.height}", "-r", "24", "-i", "pipe:0",
     ]
     bt709_color_args = [
-        "-vf", "scale=out_color_matrix=bt709:out_range=tv",
+        "-vf",
+        "scale=out_color_matrix=bt709:out_range=tv,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
         "-color_range", "tv",
         "-colorspace", "bt709",
         "-color_primaries", "bt709",
@@ -76,7 +77,9 @@ def main() -> int:
             "ffmpeg", "-y", *raw_in_args,
             *bt709_color_args,
             "-c:v", "libx265", "-preset", "slow", "-crf", "14",
-            "-pix_fmt", "yuv420p10le", "-tag:v", "hvc1", "-movflags", "+faststart",
+            "-pix_fmt", "yuv420p10le", "-tag:v", "hvc1",
+            "-x265-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited",
+            "-movflags", "+faststart",
             str(out_video),
         ]
     else:
@@ -85,7 +88,9 @@ def main() -> int:
             "ffmpeg", "-y", *raw_in_args,
             *bt709_color_args,
             "-c:v", "libx264", "-preset", "slow", "-crf", "16",
-            "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            "-pix_fmt", "yuv420p",
+            "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
+            "-movflags", "+faststart",
             str(out_video),
         ]
 
