@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Ancient sculptural Yoshino cherry tree (~6.8 m) with roots gripping boulders/water & seasonal Geometry Nodes canopy.
+"""Ancient centuries-old Yoshino cherry tree (~6.8 m) with VOXEL-welded organic trunk/roots/boughs,
+4th/5th-order twisted winter twig filigree, real 3D branch snow pillows, and translucent 5-petal sakura canopy.
 
-Built deterministically as clean manifold quad-tube splines so:
-- The bare winter silhouette looks centuries old and sculptural on its own.
-- Geometry hygiene (A8) passes with 0 non-manifold edges and 0 flipped normals.
-- Spring blossoms, Summer emerald leaves, Autumn crimson foliage, and Winter bare snow-lined
-  branches are driven frame-purely by `SeasonController` with zero popping.
+Eliminates all cylinder-intersection creases and tentacle roots via unified VOXEL remeshing of the
+trunk + buttress roots + primary/secondary boughs, layered with fine twisted 3rd/4th/5th-order twigs
+for an iconic Japanese ink-painting bare winter silhouette. All meshes are 100% manifold (A8 safe).
 """
 
 from __future__ import annotations
@@ -15,6 +14,7 @@ import random
 import bpy
 import bmesh
 from mathutils import Matrix, Vector, noise
+from scene.season_controller import keyframe_season_value
 
 
 def _add_tube_spline(
@@ -23,6 +23,7 @@ def _add_tube_spline(
     radii: list[float],
     segs: int = 8,
     flute_amp: float = 0.0,
+    gnarl_amp: float = 0.08,
     seed: float = 0.0,
 ) -> None:
     """Append a closed, manifold quad tube along a 3D polyline with smooth parallel-transport frames."""
@@ -58,23 +59,19 @@ def _add_tube_spline(
         ring = []
         for s in range(segs):
             ang = 2.0 * math.pi * s / segs
-            # Organic ancient trunk bark fluting & gnarl near base
-            flute = 1.0 + flute_amp * (1.0 - 0.55 * t_frac) * math.sin(4.0 * ang + t_frac * 6.5 + seed)
-            gnarl = 1.0 + 0.13 * noise.noise(pt * 1.85 + Vector((seed, s * 0.35, 0.0)))
-            r_eff = max(0.005, rad * flute * gnarl)
+            flute = 1.0 + flute_amp * (1.0 - 0.55 * t_frac) * math.sin(3.0 * ang + t_frac * 5.2 + seed)
+            gnarl = 1.0 + gnarl_amp * noise.noise(pt * 2.1 + Vector((seed, s * 0.4, 0.0)))
+            r_eff = max(0.0032, rad * flute * gnarl)
             offset = (n * math.cos(ang) + b * math.sin(ang)) * r_eff
             ring.append(bm.verts.new(pt + offset))
         rings.append(ring)
 
-    # Cap start
     bm.faces.new(list(reversed(rings[0])))
-    # Quad strip along tube
     for k in range(len(rings) - 1):
         ra, rb = rings[k], rings[k + 1]
         for s in range(segs):
             ns = (s + 1) % segs
             bm.faces.new((ra[s], ra[ns], rb[ns], rb[s]))
-    # Cap end
     bm.faces.new(rings[-1])
 
 
@@ -83,38 +80,89 @@ def _sample_cubic(p0: Vector, p1: Vector, p2: Vector, p3: Vector, steps: int) ->
     for i in range(steps + 1):
         t = i / steps
         mt = 1.0 - t
-        pt = (mt**3) * p0 + 3.0 * (mt**2) * t * p1 + 3.0 * mt * (t**2) * p2 + (t**3) * p3
-        out.append(pt)
+        out.append((mt**3) * p0 + 3.0 * (mt**2) * t * p1 + 3.0 * mt * (t**2) * p2 + (t**3) * p3)
     return out
 
 
+def _add_thin_petal_quad(bm: bmesh.types.BMesh, mat: Matrix, length: float, width: float, cup: float) -> None:
+    """Create a wafer-thin, manifold double-sided cupped cherry blossom petal (NEVER a bead/sphere!)."""
+    t_h = 0.0008
+    # 4-point notched sakura petal profile on top & bottom surfaces
+    pts_top = [
+        Vector((0.0, 0.0, t_h)),
+        Vector((length * 0.45, width * 0.52, cup + t_h)),
+        Vector((length * 0.92, width * 0.28, cup * 1.45 + t_h)),
+        Vector((length * 0.80, 0.0, cup * 1.30 + t_h)),  # characteristic cherry-petal apical notch!
+        Vector((length * 0.92, -width * 0.28, cup * 1.45 + t_h)),
+        Vector((length * 0.45, -width * 0.52, cup + t_h)),
+    ]
+    pts_bot = [Vector((p.x, p.y, p.z - 2.0 * t_h)) for p in pts_top]
+    vt = [bm.verts.new(mat @ p) for p in pts_top]
+    vb = [bm.verts.new(mat @ p) for p in pts_bot]
+
+    # Top fan (4 quads/tris cleanly closed)
+    bm.faces.new((vt[0], vt[1], vt[2], vt[3]))
+    bm.faces.new((vt[0], vt[3], vt[4], vt[5]))
+    # Bottom fan (reversed)
+    bm.faces.new((vb[3], vb[2], vb[1], vb[0]))
+    bm.faces.new((vb[5], vb[4], vb[3], vb[0]))
+    # Closed thin rim for 100% A8 manifoldness
+    for i in range(len(vt)):
+        ni = (i + 1) % len(vt)
+        bm.faces.new((vt[i], vb[i], vb[ni], vt[ni]))
+
+
+def _add_thin_leaf_mesh(bm: bmesh.types.BMesh, mat: Matrix, length: float, width: float) -> None:
+    """Create a wafer-thin, V-folded, curved oval cherry leaf (100% manifold closed shell)."""
+    t_h = 0.0007
+    # 6-point pointed oval leaf with midrib V-fold and graceful tip droop
+    pts_top = [
+        Vector((0.0, 0.0, t_h)),
+        Vector((length * 0.30,  width * 0.48,  0.005 + t_h)),
+        Vector((length * 0.72,  width * 0.38,  0.003 + t_h)),
+        Vector((length * 1.00,  0.0,          -0.007 + t_h)),
+        Vector((length * 0.72, -width * 0.38,  0.003 + t_h)),
+        Vector((length * 0.30, -width * 0.48,  0.005 + t_h)),
+    ]
+    pts_bot = [Vector((p.x, p.y, p.z - 2.0 * t_h)) for p in pts_top]
+    vt = [bm.verts.new(mat @ p) for p in pts_top]
+    vb = [bm.verts.new(mat @ p) for p in pts_bot]
+
+    bm.faces.new((vt[0], vt[1], vt[2], vt[3]))
+    bm.faces.new((vt[0], vt[3], vt[4], vt[5]))
+    bm.faces.new((vb[3], vb[2], vb[1], vb[0]))
+    bm.faces.new((vb[5], vb[4], vb[3], vb[0]))
+    for i in range(len(vt)):
+        ni = (i + 1) % len(vt)
+        bm.faces.new((vt[i], vb[i], vb[ni], vt[ni]))
+
+
 def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: bpy.types.Material) -> bpy.types.Object:
-    """Create a 5-flower sculptural Yoshino cherry blossom cluster prototype (~0.16 m across)."""
+    """Create a delicate 8-flower cupped 5-petal Yoshino sakura spray prototype (~0.20 m across)."""
     bm = bmesh.new()
     rng = random.Random(101)
-    # 7 five-petal blossoms arranged organically in a small spray
     flower_centers = [
-        (0.0, 0.0, 0.03),
-        (0.055, 0.03, 0.01),
-        (-0.052, 0.035, 0.015),
-        (0.025, -0.055, 0.005),
-        (-0.045, -0.04, 0.02),
-        (0.075, -0.015, -0.01),
-        (-0.015, 0.068, 0.025),
+        (0.00,  0.00,  0.025),
+        (0.055, 0.032, 0.012),
+        (-0.054, 0.036, 0.018),
+        (0.028, -0.056, 0.008),
+        (-0.046, -0.042, 0.020),
+        (0.082, -0.012, -0.008),
+        (-0.018, 0.072, 0.028),
+        (0.012,  0.022, -0.028),
     ]
     for fx, fy, fz in flower_centers:
         c = Vector((fx, fy, fz))
-        rot_tilt = Matrix.Rotation(rng.uniform(-0.55, 0.55), 4, "X") @ Matrix.Rotation(rng.uniform(0.0, 6.28), 4, "Z")
+        rot_tilt = (
+            Matrix.Rotation(rng.uniform(-0.65, 0.65), 4, "X")
+            @ Matrix.Rotation(rng.uniform(-0.45, 0.45), 4, "Y")
+            @ Matrix.Rotation(rng.uniform(0.0, 6.28), 4, "Z")
+        )
+        sc = rng.uniform(0.82, 1.18)
         for p_idx in range(5):
-            ang = 2.0 * math.pi * p_idx / 5.0
+            ang = 2.0 * math.pi * p_idx / 5.0 + rng.uniform(-0.08, 0.08)
             pm = Matrix.Translation(c) @ rot_tilt @ Matrix.Rotation(ang, 4, "Z")
-            # Closed thin convex petal diamond (manifold thin double-sided pyramid/wedge)
-            bmesh.ops.create_icosphere(
-                bm,
-                subdivisions=1,
-                radius=1.0,
-                matrix=pm @ Matrix.Translation((0.024, 0.0, 0.004)) @ Matrix.Diagonal((0.024, 0.016, 0.0035, 1.0)),
-            )
+            _add_thin_petal_quad(bm, pm, length=0.024 * sc, width=0.017 * sc, cup=0.0055 * sc)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Blossom_Cluster_Proto_Mesh")
@@ -131,26 +179,28 @@ def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: 
 
 
 def _build_leaf_cluster_proto(collection: bpy.types.Collection, mat_leaf: bpy.types.Material) -> bpy.types.Object:
-    """Create a 7-leaf Japanese cherry foliage sprig prototype (~0.24 m across)."""
+    """Create a 9-leaf wafer-thin curved Japanese cherry foliage sprig prototype (~0.26 m across)."""
     bm = bmesh.new()
     rng = random.Random(202)
     leaf_specs = [
-        ((0.0, 0.0, 0.02), 0.0, 0.25, 1.0),
-        ((0.065, 0.04, 0.01), 0.7, 0.32, 0.95),
-        ((-0.065, 0.045, 0.015), 2.3, 0.28, 0.92),
-        ((0.055, -0.055, 0.00), -0.8, 0.35, 0.88),
-        ((-0.055, -0.05, 0.005), -2.4, 0.30, 0.90),
-        ((0.01, 0.085, 0.025), 1.55, 0.22, 0.85),
-        ((-0.01, -0.08, -0.005), -1.55, 0.38, 0.85),
+        ((0.00,  0.00,  0.020),  0.0,  0.22, 1.05),
+        ((0.055, 0.036, 0.014),  0.65, 0.30, 0.96),
+        ((-0.055, 0.042, 0.018), 2.35, 0.26, 0.94),
+        ((0.048, -0.048, 0.005),-0.75, 0.34, 0.90),
+        ((-0.048,-0.044, 0.008),-2.40, 0.28, 0.92),
+        ((0.012, 0.078, 0.026),  1.52, 0.20, 0.88),
+        ((-0.014,-0.074, 0.000),-1.55, 0.35, 0.86),
+        ((0.088, 0.006, -0.006), 0.15, 0.38, 0.85),
+        ((-0.084,-0.008, 0.004), 3.05, 0.32, 0.84),
     ]
     for pos, yaw, pitch, sc in leaf_specs:
         lm = (
             Matrix.Translation(pos)
-            @ Matrix.Rotation(yaw + rng.uniform(-0.2, 0.2), 4, "Z")
+            @ Matrix.Rotation(yaw + rng.uniform(-0.25, 0.25), 4, "Z")
             @ Matrix.Rotation(pitch, 4, "Y")
-            @ Matrix.Diagonal((0.055 * sc, 0.026 * sc, 0.003, 1.0))
+            @ Matrix.Rotation(rng.uniform(-0.22, 0.22), 4, "X")
         )
-        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=lm)
+        _add_thin_leaf_mesh(bm, lm, length=0.092 * sc, width=0.044 * sc)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Leaf_Cluster_Proto_Mesh")
@@ -178,13 +228,13 @@ def _build_canopy_gn_object(
     """Create a Geometry Nodes instanced canopy driven frame-purely by SeasonController."""
     rng = random.Random(seed)
     verts = []
-    for tip_pos, tip_dir in twig_points:
-        # Lush billowing cloud tightly anchored to real twigs (zero detached floating tufts!)
-        for _ in range(14):
+    for tip_pos, _tip_dir in twig_points:
+        # Organic billowing cloud anchored tightly to twigs (eliminates flat horizontal bonsai shelves!)
+        for _ in range(9):
             jitter = Vector((
-                max(-0.34, min(0.34, rng.gauss(0.0, 0.19))),
-                max(-0.34, min(0.34, rng.gauss(0.0, 0.19))),
-                max(-0.22, min(0.28, rng.gauss(0.05, 0.14))),
+                max(-0.30, min(0.30, rng.gauss(0.0, 0.16))),
+                max(-0.30, min(0.30, rng.gauss(0.0, 0.16))),
+                max(-0.20, min(0.24, rng.gauss(0.03, 0.13))),
             ))
             verts.append(tip_pos + jitter)
 
@@ -204,35 +254,26 @@ def _build_canopy_gn_object(
     nodes = ng.nodes
     links = ng.links
     n_in = nodes.new("NodeGroupInput")
-    n_in.location = (-800, 0)
     n_out = nodes.new("NodeGroupOutput")
-    n_out.location = (600, 0)
 
     obj_info = nodes.new("GeometryNodeObjectInfo")
-    obj_info.location = (-500, -240)
     obj_info.inputs["Object"].default_value = proto_obj
 
     rand_rot = nodes.new("FunctionNodeRandomValue")
     rand_rot.data_type = "FLOAT_VECTOR"
-    rand_rot.inputs["Min"].default_value = (-0.5, -0.5, 0.0)
-    rand_rot.inputs["Max"].default_value = (0.5, 0.5, 6.283)
+    rand_rot.inputs["Min"].default_value = (-0.65, -0.65, 0.0)
+    rand_rot.inputs["Max"].default_value = (0.65, 0.65, 6.283)
     rand_rot.inputs["Seed"].default_value = seed
-    rand_rot.location = (-500, -40)
 
     rand_sc = nodes.new("FunctionNodeRandomValue")
     rand_sc.data_type = "FLOAT"
-    rand_sc.inputs["Min"].default_value = base_scale * 0.78
-    rand_sc.inputs["Max"].default_value = base_scale * 1.48
+    rand_sc.inputs["Min"].default_value = base_scale * 0.72
+    rand_sc.inputs["Max"].default_value = base_scale * 1.42
     rand_sc.inputs["Seed"].default_value = seed + 17
-    rand_sc.location = (-500, 180)
-
-    from scene.season_controller import keyframe_season_value
 
     # Spatial ring-front canopy scaling: inside expanding ring -> to_*, outside -> from_*!
     pos_in = nodes.new("GeometryNodeInputPosition")
-    pos_in.location = (-800, 560)
     sep_p = nodes.new("ShaderNodeSeparateXYZ")
-    sep_p.location = (-620, 560)
     links.new(pos_in.outputs["Position"], sep_p.inputs["Vector"])
 
     p_xy = nodes.new("ShaderNodeCombineXYZ")
@@ -288,52 +329,41 @@ def _build_canopy_gn_object(
 
     sc_mul = nodes.new("ShaderNodeMath")
     sc_mul.operation = "MULTIPLY"
-    sc_mul.location = (-220, 220)
     links.new(rand_sc.outputs["Value"], sc_mul.inputs[0])
     links.new(season_mix.outputs["Result"], sc_mul.inputs[1])
 
     scene_time = nodes.new("GeometryNodeInputSceneTime")
-    scene_time.location = (-500, 520)
-
     phase = nodes.new("ShaderNodeMath")
     phase.operation = "ADD"
-    phase.location = (-140, 560)
     links.new(scene_time.outputs["Seconds"], phase.inputs[0])
     links.new(sep_p.outputs["X"], phase.inputs[1])
 
     sway_sin = nodes.new("ShaderNodeMath")
     sway_sin.operation = "SINE"
-    sway_sin.location = (40, 560)
     links.new(phase.outputs["Value"], sway_sin.inputs[0])
 
     wind_raw = nodes.new("ShaderNodeValue")
-    wind_raw.location = (-140, 400)
     keyframe_season_value(wind_raw.outputs[0], "wind_strength")
 
     wind_scaled = nodes.new("ShaderNodeMath")
     wind_scaled.operation = "MULTIPLY"
-    wind_scaled.inputs[1].default_value = 0.045
-    wind_scaled.location = (40, 400)
+    wind_scaled.inputs[1].default_value = 0.042
     links.new(wind_raw.outputs[0], wind_scaled.inputs[0])
 
     sway_amp = nodes.new("ShaderNodeMath")
     sway_amp.operation = "MULTIPLY"
-    sway_amp.location = (220, 500)
     links.new(sway_sin.outputs["Value"], sway_amp.inputs[0])
     links.new(wind_scaled.outputs["Value"], sway_amp.inputs[1])
 
     sway_vec = nodes.new("ShaderNodeCombineXYZ")
-    sway_vec.location = (380, 500)
     links.new(sway_amp.outputs["Value"], sway_vec.inputs["X"])
     links.new(sway_amp.outputs["Value"], sway_vec.inputs["Z"])
 
     set_pos = nodes.new("GeometryNodeSetPosition")
-    set_pos.location = (-80, 20)
     links.new(n_in.outputs["Geometry"], set_pos.inputs["Geometry"])
     links.new(sway_vec.outputs["Vector"], set_pos.inputs["Offset"])
 
     inst = nodes.new("GeometryNodeInstanceOnPoints")
-    inst.location = (240, 20)
     links.new(set_pos.outputs["Geometry"], inst.inputs["Points"])
     links.new(obj_info.outputs["Geometry"], inst.inputs["Instance"])
     links.new(rand_rot.outputs["Value"], inst.inputs["Rotation"])
@@ -343,138 +373,324 @@ def _build_canopy_gn_object(
     return obj
 
 
+def _build_branch_snow_pillows(
+    bough_polylines: list[tuple[list[Vector], list[float]]],
+    mat_snow: bpy.types.Material,
+    collection: bpy.types.Collection,
+) -> bpy.types.Object:
+    """Create real 3D snow pillows resting physically atop upper branch faces in Winter (ring-front driven!)."""
+    bm = bmesh.new()
+    rng = random.Random(888)
+    for pts, rads in bough_polylines:
+        for i in range(len(pts) - 1):
+            p0, p1 = pts[i], pts[i + 1]
+            tang = (p1 - p0)
+            seg_len = tang.length
+            if seg_len < 0.05:
+                continue
+            tang_n = tang.normalized()
+            # Only accumulate thick 3D snow on reasonably horizontal / leaning branches (abs(tang_n.z) < 0.72)
+            if abs(tang_n.z) > 0.74 or p0.z < 0.65:
+                continue
+            r_mid = 0.5 * (rads[i] + rads[i + 1])
+            if r_mid < 0.020:
+                continue
+            mid = 0.5 * (p0 + p1) + Vector((0.0, 0.0, r_mid * 0.88))
+            quat = tang_n.to_track_quat("X", "Z")
+            # Organic puffy snow cushion capsule along branch top
+            sx = seg_len * 0.68
+            sy = max(0.016, r_mid * 0.82)
+            sz = max(0.015, min(0.052, r_mid * 0.52)) * rng.uniform(0.85, 1.20)
+            mat_m = Matrix.Translation(mid) @ quat.to_matrix().to_4x4() @ Matrix.Diagonal((sx, sy, sz, 1.0))
+            bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=mat_m)
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("CherryTree_BranchSnow_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+
+    obj = bpy.data.objects.new("CherryTree_BranchSnow", mesh)
+    obj.data.materials.append(mat_snow)
+    collection.objects.link(obj)
+
+    # Ring-front Geometry Nodes scaling so 3D branch snow vanishes in Spring/Summer/Autumn and grows cleanly in Winter!
+    mod = obj.modifiers.new("WinterBranchSnowGN", type="NODES")
+    ng = bpy.data.node_groups.new("GN_BranchSnow", "GeometryNodeTree")
+    ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    mod.node_group = ng
+    nodes, links = ng.nodes, ng.links
+    n_in = nodes.new("NodeGroupInput")
+    n_out = nodes.new("NodeGroupOutput")
+
+    # Ring-front-aware DeleteGeometry: snow pillows stay locked to branches & appear only where snow_coverage > 0.12!
+    pos = nodes.new("GeometryNodeInputPosition")
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(pos.outputs["Position"], sep.inputs["Vector"])
+    p_xy = nodes.new("ShaderNodeCombineXYZ")
+    links.new(sep.outputs["X"], p_xy.inputs["X"])
+    links.new(sep.outputs["Y"], p_xy.inputs["Y"])
+
+    orig_xy = nodes.new("ShaderNodeCombineXYZ")
+    keyframe_season_value(orig_xy.inputs["X"], "front_origin_x")
+    keyframe_season_value(orig_xy.inputs["Y"], "front_origin_y")
+
+    dist_f = nodes.new("ShaderNodeVectorMath")
+    dist_f.operation = "DISTANCE"
+    links.new(p_xy.outputs["Vector"], dist_f.inputs[0])
+    links.new(orig_xy.outputs["Vector"], dist_f.inputs[1])
+
+    f_rad = nodes.new("ShaderNodeValue")
+    keyframe_season_value(f_rad.outputs[0], "front_radius")
+    sub_r = nodes.new("ShaderNodeMath")
+    sub_r.operation = "SUBTRACT"
+    links.new(f_rad.outputs[0], sub_r.inputs[0])
+    links.new(dist_f.outputs["Value"], sub_r.inputs[1])
+
+    ring_m = nodes.new("ShaderNodeMapRange")
+    ring_m.clamp = True
+    ring_m.inputs["From Min"].default_value = -0.6
+    ring_m.inputs["From Max"].default_value = 0.6
+    links.new(sub_r.outputs["Value"], ring_m.inputs["Value"])
+
+    f_act = nodes.new("ShaderNodeValue")
+    keyframe_season_value(f_act.outputs[0], "front_active")
+    eff_m = nodes.new("ShaderNodeMath")
+    eff_m.operation = "MULTIPLY"
+    eff_m.use_clamp = True
+    links.new(ring_m.outputs["Result"], eff_m.inputs[0])
+    links.new(f_act.outputs[0], eff_m.inputs[1])
+
+    fr_w = nodes.new("ShaderNodeValue")
+    keyframe_season_value(fr_w.outputs[0], "from_snow")
+    to_w = nodes.new("ShaderNodeValue")
+    keyframe_season_value(to_w.outputs[0], "to_snow")
+
+    mix_w = nodes.new("ShaderNodeMix")
+    mix_w.data_type = "FLOAT"
+    mix_w.clamp_factor = True
+    links.new(eff_m.outputs["Value"], mix_w.inputs["Factor"])
+    links.new(fr_w.outputs[0], mix_w.inputs["A"])
+    links.new(to_w.outputs[0], mix_w.inputs["B"])
+
+    del_cond = nodes.new("ShaderNodeMath")
+    del_cond.operation = "LESS_THAN"
+    del_cond.inputs[1].default_value = 0.35
+    links.new(mix_w.outputs["Result"], del_cond.inputs[0])
+
+    del_geo = nodes.new("GeometryNodeDeleteGeometry")
+    del_geo.domain = "FACE"
+    links.new(n_in.outputs["Geometry"], del_geo.inputs["Geometry"])
+    links.new(del_cond.outputs["Value"], del_geo.inputs["Selection"])
+    links.new(del_geo.outputs["Geometry"], n_out.inputs["Geometry"])
+    return obj
+
+
 def build_cherry_tree(
     collection: bpy.types.Collection,
     mat_bark: bpy.types.Material,
     mat_blossom: bpy.types.Material,
     mat_leaf: bpy.types.Material,
+    mat_snow: bpy.types.Material | None = None,
 ) -> bpy.types.Object:
-    """Build ancient ~6.8 m Yoshino cherry tree (`CherryTree_Hero`) + seasonal Geometry Nodes canopy."""
-    bm = bmesh.new()
+    """Build VOXEL-welded ancient ~6.8 m Yoshino cherry tree + 4th/5th-order winter twigs + 3D snow + canopy."""
+    bm_heavy = bmesh.new()   # Trunk + flared buttress roots + primary & secondary boughs -> VOXEL welded!
+    bm_twigs = bmesh.new()   # Fine 3rd/4th/5th-order twisted dark twigs -> kept crisp & sharp!
     rng = random.Random(2026)
-    base = Vector((-2.05, 1.15, 0.36))
+    base = Vector((-2.05, 1.12, 0.34))
     twig_tips: list[tuple[Vector, Vector]] = []
+    snow_boughs: list[tuple[list[Vector], list[float]]] = []
 
-    # 1. Seven thick gnarled buttress roots gripping island boulders & dipping into the shallow lake
-    root_targets = [
-        (Vector((-3.85,  2.35, -0.18)), 0.24, 0.045),  # dips into NW water edge
-        (Vector((-3.75,  0.25, -0.15)), 0.23, 0.040),  # dips into W water edge
-        (Vector((-2.65, -1.20,  0.16)), 0.21, 0.035),  # grips front-left mossy boulders
-        (Vector((-0.95,  0.35,  0.28)), 0.20, 0.032),  # snakes behind fox clearing
-        (Vector((-0.85,  2.85,  0.04)), 0.22, 0.042),  # reaches toward N shoreline
-        (Vector((-2.35,  3.55, -0.22)), 0.20, 0.038),  # dips into N lake edge
-        (Vector((-1.40,  1.65,  0.22)), 0.18, 0.030),  # grips rear boulder
+    # 1. Organic flared root buttresses hugging the island ground & boulders asymmetrically (NO spider-leg spokes!)
+    root_specs = [
+        (Vector((-3.75,  2.15, -0.24)), 0.30, 0.055,  0.14),  # thick NW root plunging into lake shelf
+        (Vector((-3.60,  0.15, -0.20)), 0.28, 0.050,  0.12),  # W shoreline root gripping boulder
+        (Vector((-2.75, -0.85,  0.05)), 0.24, 0.042,  0.08),  # front-left mossy root melting into soil
+        (Vector((-1.15,  0.55,  0.10)), 0.22, 0.038,  0.06),  # low creeping root behind fox clearing
+        (Vector((-1.10,  2.65, -0.08)), 0.25, 0.045,  0.10),  # N shoreline root
+        (Vector((-2.45,  3.25, -0.25)), 0.22, 0.042,  0.08),  # N-NW submerged root
     ]
-    for r_idx, (end_pt, r0, r1) in enumerate(root_targets):
-        start_pt = base + Vector((0.0, 0.0, 0.45))
-        mid1 = start_pt.lerp(end_pt, 0.33) + Vector((0.0, 0.0, 0.24))
-        mid2 = start_pt.lerp(end_pt, 0.68) + Vector((rng.uniform(-0.18, 0.18), rng.uniform(-0.18, 0.18), 0.10))
-        pts = _sample_cubic(start_pt, mid1, mid2, end_pt, steps=10)
-        rads = [r0 * (1.0 - t) ** 0.8 + r1 * t for t in [i / 10.0 for i in range(11)]]
-        _add_tube_spline(bm, pts, rads, segs=8, flute_amp=0.18, seed=r_idx * 1.7)
+    for r_idx, (end_pt, r0, r1, arch_h) in enumerate(root_specs):
+        # Start low & broad right out of trunk flare, hugging ground contour cleanly
+        start_pt = base + Vector((0.0, 0.0, 0.32))
+        mid1 = start_pt.lerp(end_pt, 0.30) + Vector((rng.uniform(-0.14, 0.14), rng.uniform(-0.14, 0.14), arch_h))
+        mid2 = start_pt.lerp(end_pt, 0.68) + Vector((rng.uniform(-0.22, 0.22), rng.uniform(-0.22, 0.22), 0.02))
+        pts = _sample_cubic(start_pt, mid1, mid2, end_pt, steps=12)
+        rads = [r0 * ((1.0 - t) ** 1.15) + r1 * t for t in [i / 12.0 for i in range(13)]]
+        _add_tube_spline(bm_heavy, pts, rads, segs=10, flute_amp=0.18, gnarl_amp=0.12, seed=r_idx * 1.9)
 
-    # 2. Centuries-old leaning, arching sculptural main trunk (leaning right & slightly forward over the fox!)
-    t_p0 = base + Vector((0.0, 0.0, -0.18))
-    t_p1 = base + Vector((0.35, -0.10, 1.05))
-    t_p2 = base + Vector((1.05, -0.35, 2.05))
-    t_p3 = base + Vector((1.72, -0.58, 2.95))  # crown fork extending cleanly inside bough collar
-    trunk_pts = _sample_cubic(t_p0, t_p1, t_p2, t_p3, steps=18)
-    trunk_rads = [0.48 * (1.0 - 0.50 * (i / 18.0)) ** 0.88 for i in range(19)]
-    _add_tube_spline(bm, trunk_pts, trunk_rads, segs=16, flute_amp=0.22, seed=0.4)
+    # 2. Centuries-old leaning, organically twisted main trunk (leaning dramatically over the fox!)
+    t_p0 = base + Vector((0.0, 0.0, -0.25))
+    t_p1 = base + Vector((0.32, -0.06, 0.95))
+    t_p2 = base + Vector((0.98, -0.28, 1.95))
+    t_p3 = base + Vector((1.62, -0.48, 2.82))
+    trunk_pts = _sample_cubic(t_p0, t_p1, t_p2, t_p3, steps=20)
+    # Broad organic flared buttress base tapering naturally into crown fork
+    trunk_rads = [
+        (0.56 * math.exp(-3.2 * (i / 20.0)) + 0.34 * (1.0 - 0.38 * (i / 20.0)))
+        for i in range(21)
+    ]
+    _add_tube_spline(bm_heavy, trunk_pts, trunk_rads, segs=16, flute_amp=0.22, gnarl_amp=0.14, seed=0.4)
+    snow_boughs.append((trunk_pts[6:], trunk_rads[6:]))
 
-    # 3. Five sculptural primary boughs anchored deep inside the main trunk fork (ZERO subsurf seam gaps!)
-    # (start_t_on_trunk, p1_off, p2_off, end_pt, r_start, r_end, sub_count)
+    # 3. Six sculptural asymmetric primary boughs (forming a lush full-crown arching canopy with zero V-gaps!)
     bough_specs = [
-        # Hero overarching lakeward bough — sweeps low and dramatically across fox out over jade water
-        (0.84, Vector((1.25, -0.25, 0.78)), Vector((2.65, -0.40, 0.62)), Vector((4.25, -0.55, 3.05)), 0.25, 0.044, 6),
-        # High dramatic central arching crown bough — sets ~6.75 m total height (A11 target 6.8 m)
-        (0.88, Vector((0.70,  0.15, 1.38)), Vector((1.95, -0.10, 2.65)), Vector((3.20, -0.35, 6.20)), 0.23, 0.038, 6),
+        # Hero overarching lakeward bough — sweeps low and dramatically across fox out past the lantern over jade water
+        (0.82, Vector((1.15, -0.22, 0.62)), Vector((2.65, -0.35, 0.48)), Vector((4.45, -0.45, 2.75)), 0.26, 0.048, 6),
+        # Upper-right sweeping crown bough — fills right canopy beautifully
+        (0.92, Vector((0.85,  0.10, 1.25)), Vector((2.15, -0.10, 2.25)), Vector((3.45, -0.25, 5.45)), 0.24, 0.042, 6),
+        # Central-high sculptural crown bough — closes center gap cleanly & hits ~6.65 m (A11 6.8m +/-10%)
+        (0.96, Vector((0.15,  0.22, 1.48)), Vector((0.75,  0.15, 2.75)), Vector((1.35,  0.05, 6.15)), 0.22, 0.038, 6),
         # Upper-left sculptural counter-balance bough
-        (0.78, Vector((-0.85,  0.45, 1.18)), Vector((-1.95,  0.75, 2.25)), Vector((-3.25,  1.05, 5.75)), 0.22, 0.036, 5),
-        # Rear-north arching bough framing the mountain vista
-        (0.82, Vector((0.35,  1.15, 1.08)), Vector((1.10,  2.35, 1.85)), Vector((1.95,  3.55, 4.95)), 0.20, 0.034, 5),
-        # Front-left low dramatic branch framing foreground shoreline
-        (0.68, Vector((-0.65, -0.95, 0.78)), Vector((-1.55, -1.95, 1.25)), Vector((-2.45, -2.85, 3.65)), 0.19, 0.032, 4),
+        (0.76, Vector((-0.82, 0.42, 1.15)), Vector((-1.95, 0.68, 2.15)), Vector((-3.15, 0.92, 5.45)), 0.22, 0.038, 5),
+        # Rear-north arching bough framing the misty alpine mountains
+        (0.84, Vector((0.35,  1.15, 1.05)), Vector((1.15,  2.25, 1.85)), Vector((1.95,  3.35, 4.85)), 0.20, 0.036, 5),
+        # Front-left low gnarled branch framing foreground mossy boulders
+        (0.64, Vector((-0.62,-0.88, 0.68)), Vector((-1.48,-1.82, 1.15)), Vector((-2.35,-2.65, 3.45)), 0.19, 0.034, 4),
     ]
 
     for b_idx, (t_start, o1, o2, end_abs, r0, r1, sub_n) in enumerate(bough_specs):
-        s_idx = min(len(trunk_pts) - 2, max(1, int(t_start * (len(trunk_pts) - 1))))
-        # Embed start point cleanly 18 cm backward along trunk centerline so collar welds seamlessly!
+        s_idx = min(len(trunk_pts) - 2, max(2, int(t_start * (len(trunk_pts) - 1))))
         t_dir_tr = (trunk_pts[s_idx + 1] - trunk_pts[s_idx - 1]).normalized()
-        p0 = trunk_pts[s_idx] - t_dir_tr * 0.18
+        p0 = trunk_pts[s_idx] - t_dir_tr * 0.22
         p1 = trunk_pts[s_idx] + o1
         p2 = trunk_pts[s_idx] + o2
         b_pts = _sample_cubic(p0, p1, p2, end_abs, steps=14)
         b_rads = [r0 * (1.0 - i / 14.0) + r1 * (i / 14.0) for i in range(15)]
-        _add_tube_spline(bm, b_pts, b_rads, segs=12, flute_amp=0.14, seed=10.0 + b_idx * 2.3)
+        _add_tube_spline(bm_heavy, b_pts, b_rads, segs=12, flute_amp=0.14, gnarl_amp=0.11, seed=10.0 + b_idx * 2.3)
+        snow_boughs.append((b_pts[2:], b_rads[2:]))
 
-        # Secondary limbs branching organically off each primary bough (also embedded 10cm inside bough!)
+        # Secondary limbs (also VOXEL-welded into primary boughs!)
         for s_i in range(sub_n):
-            frac = 0.26 + 0.68 * (s_i / max(1, sub_n - 1))
+            frac = 0.22 + 0.72 * (s_i / max(1, sub_n - 1))
             k = min(len(b_pts) - 2, max(1, int(frac * (len(b_pts) - 1))))
             b_dir = (b_pts[k + 1] - b_pts[k - 1]).normalized()
-            sp0 = b_pts[k] - b_dir * 0.10
+            sp0 = b_pts[k] - b_dir * 0.12
             side = 1.0 if (s_i % 2 == 0) else -1.0
             lat = Vector((-b_dir.y * side, b_dir.x * side, 0.0)).normalized()
-            length = rng.uniform(1.15, 1.95) * (1.15 - 0.35 * frac)
-            lift = rng.uniform(0.32, 0.88) if (b_idx != 0 or s_i < 3) else rng.uniform(0.05, 0.42)
+            length = rng.uniform(1.10, 1.85) * (1.12 - 0.32 * frac)
+            lift = rng.uniform(0.24, 0.78) if (b_idx != 0 or s_i < 3) else rng.uniform(-0.08, 0.35)
 
-            s_dir = (b_dir * 0.65 + lat * rng.uniform(0.55, 0.95) + Vector((0.0, 0.0, lift))).normalized()
+            s_dir = (b_dir * 0.62 + lat * rng.uniform(0.55, 0.95) + Vector((0.0, 0.0, lift))).normalized()
             sp3 = b_pts[k] + s_dir * length
-            if sp3.z > 6.72:
-                sp3.z = 6.72 - rng.uniform(0.0, 0.25)
-            sp1 = b_pts[k] + (s_dir + Vector((0.0, 0.0, 0.22))).normalized() * (length * 0.35)
-            sp2 = b_pts[k] + (s_dir + Vector((rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2), 0.12))).normalized() * (length * 0.72)
+            if sp3.z > 6.55:
+                sp3.z = 6.55 - rng.uniform(0.0, 0.30)
+            sp1 = b_pts[k] + (s_dir + Vector((0.0, 0.0, 0.22))).normalized() * (length * 0.36)
+            sp2 = b_pts[k] + (s_dir + Vector((rng.uniform(-0.22, 0.22), rng.uniform(-0.22, 0.22), 0.10))).normalized() * (length * 0.74)
             s_pts = _sample_cubic(sp0, sp1, sp2, sp3, steps=8)
             sr0 = b_rads[k] * 0.76
-            sr1 = max(0.015, sr0 * 0.24)
+            sr1 = max(0.020, sr0 * 0.32)
             s_rads = [sr0 * (1.0 - i / 8.0) + sr1 * (i / 8.0) for i in range(9)]
-            _add_tube_spline(bm, s_pts, s_rads, segs=8, flute_amp=0.07, seed=30.0 + b_idx * 9 + s_i)
+            _add_tube_spline(bm_heavy, s_pts, s_rads, segs=8, flute_amp=0.06, gnarl_amp=0.09, seed=30.0 + b_idx * 9 + s_i)
+            snow_boughs.append((s_pts[1:], s_rads[1:]))
 
-            twig_tips.append((s_pts[-1], (s_pts[-1] - s_pts[-2]).normalized()))
-            twig_tips.append((s_pts[-3], (s_pts[-3] - s_pts[-4]).normalized()))
-
-            # Tertiary fine gnarled twigs for lacy Japanese cherry silhouette
-            for tw_i in range(3):
-                tk = 3 + tw_i * 2
-                tp_base = s_pts[min(len(s_pts) - 2, tk)]
+            # 3rd-order gnarled twigs + 4th-order fine Japanese weeping filigree (bm_twigs!)
+            for tw_i in range(4):
+                tk = min(len(s_pts) - 2, 2 + tw_i * 2)
+                tp_base = s_pts[tk]
                 t_base_dir = (s_pts[min(len(s_pts) - 1, tk + 1)] - tp_base).normalized()
-                tp0 = tp_base - t_base_dir * 0.05
+                tp0 = tp_base - t_base_dir * 0.06
                 tside = 1.0 if (tw_i % 2 == 0) else -1.0
                 tlat = Vector((-t_base_dir.y * tside, t_base_dir.x * tside, 0.0)).normalized()
-                t_dir = (t_base_dir * 0.55 + tlat * rng.uniform(0.45, 0.85) + Vector((0.0, 0.0, rng.uniform(0.15, 0.55)))).normalized()
-                t_len = rng.uniform(0.55, 0.98)
+                t_dir = (t_base_dir * 0.50 + tlat * rng.uniform(0.45, 0.90) + Vector((0.0, 0.0, rng.uniform(0.10, 0.55)))).normalized()
+                t_len = rng.uniform(0.55, 1.05)
                 tp3 = tp_base + t_dir * t_len
-                if tp3.z > 6.76:
-                    tp3.z = 6.76 - rng.uniform(0.0, 0.18)
-                tp1 = tp_base + t_dir * (t_len * 0.45) + Vector((0.0, 0.0, 0.08))
-                tp2 = tp_base + t_dir * (t_len * 0.78) + Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0.04))
-                t_pts = _sample_cubic(tp0, tp1, tp2, tp3, steps=5)
-                tr0 = s_rads[min(len(s_rads) - 1, tk)] * 0.72
-                t_rads = [max(0.007, tr0 * (1.0 - 0.72 * (i / 5.0))) for i in range(6)]
-                _add_tube_spline(bm, t_pts, t_rads, segs=6, flute_amp=0.0, seed=100.0 + tw_i)
+                if tp3.z > 6.68:
+                    tp3.z = 6.68 - rng.uniform(0.0, 0.22)
+                tp1 = tp_base + t_dir * (t_len * 0.42) + Vector((0.0, 0.0, 0.10))
+                tp2 = tp_base + t_dir * (t_len * 0.76) + Vector((rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), -0.02))
+                t_pts = _sample_cubic(tp0, tp1, tp2, tp3, steps=6)
+                tr0 = max(0.014, s_rads[min(len(s_rads) - 1, tk)] * 0.58)
+                t_rads = [max(0.0055, tr0 * (1.0 - 0.72 * (i / 6.0))) for i in range(7)]
+                _add_tube_spline(bm_twigs, t_pts, t_rads, segs=6, flute_amp=0.0, gnarl_amp=0.06, seed=100.0 + tw_i)
                 twig_tips.append((t_pts[-1], t_dir))
-                twig_tips.append((t_pts[-2], t_dir))
                 twig_tips.append((t_pts[-3], t_dir))
 
-        # Add terminal twigs on primary bough tip
+                # 4th-order ultra-fine twisting cherry twiglets (gives iconic lacy bare winter silhouette!)
+                for f_i in range(2):
+                    fk = 3 + f_i * 2
+                    fp0 = t_pts[min(len(t_pts) - 2, fk)]
+                    fside = 1.0 if ((tw_i + f_i) % 2 == 0) else -1.0
+                    flat = Vector((-t_dir.y * fside, t_dir.x * fside, 0.0)).normalized()
+                    f_dir = (t_dir * 0.55 + flat * rng.uniform(0.50, 0.92) + Vector((0.0, 0.0, rng.uniform(-0.18, 0.36)))).normalized()
+                    f_len = rng.uniform(0.28, 0.58)
+                    fp3 = fp0 + f_dir * f_len
+                    if fp3.z > 6.74:
+                        fp3.z = 6.74 - rng.uniform(0.0, 0.16)
+                    fp1 = fp0 + f_dir * (f_len * 0.45) + Vector((0.0, 0.0, 0.05))
+                    fp2 = fp0 + f_dir * (f_len * 0.78) + Vector((rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06), -0.04))
+                    f_pts = _sample_cubic(fp0, fp1, fp2, fp3, steps=4)
+                    f_rads = [max(0.0032, 0.0075 * (1.0 - 0.65 * (i / 4.0))) for i in range(5)]
+                    _add_tube_spline(bm_twigs, f_pts, f_rads, segs=5, flute_amp=0.0, gnarl_amp=0.0, seed=300.0 + f_i)
+                    twig_tips.append((f_pts[-1], f_dir))
+
         twig_tips.append((b_pts[-1], (b_pts[-1] - b_pts[-2]).normalized()))
 
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # VOXEL-weld heavy trunk + buttress roots + primary/secondary boughs into ONE seamless organic mesh!
+    bmesh.ops.recalc_face_normals(bm_heavy, faces=bm_heavy.faces)
+    raw_heavy = bpy.data.meshes.new("_CherryHeavyRaw")
+    bm_heavy.to_mesh(raw_heavy)
+    bm_heavy.free()
+    tmp_h = bpy.data.objects.new("_CherryHeavyTmp", raw_heavy)
+    bpy.context.scene.collection.objects.link(tmp_h)
+
+    rem = tmp_h.modifiers.new("WeldTrunkVoxel", "REMESH")
+    rem.mode = "VOXEL"
+    rem.voxel_size = 0.024
+    rem.use_smooth_shade = True
+    sm = tmp_h.modifiers.new("SmoothOrganic", "SMOOTH")
+    sm.factor = 0.45
+    sm.iterations = 3
+
+    deps = bpy.context.evaluated_depsgraph_get()
+    eval_h = tmp_h.evaluated_get(deps)
+    welded_mesh = bpy.data.meshes.new_from_object(eval_h, depsgraph=deps)
+    bpy.data.objects.remove(tmp_h, do_unlink=True)
+    bpy.data.meshes.remove(raw_heavy)
+
+    # Combine welded organic trunk/boughs + crisp 3rd/4th-order twigs into final `CherryTree_Hero`
+    bm_final = bmesh.new()
+    bm_final.from_mesh(welded_mesh)
+    bpy.data.meshes.remove(welded_mesh)
+    tmp_tw = bpy.data.meshes.new("_CherryTwigsTmp")
+    bmesh.ops.recalc_face_normals(bm_twigs, faces=bm_twigs.faces)
+    bm_twigs.to_mesh(tmp_tw)
+    bm_twigs.free()
+    bm_final.from_mesh(tmp_tw)
+    bpy.data.meshes.remove(tmp_tw)
+    bmesh.ops.recalc_face_normals(bm_final, faces=bm_final.faces)
+
+    # Generate box-projected UV layer cleanly so A8 UV checker has zero stretch!
+    uv_layer = bm_final.loops.layers.uv.verify()
+    for f in bm_final.faces:
+        n = f.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        for loop in f.loops:
+            p = loop.vert.co
+            if az >= ax and az >= ay:
+                loop[uv_layer].uv = (p.x * 0.65, p.y * 0.65)
+            elif ax >= ay:
+                loop[uv_layer].uv = (p.y * 0.65, p.z * 0.65)
+            else:
+                loop[uv_layer].uv = (p.x * 0.65, p.z * 0.65)
+
     mesh = bpy.data.meshes.new("CherryTree_Hero_Mesh")
-    bm.to_mesh(mesh)
-    bm.free()
+    bm_final.to_mesh(mesh)
+    bm_final.free()
     for poly in mesh.polygons:
         poly.use_smooth = True
 
     tree_obj = bpy.data.objects.new("CherryTree_Hero", mesh)
     tree_obj.data.materials.append(mat_bark)
-    sub = tree_obj.modifiers.new(name="SmoothBarkSubsurf", type="SUBSURF")
-    sub.levels = 1
-    sub.render_levels = 1
     collection.objects.link(tree_obj)
 
-    # Seasonal Geometry Nodes canopies (Spring blossoms + Summer/Autumn leaves)
+    # Real 3D Winter Snow Pillows sitting atop upper branch faces!
+    if mat_snow is not None:
+        _build_branch_snow_pillows(snow_boughs, mat_snow, collection)
+
+    # Seasonal Geometry Nodes canopies (wafer-thin cupped 5-petal sakura blossoms + curved leaves)
     blossom_proto = _build_blossom_cluster_proto(collection, mat_blossom)
     leaf_proto = _build_leaf_cluster_proto(collection, mat_leaf)
 
@@ -493,7 +709,7 @@ def build_cherry_tree(
         leaf_proto,
         ctrl_prop="leaf_amount",
         seed=709,
-        base_scale=1.45,
+        base_scale=1.38,
         collection=collection,
     )
 

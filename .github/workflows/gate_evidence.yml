@@ -213,14 +213,34 @@ jobs:
 
       - name: Run Layer A image checks (A1/A2/A7) on rendered frames
         run: |
-          python3 qa/tools/check_frames.py --input build/merged \
-            --expected-width "$WIDTH" --expected-height "$HEIGHT" \
-            --output build/merged/a1_frames.json || true
-          python3 qa/tools/check_fireflies.py --input build/merged \
-            --crop-dir build/merged/firefly_crops \
-            --output build/merged/a2_fireflies.json || true
-          python3 qa/tools/check_exposure.py --input build/merged \
-            --output build/merged/a7_exposure.json || true
+          shopt -s nullglob
+          PNGS=(build/merged/*.png)
+          EXRS=(build/merged/*.exr)
+          if [ ${#PNGS[@]} -gt 0 ]; then
+            python3 qa/tools/check_frames.py "${PNGS[@]}" \
+              --expected-width "$WIDTH" --expected-height "$HEIGHT" \
+              --output build/merged/a1_frames.json || true
+            # Exclude pure diagnostic UV checker from firefly/exposure checks
+            EVAL_PNGS=()
+            for f in "${PNGS[@]}"; do
+              case "$(basename "$f")" in
+                qa_uv_checker*) ;;
+                *) EVAL_PNGS+=("$f") ;;
+              esac
+            done
+            if [ ${#EVAL_PNGS[@]} -gt 0 ]; then
+              python3 qa/tools/check_fireflies.py "${EVAL_PNGS[@]}" \
+                --crop-dir build/merged/firefly_crops \
+                --output build/merged/a2_fireflies.json || true
+              python3 qa/tools/check_exposure.py "${EVAL_PNGS[@]}" \
+                --output build/merged/a7_exposure.json || true
+            fi
+          fi
+          if [ ${#EXRS[@]} -gt 0 ]; then
+            python3 qa/tools/check_frames.py "${EXRS[@]}" \
+              --expected-width "$WIDTH" --expected-height "$HEIGHT" \
+              --output build/merged/a1_exr_frames.json || true
+          fi
           ls -lh build/merged/ build/merged/clips/ || true
 
       - name: Upload merged evidence bundle

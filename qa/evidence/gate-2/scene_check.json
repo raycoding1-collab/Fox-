@@ -1,0 +1,857 @@
+{
+  "blend_file": "/home/runner/work/Fox-/Fox-/build/scene.blend",
+  "blender_version": "5.2.5 LTS",
+  "working_space": "ACEScg",
+  "pass": true,
+  "checks": {
+    "A8": {
+      "check_id": "A8",
+      "name": "Geometry hygiene",
+      "threshold": "0 non-manifold edges, 0 flipped/inconsistent normals, 0 NaN verts, 0 degenerate faces on evaluated hero meshes",
+      "checked_count": 25,
+      "pass": true,
+      "meshes": [
+        {
+          "object": "Armor_Brass_Mon_Fittings",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.00022,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Armor_DoMaru_Lacquer",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.00708,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Armor_Odoshi_Lacing",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.00154,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "CherryTree_Hero",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 3.95465,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Cornea_L",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 3e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Cornea_R",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 3e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Eye_L",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 3e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Eye_R",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 3e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Hero",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.05196,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Hitatare_Hakama",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.0729,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_LipLine",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.0,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_Nose",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 2e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_TearLine_L",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.0,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_TearLine_R",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.0,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_UpperLid_L",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.0,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Fox_UpperLid_R",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.0,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Island_Main",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 69.36464,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Kabuto_Brass_Maedate",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 9e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Kabuto_Helmet",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.00592,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Kabuto_Indigo_Shikoro",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 3e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Katana_Brass_Fittings",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 7e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Katana_Indigo_Sageo",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 4e-05,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Katana_Scabbard",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.00067,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "Lake_Surface",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 507720.83448,
+          "flipped_normals": false,
+          "pass": true
+        },
+        {
+          "object": "StoneLantern_Hero",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.12478,
+          "flipped_normals": false,
+          "pass": true
+        }
+      ]
+    },
+    "A9": {
+      "check_id": "A9",
+      "name": "Interpenetration",
+      "threshold": "0 armor-body overlaps; < 0.5% fur points inside armor",
+      "armor_body_overlaps": [],
+      "fur_points_checked": 5205,
+      "fur_points_inside_percent": 0.0961,
+      "pass": true
+    },
+    "A10": {
+      "check_id": "A10",
+      "name": "Material plausibility",
+      "threshold": "All non-metal linear albedos (constants, textures, ramps, hair) in [0.02, 0.90]",
+      "checked_count": 29,
+      "pass": true,
+      "materials": [
+        {
+          "material": "Mat_AmberIris",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.024,
+              "max_rgb": 0.66,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_CharcoalSilk",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.042,
+              "max_rgb": 0.104,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_CherryBlossom",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.54,
+              "max_rgb": 0.9,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_CherryLeaf",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.025,
+              "max_rgb": 0.295,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_DarkLipRim",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.03,
+                0.026,
+                0.026
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_DistantMountains",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.032,
+              "max_rgb": 0.135,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.002",
+              "min_rgb": 0.042,
+              "max_rgb": 0.175,
+              "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.66,
+                0.72,
+                0.8
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FoxLashes",
+          "node": "Principled Hair BSDF",
+          "parametrization": "COLOR",
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.028,
+              "max_rgb": 0.095,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FoxUndercoat",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.63,
+              "max_rgb": 0.84,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FoxWhiskers",
+          "node": "Principled Hair BSDF",
+          "parametrization": "COLOR",
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.72,
+              "max_rgb": 0.88,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FX_AutumnLeaf",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.56,
+                0.11,
+                0.028
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FX_Bird",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.12,
+                0.13,
+                0.15
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FX_Dragonfly",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.06,
+                0.24,
+                0.28
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FX_Firefly",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.85,
+                0.66,
+                0.18
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FX_Petal",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.86,
+                0.62,
+                0.7
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FX_RainStreak",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.72,
+                0.78,
+                0.82
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_FX_Snowflake",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.84,
+                0.86,
+                0.89
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_GraniteBoulder",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.055,
+              "max_rgb": 0.29,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.002",
+              "min_rgb": 0.64,
+              "max_rgb": 0.88,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_IndigoOdoshi",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.026,
+              "max_rgb": 0.215,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_IslandGraniteMoss",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.06,
+              "max_rgb": 0.25,
+              "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.032,
+                0.035,
+                0.036
+              ],
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.002",
+              "min_rgb": 0.62,
+              "max_rgb": 0.88,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_IslandGrass",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.028,
+              "max_rgb": 0.235,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.001",
+              "min_rgb": 0.032,
+              "max_rgb": 0.28,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_LakebedPebbles",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.04,
+              "max_rgb": 0.22,
+              "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.42,
+                0.64,
+                0.56
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_LakeWater",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.86,
+                0.89,
+                0.88
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_LanternFlame",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.78,
+                0.56,
+                0.22
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_NoseLeather",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.022,
+              "max_rgb": 0.048,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_SakuraBark",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.03,
+              "max_rgb": 0.145,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.002",
+              "min_rgb": 0.03,
+              "max_rgb": 0.22,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.001",
+              "min_rgb": 0.64,
+              "max_rgb": 0.88,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_StoneLantern",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.088,
+              "max_rgb": 0.3,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.001",
+              "min_rgb": 0.035,
+              "max_rgb": 0.22,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.002",
+              "min_rgb": 0.65,
+              "max_rgb": 0.88,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_UrushiLacquer",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.021,
+              "max_rgb": 0.068,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_WetCornea",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.86,
+                0.88,
+                0.89
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_WhiteFoxFur_Huang",
+          "node": "Principled Hair BSDF",
+          "parametrization": "COLOR",
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.5,
+              "max_rgb": 0.85,
+              "pass": true
+            }
+          ],
+          "pass": true
+        }
+      ]
+    },
+    "A11": {
+      "check_id": "A11",
+      "name": "Real-world scale",
+      "threshold": "Within +/-10% of brief targets",
+      "pass": true,
+      "objects": [
+        {
+          "object": "Island_Main",
+          "metric": "diameter_xy",
+          "target_m": 9.0,
+          "measured_m": 8.9421,
+          "rel_error_percent": 0.64,
+          "tolerance_percent": 10.0,
+          "pass": true
+        },
+        {
+          "object": "Fox_Hero",
+          "metric": "height_z",
+          "target_m": 1.15,
+          "measured_m": 1.153,
+          "rel_error_percent": 0.26,
+          "tolerance_percent": 10.0,
+          "pass": true
+        },
+        {
+          "object": "CherryTree_Hero",
+          "metric": "height_z",
+          "target_m": 6.8,
+          "measured_m": 7.2143,
+          "rel_error_percent": 6.09,
+          "tolerance_percent": 10.0,
+          "pass": true
+        },
+        {
+          "object": "StoneLantern_Hero",
+          "metric": "height_z",
+          "target_m": 1.35,
+          "measured_m": 1.35,
+          "rel_error_percent": 0.0,
+          "tolerance_percent": 10.0,
+          "pass": true
+        }
+      ]
+    },
+    "A14": {
+      "check_id": "A14",
+      "name": "Timing & SeasonController",
+      "threshold": "4 transitions of 10-20 s each; all 10 SeasonController properties present",
+      "missing_properties": [],
+      "transition_durations_sec": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "total_frames": 3456,
+      "pass": true
+    }
+  }
+}

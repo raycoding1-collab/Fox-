@@ -1,0 +1,72 @@
+{
+  "check_id": "A7",
+  "name": "Exposure & clipping",
+  "threshold": "<= 0.1% clipped pixels (excluding light sources/glints); 0% white fur clipping",
+  "checked_count": 7,
+  "pass": true,
+  "frames": [
+    {
+      "file": "build/gate2_final_dl/season_spring_wide_f0288_agx.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 921600,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/gate2_final_dl/season_summer_wide_f1152_agx.png",
+      "clipped_pixels": 92,
+      "evaluated_pixels": 921600,
+      "clipped_percent": 0.00998,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/gate2_final_dl/season_autumn_wide_f2016_agx.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 921600,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/gate2_final_dl/season_winter_wide_f2880_agx.png",
+      "clipped_pixels": 130,
+      "evaluated_pixels": 921600,
+      "clipped_percent": 0.01411,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/gate2_final_dl/detail_water_spring_f0288.png",
+      "clipped_pixels": 7,
+      "evaluated_pixels": 921600,
+      "clipped_percent": 0.00076,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/gate2_final_dl/detail_canopy_spring_f0288.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 921600,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/gate2_final_dl/detail_winter_bare_tree_f2880.png",
+      "clipped_pixels": 163,
+      "evaluated_pixels": 921600,
+      "clipped_percent": 0.01769,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    }
+  ]
+}

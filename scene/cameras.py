@@ -58,14 +58,18 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
     trk.up_axis = "UP_Y"
 
     # Frame-pure periodic orbital trajectory (starting at front-3/4 angle -68 deg, sweeping 360 deg cleanly)
+    # Smoothly lifts & widens around the NW cherry trunk azimuth (~152 deg) so the trunk NEVER occludes the fox!
     n_keys = 72
+    trunk_az = math.radians(152.0)
     for ki in range(n_keys + 1):
         u = ki / n_keys
         frame = 1 + int(round(u * (TOTAL_FRAMES - 1)))
         ang = math.radians(-68.0) + 2.0 * math.pi * u
-        # Gentle breathing radius: wide vista in holds, subtle push-in during seasonal beats
-        radius = 8.4 - 1.6 * math.sin(4.0 * math.pi * u)
-        height = 2.05 + 0.55 * math.cos(2.0 * math.pi * u)
+        # Periodic angular bump peaking when passing behind the tree trunk
+        d_ang = math.atan2(math.sin(ang - trunk_az), math.cos(ang - trunk_az))
+        trunk_clear = math.exp(-((d_ang / 0.42) ** 2))
+        radius = 8.6 - 1.4 * math.sin(4.0 * math.pi * u) + 2.2 * trunk_clear
+        height = 2.05 + 0.50 * math.cos(2.0 * math.pi * u) + 1.35 * trunk_clear
         orb_obj.location = Vector((radius * math.cos(ang), radius * math.sin(ang), height))
         orb_obj.keyframe_insert("location", frame=frame)
 

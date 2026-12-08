@@ -48,10 +48,15 @@ from scene.config import (
 from scene.env_island import (
     _island_surface_z,
     build_distant_mountains,
+    build_island_ferns_and_carpet,
     build_island_grass_tufts,
     build_island_mesh,
+    build_island_winter_snowdrifts,
     build_lake_and_bed,
+    build_mountain_forest_canopy,
+    build_shallow_shelf_pebbles,
     build_shoreline_boulders,
+    build_winter_shore_ice,
 )
 from scene.effects_water_particles import build_all_seasonal_effects
 from scene.env_lantern import build_stone_lantern
@@ -308,7 +313,7 @@ def main() -> None:
     build_seasonal_world(scene)
     build_seasonal_lights(col_env)
 
-    # Phase 2 Environment geometry
+    # Phase 2 Environment geometry (Gate 2 Iter 2 Feature-Film Overhaul)
     island = build_island_mesh(col_env, env_mats["island"])
     island["qa_hero"] = True
 
@@ -316,10 +321,21 @@ def main() -> None:
     lake["qa_hero"] = True
 
     build_shoreline_boulders(col_env, env_mats["boulder"])
+    build_shallow_shelf_pebbles(col_env)
     build_island_grass_tufts(col_env, env_mats["grass"])
+    build_island_ferns_and_carpet(col_env, env_mats["grass"], env_mats["blossom"], env_mats["leaf"])
+    build_island_winter_snowdrifts(col_env, env_mats["snow3d"])
+    build_winter_shore_ice(col_env, env_mats["shore_ice"])
     build_distant_mountains(col_env, env_mats["mountains"])
+    build_mountain_forest_canopy(col_env, env_mats["mountain_forest"])
 
-    tree = build_cherry_tree(col_env, env_mats["bark"], env_mats["blossom"], env_mats["leaf"])
+    tree = build_cherry_tree(
+        col_env,
+        env_mats["bark"],
+        env_mats["blossom"],
+        env_mats["leaf"],
+        mat_snow=env_mats["snow3d"],
+    )
     tree["qa_hero"] = True
 
     lantern_z = _island_surface_z(2.35, -1.65)

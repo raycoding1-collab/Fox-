@@ -57,11 +57,11 @@ SCALE_TARGETS = {
 # Fox kneels at (0.0, -0.30, ~0.52) facing -Y (towards south/front QA cameras).
 QA_CAMERAS = {
     "qa_wide": {
-        "location": (4.6, -10.8, 1.55),
-        "target": (0.15, 0.30, 2.35),
-        "lens": 26.0,
+        "location": (5.9, -12.6, 1.72),
+        "target": (-0.30, 0.35, 2.35),
+        "lens": 27.0,
         "fstop": 5.6,
-        "description": "Heroic low-angle wide establishing view: shallow jade lake, 9 m island, stone lantern, kneeling fox, arching cherry tree, distant mountains, and open seasonal sky.",
+        "description": "Heroic low-angle asymmetric rule-of-thirds wide establishing view: foreground mossy shoreline boulders & clear shallow pebbles, stone lantern, kneeling fox, uncropped overarching cherry canopy, forested alpine mountains, and open seasonal sky.",
     },
     "qa_medium_fox": {
         "location": (1.55, -3.55, 1.38),
@@ -89,14 +89,14 @@ QA_CAMERAS = {
         "target": (2.5, -1.9, 0.55),
         "lens": 32.0,
         "fstop": 5.6,
-        "description": "50/50 shoreline framing: shallow jade water shelf, submerged lakebed pebbles, wet mossy granite shore, and full stone lantern.",
+        "description": "50/50 shoreline framing: shallow jade water shelf, 3D submerged river pebbles, wet mossy granite shore, and full stone lantern.",
     },
     "qa_canopy": {
-        "location": (-5.8, -8.8, 1.85),
-        "target": (0.40, 0.35, 4.10),
+        "location": (-6.4, -9.8, 1.95),
+        "target": (0.30, 0.45, 3.85),
         "lens": 26.0,
         "fstop": 5.6,
-        "description": "Full arching cherry trunk, branch architecture, complete seasonal blossom/leaf canopy, and sky.",
+        "description": "Full arching cherry trunk, branch architecture, complete seasonal blossom/leaf canopy, and sky with generous headroom.",
     },
 }
 

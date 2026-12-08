@@ -101,33 +101,59 @@ def _ensure_lantern_cam(scene) -> bpy.types.Object:
     return cam
 
 
+def _make_uv_checker_material() -> bpy.types.Material:
+    mat = bpy.data.materials.get("Mat_QA_UVChecker") or bpy.data.materials.new("Mat_QA_UVChecker")
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Roughness"].default_value = 0.65
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    chk = nt.nodes.new("ShaderNodeTexChecker")
+    chk.inputs["Scale"].default_value = 18.0
+    chk.inputs["Color1"].default_value = (0.14, 0.36, 0.72, 1.0)
+    chk.inputs["Color2"].default_value = (0.78, 0.78, 0.74, 1.0)
+    nt.links.new(tc.outputs["UV"], chk.inputs["Vector"])
+    nt.links.new(chk.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
 def _run_gate2_seasons(scene, args, out_dir: Path) -> list[dict]:
     _ensure_lantern_cam(scene)
-    # 8 curated renders across 4 seasons + 4 hero environment close-ups (shardable!)
+    # 9 curated renders across 4 seasons + 4 hero environment close-ups + A8 UV checker proof (shardable!)
     tasks = [
-        ("season_spring_wide", "qa_wide", 288, True),
-        ("season_summer_wide", "qa_wide", 1152, True),
-        ("season_autumn_wide", "qa_wide", 2016, True),
-        ("season_winter_wide", "qa_wide", 2880, True),
-        ("detail_water_spring", "qa_water_edge", 288, False),
-        ("detail_canopy_spring", "qa_canopy", 288, False),
-        ("detail_winter_bare_tree", "qa_canopy", 2880, False),
-        ("detail_lantern_winter", "qa_lantern_macro", 2880, False),
+        ("season_spring_wide", "qa_wide", 288, True, False),
+        ("season_summer_wide", "qa_wide", 1152, True, False),
+        ("season_autumn_wide", "qa_wide", 2016, True, False),
+        ("season_winter_wide", "qa_wide", 2880, True, False),
+        ("detail_water_spring", "qa_water_edge", 288, False, False),
+        ("detail_canopy_spring", "qa_canopy", 288, False, False),
+        ("detail_winter_bare_tree", "qa_canopy", 2880, False, False),
+        ("detail_lantern_winter", "qa_lantern_macro", 2880, False, False),
+        ("qa_uv_checker_env", "qa_wide", 288, False, True),
     ]
     records = []
-    for idx, (tag, cam_name, frame, dual_vt) in enumerate(tasks):
+    for idx, (tag, cam_name, frame, dual_vt, is_uv_check) in enumerate(tasks):
         if idx % args.shard_count != args.shard_idx:
             continue
         cam = bpy.data.objects[cam_name]
         scene.camera = cam
         scene.frame_set(frame)
+        saved_override = scene.view_layers[0].material_override
+        orig_samples = scene.cycles.samples
+        if is_uv_check:
+            scene.view_layers[0].material_override = _make_uv_checker_material()
+            scene.cycles.samples = min(24, orig_samples)
         t0 = time.monotonic()
         bpy.ops.render.render(write_still=False)
         dt = time.monotonic() - t0
+        scene.view_layers[0].material_override = saved_override
+        scene.cycles.samples = orig_samples
         png_p = out_dir / f"{tag}_f{frame:04d}.png"
-        exr_p = out_dir / f"{tag}_f{frame:04d}.exr"
+        exr_p = None if is_uv_check else out_dir / f"{tag}_f{frame:04d}.exr"
         _save_render_outputs(scene, png_p, exr_p, extra_vts=["AgX", "ACES 2.0"] if dual_vt else None)
-        records.append({"tag": tag, "camera": cam_name, "frame": frame, "elapsed_sec": round(dt, 2), "png": png_p.name, "exr": exr_p.name})
+        records.append({"tag": tag, "camera": cam_name, "frame": frame, "elapsed_sec": round(dt, 2), "png": png_p.name, "exr": exr_p.name if exr_p else None})
         print(f"[gate2_seasons] {tag} (f{frame}) -> {dt:.1f}s")
     return records
 

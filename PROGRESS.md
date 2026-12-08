@@ -1,10 +1,10 @@
 # Production Progress Log
 
 ## Next action
-1. Monitor `gen_fox_mesh.yml` run `48138646104` (Hunyuan3D-2mv CPU generating `fox_full_character_base.glb` & `fox_head_hires_base.glb` into release `assets-fox-base-v1`).
-2. Inspect local v3 4-season environment render (`build/v3_seasons/agx_vs_aces2_4seasons_v3.jpg`), render Gate 2 evidence (4-season `1280x720` stills, 100% crops, low-res orbit fly-through MP4, Layer A), and run fresh Independent Gate 2 Critic -> tag `gate-2`.
-3. Integrate sculpted Hunyuan3D-2mv fox base meshes + optical eyes + black urushi armor + 50k+ Huang 3D Hair Curves -> Gate 3 lookdev turntables & macros -> tag `gate-3`.
-4. After `generate_image` quota resets (`~14:55 PST` / `22:55 UTC`), generate the 4 clean mid-transition concept frames (`Thaw`, `Hanafubuki`, `Ink`, `Iai`) and run fresh Independent Gate 1 Critic (`C12 >= 9`, choose `AgX` vs `ACES 2.0`) -> tag `gate-1`.
+1. Watch Gate 2 Iter 2 CI runs (`gate2_seasons` 8-shard 1280x720 @ 48 spp + `gate2_orbit` 4-shard 360° fly-through) and live `gen_fox_mesh.yml` run `48175849766` (Hunyuan3D-2mv CPU generating sculpted `fox_full_character_base.glb` & `fox_head_hires_base.glb`).
+2. Download Gate 2 Iter 2 evidence bundles, archive into `qa/evidence/gate-2/` and updated `agx_vs_aces2_4seasons.jpg` into `qa/evidence/gate-1/`, and run fresh Independent Gate 1 Critic (`C12 >= 9` + `AgX` vs `ACES 2.0` decision -> tag `gate-1`) and fresh Independent Gate 2 Critic (`C5-C8, C10 >= 9` -> tag `gate-2`).
+3. Integrate sculpted Hunyuan3D-2mv fox base meshes + optical amber eyes + weathered black urushi do-maru armor + 50k+ Huang 3D Hair Curves -> Gate 3 lookdev turntables & 4K macros -> tag `gate-3`.
+4. Pass Gate 4 (effects `step=1` @ 48 spp + static mask `A4 >= 0.99`), Gate 5 (4 transitions on upgraded Iter 2 env + sculpted fox), Gate 6 (4K benchmark & full preview), and Gate 7 (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
 
 Chronological log of completed tasks, commits, and gate outcomes.
 

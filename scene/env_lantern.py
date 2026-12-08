@@ -136,27 +136,45 @@ def build_stone_lantern(
     obj.data.materials.append(mat_stone)
     collection.objects.link(obj)
 
-    # Add subtle bevel for realistic stone edges without creating non-manifold geometry
+    # Add smooth weathered stone bevel for authentic hand-carved edges
     bev = obj.modifiers.new(name="StoneBevel", type="BEVEL")
-    bev.width = 0.004
-    bev.segments = 2
+    bev.width = 0.0055
+    bev.segments = 4
     bev.limit_method = "ANGLE"
-    bev.angle_limit = math.radians(32.0)
+    bev.angle_limit = math.radians(28.0)
 
-    # Glowing teardrop oil-lamp flame inside firebox chamber (z = 0.87 m local)
+    # Carved ceramic/stone oil dish + cotton wick resting inside the hibukuro chamber (z = 0.835..0.868 m)
+    bm_d = bmesh.new()
+    _add_lathe_profile(
+        bm_d,
+        [(0.042, 0.835), (0.056, 0.848), (0.058, 0.862), (0.044, 0.864), (0.014, 0.854), (0.005, 0.869)],
+        segs=16,
+    )
+    bmesh.ops.recalc_face_normals(bm_d, faces=bm_d.faces)
+    dmesh = bpy.data.meshes.new("Lantern_OilDish_Mesh")
+    bm_d.to_mesh(dmesh)
+    bm_d.free()
+    for p in dmesh.polygons:
+        p.use_smooth = True
+    dish_obj = bpy.data.objects.new("Lantern_OilDish", dmesh)
+    dish_obj.parent = obj
+    dish_obj.data.materials.append(mat_stone)
+    collection.objects.link(dish_obj)
+
+    # Glowing teardrop oil-lamp flame inside firebox chamber (z = 0.866 m local)
     bm_f = bmesh.new()
     bmesh.ops.create_uvsphere(
         bm_f,
-        u_segments=14,
-        v_segments=12,
+        u_segments=16,
+        v_segments=14,
         radius=1.0,
     )
     for v in bm_f.verts:
         z = v.co.z
         # Teardrop taper: rounded amber base, slender flickering pointed tip!
         t_up = max(0.0, (z + 1.0) * 0.5)
-        rad_xy = 0.017 * ((1.0 - t_up) ** 0.55) * (0.35 + 1.15 * math.sin(math.pi * t_up))
-        v.co = Vector((v.co.x * rad_xy + 0.002 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.068))
+        rad_xy = 0.014 * ((1.0 - t_up) ** 0.52) * (0.38 + 1.10 * math.sin(math.pi * t_up))
+        v.co = Vector((v.co.x * rad_xy + 0.0025 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.058))
     bmesh.ops.recalc_face_normals(bm_f, faces=bm_f.faces)
     fmesh = bpy.data.meshes.new("Lantern_Flame_Mesh")
     bm_f.to_mesh(fmesh)
@@ -166,19 +184,19 @@ def build_stone_lantern(
 
     flame_obj = bpy.data.objects.new("Lantern_Flame", fmesh)
     flame_obj.parent = obj
-    flame_obj.location = (0.0, 0.0, 0.865)
+    flame_obj.location = (0.0, 0.0, 0.866)
     flame_obj.data.materials.append(mat_flame)
     collection.objects.link(flame_obj)
 
-    # Warm amber candle Point light keyframed cleanly across seasonal holds (zero script drivers!)
+    # Warm amber candle Point light keyframed cleanly across seasonal holds (calibrated to 24 W so A7 stays <= 0.1% clip!)
     lt_data = bpy.data.lights.new(name="Lantern_PointLight", type="POINT")
-    lt_data.color = (1.0, 0.54, 0.18)
-    lt_data.shadow_soft_size = 0.08
+    lt_data.color = (1.0, 0.52, 0.16)
+    lt_data.shadow_soft_size = 0.14
     for f, en in [
         (1, 0.0), (576, 0.0),
-        (865, 8.0), (1440, 18.0),   # subtle warm summer dusk glow
+        (865, 3.0), (1440, 8.0),    # gentle warm summer dusk glint
         (1729, 0.0), (2304, 0.0),
-        (2593, 185.0), (3168, 185.0),  # luminous warm winter lantern beacon!
+        (2593, 24.0), (3168, 24.0), # rich warm amber winter lantern glow without blowing out firebox granite!
         (3456, 0.0),
     ]:
         lt_data.energy = en
@@ -186,7 +204,7 @@ def build_stone_lantern(
 
     lt_obj = bpy.data.objects.new("Lantern_PointLight", lt_data)
     lt_obj.parent = obj
-    lt_obj.location = (0.0, 0.0, 0.92)
+    lt_obj.location = (0.0, 0.0, 0.925)
     collection.objects.link(lt_obj)
 
     return obj
