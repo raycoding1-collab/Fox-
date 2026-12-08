@@ -66,6 +66,8 @@ def main() -> int:
     parser.add_argument("--blender", default="blender", help="Path to Blender 5.2.5 binary")
     parser.add_argument("--disk-paths", nargs="*", default=None, help="Paths to sum for A12_DISK (< 10.0 GB)")
     parser.add_argument("--firefly-allowlist", default=None, help="Optional JSON of critic-verified physical highlights (A2)")
+    parser.add_argument("--exclude-mask", default=None, help="Optional light-source exclusion mask for A7")
+    parser.add_argument("--fur-mask", default=None, help="Optional white-fur mask for strict 0% A7 clipping")
     parser.add_argument("--output", default=None, help="Consolidated JSON report output path")
     args = parser.parse_args()
 
@@ -92,7 +94,11 @@ def main() -> int:
     a2 = check_fireflies(a2_targets, crop_dir=render_dir / "firefly_crops", allowlist_map=allow_map)
 
     # A7: Exposure & clipping on display-referred PNGs
-    a7 = check_exposure(png_files)
+    a7 = check_exposure(
+        png_files,
+        exclude_mask=Path(args.exclude_mask) if args.exclude_mask else None,
+        fur_mask=Path(args.fur_mask) if args.fur_mask else None,
+    )
 
     checks = {"A1": a1, "A2": a2, "A7": a7}
 
@@ -117,8 +123,10 @@ def main() -> int:
         for k, v in scene_report["checks"].items():
             checks[k] = v
 
-    # Optional A12 peak RAM check from render_meta.json if present
+    # Optional A12 peak RAM check from render_meta.json or chunk_meta.json if present
     meta_path = render_dir / "render_meta.json"
+    if not meta_path.exists():
+        meta_path = render_dir / "chunk_meta.json"
     if meta_path.exists():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         peak_gb = float(meta.get("peak_rss_gb", 0.0))

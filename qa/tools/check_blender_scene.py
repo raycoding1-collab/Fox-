@@ -50,9 +50,13 @@ def check_a8_geometry() -> dict:
             if any(math.isnan(c) or math.isinf(c) for c in v.co)
         )
         degenerate_faces = sum(1 for f in bm.faces if f.calc_area() < 1e-10)
-        # Signed volume > 0 on a closed manifold shell confirms outward normals
-        signed_vol = float(bm.calc_volume(signed=True)) if (non_manifold == 0 and inconsistent_normal_edges == 0) else 0.0
-        inverted_shell = (non_manifold == 0 and inconsistent_normal_edges == 0) and (signed_vol < 0.0)
+        # Signed volume > 0 on a closed manifold shell confirms outward normals (only when all verts finite)
+        if non_manifold == 0 and inconsistent_normal_edges == 0 and nan_verts == 0:
+            raw_vol = float(bm.calc_volume(signed=True))
+            signed_vol = round(raw_vol, 5) if math.isfinite(raw_vol) else None
+        else:
+            signed_vol = None
+        inverted_shell = (signed_vol is not None) and (signed_vol < 0.0)
         flipped_normals = (inconsistent_normal_edges > 0) or inverted_shell
         bm.free()
 
@@ -64,7 +68,7 @@ def check_a8_geometry() -> dict:
             "inconsistent_normal_edges": inconsistent_normal_edges,
             "nan_verts": nan_verts,
             "degenerate_faces": degenerate_faces,
-            "signed_volume": round(signed_vol, 5),
+            "signed_volume": signed_vol,
             "flipped_normals": flipped_normals,
             "pass": ok,
         })
@@ -80,17 +84,25 @@ def check_a8_geometry() -> dict:
 
 
 def _point_inside_bvh(bvh: BVHTree, point: Vector) -> bool:
-    """Odd-even raycast test along +X to check if a point lies inside a closed mesh BVH."""
-    direction = Vector((1.0, 0.0, 0.0))
-    origin = point.copy()
-    hits = 0
-    for _ in range(32):
-        loc, _norm, _idx, _dist = bvh.ray_cast(origin, direction)
-        if loc is None:
-            break
-        hits += 1
-        origin = loc + direction * 1e-4
-    return (hits % 2) == 1
+    """Majority-vote parity raycast across 3 non-axis-aligned directions to avoid edge grazing on layered armor."""
+    rays = (
+        Vector((1.0, 0.1732, 0.0913)).normalized(),
+        Vector((-0.2311, 1.0, 0.1427)).normalized(),
+        Vector((0.1193, -0.1841, 1.0)).normalized(),
+    )
+    inside_votes = 0
+    for direction in rays:
+        origin = point.copy()
+        hits = 0
+        for _ in range(64):
+            loc, _norm, _idx, _dist = bvh.ray_cast(origin, direction)
+            if loc is None:
+                break
+            hits += 1
+            origin = loc + direction * 1e-4
+        if (hits % 2) == 1:
+            inside_votes += 1
+    return inside_votes >= 2
 
 
 def check_a9_interpenetration() -> dict:
@@ -211,11 +223,12 @@ def _inspect_color_socket(socket, visited: set | None = None) -> tuple[bool, lis
                 all_ok = all_ok and sub_ok
                 findings.extend(sub_f)
         elif node.type in ("MIX", "MIX_RGB"):
-            # Only convex MIX (clamped blend between bounded inputs) preserves [0.02, 0.90] guarantees
             blend_type = getattr(node, "blend_type", "MIX")
-            if blend_type != "MIX":
+            fac_inp = node.inputs.get("Factor") or node.inputs.get("Fac")
+            clamp_ok = bool(getattr(node, "clamp_factor", True)) or (fac_inp is not None and not fac_inp.is_linked and 0.0 <= float(fac_inp.default_value) <= 1.0)
+            if blend_type != "MIX" or not clamp_ok:
                 all_ok = False
-                findings.append({"source": f"{node.type}:{node.name}", "error": f"Non-convex blend_type '{blend_type}' can violate albedo bounds", "pass": False})
+                findings.append({"source": f"{node.type}:{node.name}", "error": f"Unsafe MIX (blend_type={blend_type}, clamp_factor={clamp_ok})", "pass": False})
                 continue
             color_inputs = [inp for inp in node.inputs if inp.type == "RGBA"]
             for cin in color_inputs:
@@ -224,15 +237,17 @@ def _inspect_color_socket(socket, visited: set | None = None) -> tuple[bool, lis
                 findings.extend(sub_f)
         elif node.type == "HUE_SAT":
             val_inp = node.inputs.get("Value")
-            if val_inp is None or val_inp.is_linked or float(val_inp.default_value) != 1.0:
+            sat_inp = node.inputs.get("Saturation")
+            val_ok = (val_inp is not None) and (not val_inp.is_linked) and (float(val_inp.default_value) == 1.0)
+            sat_ok = (sat_inp is not None) and (not sat_inp.is_linked) and (0.0 <= float(sat_inp.default_value) <= 1.0)
+            if not (val_ok and sat_ok):
                 all_ok = False
-                findings.append({"source": f"HUE_SAT:{node.name}", "error": "HUE_SAT with Value != 1.0 or linked can push albedo outside [0.02, 0.90]", "pass": False})
+                findings.append({"source": f"HUE_SAT:{node.name}", "error": "HUE_SAT must have Value==1.0 and 0<=Saturation<=1.0 to preserve [0.02, 0.90]", "pass": False})
                 continue
             sub_ok, sub_f = _inspect_color_socket(node.inputs["Color"], visited)
             all_ok = all_ok and sub_ok
             findings.extend(sub_f)
         else:
-            # Never auto-pass unknown/unbounded color modifier nodes (e.g. BRIGHTCONTRAST, GAMMA, procedural noise)
             all_ok = False
             findings.append({
                 "source": f"{node.type}:{node.name}",
@@ -388,7 +403,7 @@ def main() -> int:
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    out_path.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
     for k, c in report["checks"].items():
         print(f"[{k}] {'PASS' if c['pass'] else 'FAIL'} — {c['name']}")

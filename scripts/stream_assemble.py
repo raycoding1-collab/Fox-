@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Disk-safe streaming assembler for full-chroma 4:4:4 10-bit FFV1 segments.
+"""Disk-safe single-codec streaming assembler for full-chroma 4:4:4 10-bit FFV1 segments.
 
-Downloads segments from a GitHub Release one at a time in strict chronological
-(zero-padded round%03d_slot%02d) order, verifies each segment is lossless 4:4:4
-10-bit FFV1 (`gbrp10le` or `yuv444p10le`) under 2.0 GB, streams full-chroma
-10-bit frames directly into the graded H.265 10-bit master and H.264 delivery
-copy, and immediately deletes each temporary segment so peak disk stays < 10 GB.
+Runs one delivery codec per job (`--codec h265` or `--codec h264`) so each GitHub Actions
+job gets all 4 vCPUs and 16 GB RAM without dual-encoder contention. Downloads segments from
+a GitHub Release one at a time in strict chronological (`round%03d_slot%02d.mkv`) order,
+verifies each segment is lossless 4:4:4 10-bit FFV1 (`gbrp10le`/`yuv444p10le`) < 2.0 GB,
+streams full-chroma 10-bit RGB frames into the BT.709 delivery encoder, and immediately
+deletes each temporary segment so peak disk usage stays strictly < 10 GB.
 """
 
 from __future__ import annotations
@@ -27,18 +28,20 @@ from qa.tools.common import write_json
 SEG_PATTERN = re.compile(r"^round\d{3}_slot\d{2}\.mkv$")
 
 
-def list_release_segments(tag: str) -> list[str]:
-    res = subprocess.run(
-        ["gh", "release", "view", tag, "--json", "assets", "--jq", ".assets[].name"],
-        capture_output=True, text=True, check=True,
-    )
+def list_release_segments(tag: str, repo: str | None = None) -> list[str]:
+    cmd = ["gh", "release", "view", tag, "--json", "assets", "--jq", ".assets[].name"]
+    if repo:
+        cmd.extend(["-R", repo])
+    res = subprocess.run(cmd, capture_output=True, text=True, check=True)
     names = [line.strip() for line in res.stdout.splitlines() if SEG_PATTERN.match(line.strip())]
     return sorted(names)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Stream-assemble 4:4:4 FFV1 Release segments into 4K delivery masters")
+    parser = argparse.ArgumentParser(description="Stream-assemble 4:4:4 FFV1 Release segments into a single BT.709 delivery encode")
     parser.add_argument("--chunks-tag", required=True, help="GitHub Release tag containing round%03d_slot%02d.mkv segments")
+    parser.add_argument("--repo", default=None, help="Optional owner/repo for gh CLI")
+    parser.add_argument("--codec", required=True, choices=["h265", "h264"], help="Single delivery codec to encode in this job")
     parser.add_argument("--width", type=int, default=3840)
     parser.add_argument("--height", type=int, default=2160)
     parser.add_argument("--expected-frames", type=int, default=3456)
@@ -47,18 +50,14 @@ def main() -> int:
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    tmp_dir = out_dir / "_active_chunk"
+    tmp_dir = out_dir / f"_active_chunk_{args.codec}"
     tmp_dir.mkdir(parents=True, exist_ok=True)
 
-    segments = list_release_segments(args.chunks_tag)
+    segments = list_release_segments(args.chunks_tag, repo=args.repo)
     if not segments:
         print(f"ERROR: No matching round###_slot##.mkv segments found in release {args.chunks_tag}", file=sys.stderr)
         return 1
 
-    h265_out = out_dir / "white_fox_four_seasons_4k_h265_10bit.mp4"
-    h264_out = out_dir / "white_fox_four_seasons_4k_h264.mp4"
-
-    # Both encoders consume full-chroma 10-bit RGB (gbrp10le) on stdin and convert to BT.709 4:2:0 ONLY at final delivery
     raw_in_args = [
         "-f", "rawvideo", "-pix_fmt", "gbrp10le",
         "-s", f"{args.width}x{args.height}", "-r", "24", "-i", "pipe:0",
@@ -70,27 +69,27 @@ def main() -> int:
         "-color_primaries", "bt709",
         "-color_trc", "bt709",
     ]
-    enc_h265 = subprocess.Popen(
-        [
+
+    if args.codec == "h265":
+        out_video = out_dir / "white_fox_four_seasons_4k_h265_10bit.mp4"
+        enc_cmd = [
             "ffmpeg", "-y", *raw_in_args,
             *bt709_color_args,
             "-c:v", "libx265", "-preset", "slow", "-crf", "14",
             "-pix_fmt", "yuv420p10le", "-tag:v", "hvc1", "-movflags", "+faststart",
-            str(h265_out),
-        ],
-        stdin=subprocess.PIPE,
-    )
-    enc_h264 = subprocess.Popen(
-        [
+            str(out_video),
+        ]
+    else:
+        out_video = out_dir / "white_fox_four_seasons_4k_h264.mp4"
+        enc_cmd = [
             "ffmpeg", "-y", *raw_in_args,
             *bt709_color_args,
             "-c:v", "libx264", "-preset", "slow", "-crf", "16",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-            str(h264_out),
-        ],
-        stdin=subprocess.PIPE,
-    )
+            str(out_video),
+        ]
 
+    enc = subprocess.Popen(enc_cmd, stdin=subprocess.PIPE)
     seg_reports = []
     total_frames = 0
     all_seg_ok = True
@@ -100,12 +99,11 @@ def main() -> int:
             seg_path = tmp_dir / seg_name
             if seg_path.exists():
                 seg_path.unlink()
-            subprocess.run(
-                ["gh", "release", "download", args.chunks_tag, "-p", seg_name, "-D", str(tmp_dir)],
-                check=True,
-            )
+            dl_cmd = ["gh", "release", "download", args.chunks_tag, "-p", seg_name, "-D", str(tmp_dir)]
+            if args.repo:
+                dl_cmd.extend(["-R", args.repo])
+            subprocess.run(dl_cmd, check=True)
 
-            # Enforce D1 full-chroma 4:4:4 10-bit FFV1 + < 2 GB check on EVERY segment
             srep = check_d1_segment(seg_path, expected_width=args.width, expected_height=args.height)
             seg_reports.append(srep)
             total_frames += srep["nb_read_frames"]
@@ -113,38 +111,35 @@ def main() -> int:
                 all_seg_ok = False
                 raise RuntimeError(f"Segment failed D1 4:4:4 / <2GB check: {json.dumps(srep)}")
 
-            # Decode segment losslessly as full-chroma gbrp10le and stream into both encoders
             dec = subprocess.Popen(
                 ["ffmpeg", "-v", "error", "-i", str(seg_path), "-f", "rawvideo", "-pix_fmt", "gbrp10le", "pipe:1"],
                 stdout=subprocess.PIPE,
             )
-            assert dec.stdout is not None and enc_h265.stdin is not None and enc_h264.stdin is not None
+            assert dec.stdout is not None and enc.stdin is not None
             while True:
                 buf = dec.stdout.read(4 * 1024 * 1024)
                 if not buf:
                     break
-                enc_h265.stdin.write(buf)
-                enc_h264.stdin.write(buf)
+                enc.stdin.write(buf)
             dec.wait()
             if dec.returncode != 0:
                 raise RuntimeError(f"ffmpeg decode failed on {seg_name}")
 
-            # Delete segment immediately so disk footprint stays strictly < 10 GB
             seg_path.unlink()
-            print(f"Streamed & verified {seg_name} ({srep['pix_fmt']}, {srep['size_gb']} GB, {srep['nb_read_frames']} frames)")
+            print(f"[{args.codec}] Streamed & verified {seg_name} ({srep['pix_fmt']}, {srep['size_gb']} GB, {srep['nb_read_frames']} frames)")
     finally:
-        for proc in (enc_h265, enc_h264):
-            if proc.stdin and not proc.stdin.closed:
-                proc.stdin.close()
-        rc265 = enc_h265.wait()
-        rc264 = enc_h264.wait()
+        if enc.stdin and not enc.stdin.closed:
+            enc.stdin.close()
+        rc = enc.wait()
 
-    if rc265 != 0 or rc264 != 0:
-        print(f"ERROR: Final encoder failed (h265 rc={rc265}, h264 rc={rc264})", file=sys.stderr)
+    if rc != 0:
+        print(f"ERROR: Final {args.codec} encoder failed (rc={rc})", file=sys.stderr)
         return 1
 
     report = {
         "check_id": "D1_SEGMENTS",
+        "codec": args.codec,
+        "output_video": out_video.name,
         "chunks_release_tag": args.chunks_tag,
         "segment_count": len(seg_reports),
         "total_frames": total_frames,
@@ -153,8 +148,8 @@ def main() -> int:
         "pass": all_seg_ok and (total_frames == args.expected_frames),
         "segments": seg_reports,
     }
-    write_json(out_dir / "segments_d1.json", report)
-    print(f"[D1_SEGMENTS] {'PASS' if report['pass'] else 'FAIL'} ({len(seg_reports)} segments, {total_frames} frames)")
+    write_json(out_dir / f"segments_d1_{args.codec}.json", report)
+    print(f"[D1_SEGMENTS:{args.codec}] {'PASS' if report['pass'] else 'FAIL'} ({len(seg_reports)} segments, {total_frames} frames)")
     return 0 if report["pass"] else 1
 
 

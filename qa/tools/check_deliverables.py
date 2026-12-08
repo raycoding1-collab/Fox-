@@ -25,7 +25,7 @@ GITHUB_RELEASE_MAX_BYTES = 2 * 1024 * 1024 * 1024  # 2.0 GiB GitHub per-file rel
 def _ffprobe_video(path: Path) -> dict:
     cmd = [
         "ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
-        "-show_entries", "stream=codec_name,pix_fmt,width,height,r_frame_rate,nb_read_frames",
+        "-show_entries", "stream=codec_name,pix_fmt,width,height,r_frame_rate,nb_read_frames,color_space,color_primaries,color_transfer,color_range",
         "-of", "json", str(path),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True, check=True)
@@ -83,29 +83,40 @@ def check_d1_segments(
     }
 
 
-def check_d1_film(h265_path: Path, h264_path: Path, expected_frames: int = 3456) -> dict:
+def check_d1_film(
+    h265_path: Path,
+    h264_path: Path,
+    expected_frames: int = 3456,
+    expected_width: int = 3840,
+    expected_height: int = 2160,
+) -> dict:
     s_hevc = _ffprobe_video(h265_path)
     s_h264 = _ffprobe_video(h264_path)
+
+    def _bt709_ok(s: dict) -> bool:
+        return s.get("color_space") == "bt709" and s.get("color_primaries") == "bt709" and s.get("color_transfer") == "bt709"
 
     hevc_ok = (
         s_hevc.get("codec_name") == "hevc"
         and "10" in s_hevc.get("pix_fmt", "")
-        and int(s_hevc.get("width", 0)) == 3840
-        and int(s_hevc.get("height", 0)) == 2160
+        and int(s_hevc.get("width", 0)) == expected_width
+        and int(s_hevc.get("height", 0)) == expected_height
         and s_hevc.get("r_frame_rate") in ("24/1", "24")
         and int(s_hevc.get("nb_read_frames", 0)) == expected_frames
+        and _bt709_ok(s_hevc)
     )
     h264_ok = (
         s_h264.get("codec_name") == "h264"
-        and int(s_h264.get("width", 0)) == 3840
-        and int(s_h264.get("height", 0)) == 2160
+        and int(s_h264.get("width", 0)) == expected_width
+        and int(s_h264.get("height", 0)) == expected_height
         and s_h264.get("r_frame_rate") in ("24/1", "24")
         and int(s_h264.get("nb_read_frames", 0)) == expected_frames
+        and _bt709_ok(s_h264)
     )
     return {
         "check_id": "D1",
-        "name": "Master film deliverables (H.265 10-bit + H.264)",
-        "threshold": f"3840x2160 @ 24 fps, {expected_frames} frames, HEVC 10-bit + H.264 (4:2:0 delivery only)",
+        "name": "Master film deliverables (H.265 10-bit + H.264, BT.709)",
+        "threshold": f"{expected_width}x{expected_height} @ 24 fps, {expected_frames} frames, HEVC 10-bit + H.264, BT.709 color signaling",
         "h265": s_hevc,
         "h264": s_h264,
         "pass": hevc_ok and h264_ok,
@@ -134,6 +145,8 @@ def main() -> int:
     parser.add_argument("--seg-height", type=int, default=2160)
     parser.add_argument("--h265", default=None)
     parser.add_argument("--h264", default=None)
+    parser.add_argument("--film-width", type=int, default=3840)
+    parser.add_argument("--film-height", type=int, default=2160)
     parser.add_argument("--expected-frames", type=int, default=3456)
     parser.add_argument("--stills", nargs="*", default=[])
     parser.add_argument("--output", required=True)
@@ -147,7 +160,13 @@ def main() -> int:
             expected_height=args.seg_height,
         )
     if args.h265 and args.h264:
-        checks["D1"] = check_d1_film(Path(args.h265), Path(args.h264), expected_frames=args.expected_frames)
+        checks["D1"] = check_d1_film(
+            Path(args.h265),
+            Path(args.h264),
+            expected_frames=args.expected_frames,
+            expected_width=args.film_width,
+            expected_height=args.film_height,
+        )
     if args.stills:
         checks["D2"] = check_d2_stills([Path(s) for s in args.stills])
 

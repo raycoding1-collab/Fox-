@@ -1,5 +1,8 @@
 # Production Progress Log
 
+## Next action
+Re-run `qa/tools/test_qa_selfcheck.py` (verifying 43/43 PASS and valid RFC 8259 JSON), commit Option 2 workflow/QA fixes to `main`, run the live 1-frame `render.yml -> assemble.yml` CI dry-run (archiving `qa/evidence/gate-0/dryrun/` and deleting temporary test releases), then run a fresh Gate 0 Iteration 4 critic pass and tag `gate-0`.
+
 Chronological log of completed tasks, commits, and gate outcomes.
 
 ## 2026-12-08 — Phase 0: Setup & Infrastructure

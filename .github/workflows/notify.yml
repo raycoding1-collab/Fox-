@@ -1,0 +1,31 @@
+name: Notify Project Owner (DONE / HARD STOP)
+
+on:
+  workflow_dispatch:
+    inputs:
+      status:
+        description: "Issue title (DONE or HARD STOP)"
+        type: choice
+        options:
+          - DONE
+          - HARD STOP
+        required: true
+      body:
+        description: "Markdown summary linking the Release, Pages URL, or HARD STOP report"
+        required: true
+
+permissions:
+  issues: write
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open notification issue as github-actions[bot]
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: ${{ inputs.status }}
+          ISSUE_BODY: ${{ inputs.body }}
+        run: |
+          gh issue create -R "$GH_REPO" --title "$ISSUE_TITLE" --body "$ISSUE_BODY"

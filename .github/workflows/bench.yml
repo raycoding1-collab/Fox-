@@ -167,7 +167,10 @@ jobs:
           )
           min_per_frame = round(entry["elapsed_sec"] / 60.0, 3)
           peak_gb = max(target_meta["peak_rss_gb"], ref_meta["peak_rss_gb"])
-          disk = check_a12_disk([Path.home() / ".local" / "blender-5.2.5", Path("build")], max_gb=10.0)
+          disk = check_a12_disk(
+              [Path.home() / ".local" / "blender-5.2.5", Path.home() / ".cache" / "blender-downloads", Path("build")],
+              max_gb=10.0,
+          )
           frames_per_6h_job = int(330.0 / max(min_per_frame, 0.01))
 
           summary = {

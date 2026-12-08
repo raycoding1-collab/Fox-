@@ -8,25 +8,47 @@ on:
         required: true
         default: "render-chunks-v1"
       release_tag:
-        description: "Final deliverable Release tag to publish (e.g. v1.0.0-final)"
+        description: "Final deliverable Release tag to publish (e.g. v1.0.0-draft or v1.0.0-final)"
         required: true
-        default: "v1.0.0-master"
+        default: "v1.0.0-draft"
       expected_frames:
         description: "Expected total frames in assembled loop"
         required: true
         default: "3456"
+      width:
+        description: "Frame width (px)"
+        required: true
+        default: "3840"
+      height:
+        description: "Frame height (px)"
+        required: true
+        default: "2160"
+      draft:
+        description: "Publish as draft Release (default true; final public release requires Layer B & C sign-off)"
+        type: boolean
+        required: false
+        default: true
+      dry_run:
+        description: "Dry-run mode (allows single-frame smoke test without loop/temporal multi-frame checks and suppresses HARD STOP issues)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
-  assemble:
+  encode_h265:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
-      RELEASE_TAG: ${{ inputs.release_tag }}
       EXPECTED_FRAMES: ${{ inputs.expected_frames }}
+      WIDTH: ${{ inputs.width }}
+      HEIGHT: ${{ inputs.height }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,46 +65,190 @@ jobs:
       - name: Install Python QA dependencies
         run: pip install -r requirements.txt
 
-      - name: Stream-verify 4:4:4 segments (< 2 GB each) & encode 4K H.265 10-bit + H.264 masters
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Stream-verify 4:4:4 segments & encode H.265 10-bit BT.709 master
         run: |
-          mkdir -p build/deliverables build/seam_check build/a5_sample
+          mkdir -p build/deliverables
           python3 scripts/stream_assemble.py \
             --chunks-tag "$CHUNKS_TAG" \
-            --width 3840 --height 2160 \
+            --repo "$GH_REPO" \
+            --codec h265 \
+            --width "$WIDTH" --height "$HEIGHT" \
             --expected-frames "$EXPECTED_FRAMES" \
             --out-dir build/deliverables
 
-      - name: Run film-level checks (D1 delivery encodes, A6 loop seam, A5 popping, A12_DISK)
+      - name: Verify A12_DISK < 10 GB on H.265 encoder runner
         run: |
-          # D1: Verify final delivery encodes (3840x2160, 24 fps, exact frame count, HEVC 10-bit & H.264)
+          python3 - <<'PY'
+          from pathlib import Path
+          from qa.tools.run_qa_suite import check_a12_disk
+          from qa.tools.common import write_json
+          d = check_a12_disk([Path("build")], max_gb=10.0)
+          write_json("build/deliverables/disk_a12_h265.json", d)
+          print(d)
+          if not d["pass"]:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload H.265 master artifact for verification & publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: assembled-h265
+          path: |
+            build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4
+            build/deliverables/segments_d1_h265.json
+            build/deliverables/disk_a12_h265.json
+          retention-days: 7
+
+  encode_h264:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
+      EXPECTED_FRAMES: ${{ inputs.expected_frames }}
+      WIDTH: ${{ inputs.width }}
+      HEIGHT: ${{ inputs.height }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python QA dependencies
+        run: pip install -r requirements.txt
+
+      - name: Stream-verify 4:4:4 segments & encode H.264 BT.709 delivery copy
+        run: |
+          mkdir -p build/deliverables
+          python3 scripts/stream_assemble.py \
+            --chunks-tag "$CHUNKS_TAG" \
+            --repo "$GH_REPO" \
+            --codec h264 \
+            --width "$WIDTH" --height "$HEIGHT" \
+            --expected-frames "$EXPECTED_FRAMES" \
+            --out-dir build/deliverables
+
+      - name: Verify A12_DISK < 10 GB on H.264 encoder runner
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from qa.tools.run_qa_suite import check_a12_disk
+          from qa.tools.common import write_json
+          d = check_a12_disk([Path("build")], max_gb=10.0)
+          write_json("build/deliverables/disk_a12_h264.json", d)
+          print(d)
+          if not d["pass"]:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload H.264 delivery artifact for verification & publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: assembled-h264
+          path: |
+            build/deliverables/white_fox_four_seasons_4k_h264.mp4
+            build/deliverables/segments_d1_h264.json
+            build/deliverables/disk_a12_h264.json
+          retention-days: 7
+
+  verify_and_publish:
+    needs: [encode_h265, encode_h264]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      H265_RESULT: ${{ needs.encode_h265.result }}
+      H264_RESULT: ${{ needs.encode_h264.result }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      EXPECTED_FRAMES: ${{ inputs.expected_frames }}
+      WIDTH: ${{ inputs.width }}
+      HEIGHT: ${{ inputs.height }}
+      IS_DRAFT: ${{ inputs.draft }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Abort if either encode job failed
+        if: needs.encode_h265.result != 'success' || needs.encode_h264.result != 'success'
+        run: |
+          echo "Encoding failed: encode_h265=${H265_RESULT}, encode_h264=${H264_RESULT}" >&2
+          if [ "$DRY_RUN" != "true" ]; then
+            gh issue create -R "$GH_REPO" \
+              --title "HARD STOP" \
+              --body "Assembly failed before verification.\n\n- \`encode_h265\`: ${H265_RESULT}\n- \`encode_h264\`: ${H264_RESULT}\n- **Workflow Run:** ${RUN_URL}"
+          fi
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python QA dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download H.265 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: assembled-h265
+          path: build/deliverables
+
+      - name: Download H.264 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: assembled-h264
+          path: build/deliverables
+
+      - name: Run film-level checks (D1 BT.709 encodes, A6 loop seam, A5 popping, A12_DISK)
+        id: verify_checks
+        run: |
+          mkdir -p build/seam_check build/a5_sample
+
+          # D1: Verify final delivery encodes (exact res, 24 fps, exact frame count, HEVC 10-bit & H.264, BT.709 color tags)
           python3 qa/tools/check_deliverables.py \
             --h265 build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
             --h264 build/deliverables/white_fox_four_seasons_4k_h264.mp4 \
+            --film-width "$WIDTH" --film-height "$HEIGHT" \
             --expected-frames "$EXPECTED_FRAMES" \
             --output build/deliverables/deliverables_d1.json
 
-          # A6: Extract seam frames (1, 2, N-1, N) and verify SSIM >= 0.98 + motion continuity
           N="$EXPECTED_FRAMES"
-          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,0)'" -vframes 1 build/seam_check/f0001.png
-          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,1)'" -vframes 1 build/seam_check/f0002.png
-          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,$((N-2)))'" -vframes 1 build/seam_check/f_prev.png
-          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,$((N-1)))'" -vframes 1 build/seam_check/f_last.png
+          if [ "$N" -ge 4 ] || [ "$DRY_RUN" != "true" ]; then
+            # A6: Extract seam frames (1, 2, N-1, N) and verify SSIM >= 0.98 + motion continuity
+            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,0)'" -vframes 1 build/seam_check/f0001.png
+            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,1)'" -vframes 1 build/seam_check/f0002.png
+            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,$((N-2)))'" -vframes 1 build/seam_check/f_prev.png
+            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,$((N-1)))'" -vframes 1 build/seam_check/f_last.png
 
-          python3 qa/tools/check_loop.py \
-            --first build/seam_check/f0001.png \
-            --last build/seam_check/f_last.png \
-            --second build/seam_check/f0002.png \
-            --penultimate build/seam_check/f_prev.png \
-            --output build/deliverables/loop_check_a6.json
+            python3 qa/tools/check_loop.py \
+              --first build/seam_check/f0001.png \
+              --last build/seam_check/f_last.png \
+              --second build/seam_check/f0002.png \
+              --penultimate build/seam_check/f_prev.png \
+              --output build/deliverables/loop_check_a6.json
 
-          # A5: Popping check across downscaled proxy sequence of the full film
-          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
-            -vf "scale=480:270" build/a5_sample/f_%05d.png
-          python3 qa/tools/check_temporal.py build/a5_sample/f_*.png \
-            --output build/deliverables/popping_check_a5.json || true
-          python3 - <<'PY'
+            # A5: Popping check across downscaled proxy sequence of the full film
+            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
+              -vf "scale=480:270" build/a5_sample/f_%05d.png
+            python3 qa/tools/check_temporal.py build/a5_sample/f_*.png \
+              --output build/deliverables/popping_check_a5.json || true
+            python3 - <<'PY'
           import json
           from pathlib import Path
           r = json.loads(Path("build/deliverables/popping_check_a5.json").read_text())
@@ -90,6 +256,16 @@ jobs:
           if not r["A5"]["pass"]:
               raise SystemExit(1)
           PY
+          else
+            python3 - <<'PY'
+          import os
+          from qa.tools.common import write_json
+          n = int(os.environ["EXPECTED_FRAMES"])
+          note = {"skipped": True, "reason": f"dry_run=true with expected_frames={n} (< 4 frames)"}
+          write_json("build/deliverables/loop_check_a6.json", {"check_id": "A6", **note})
+          write_json("build/deliverables/popping_check_a5.json", {"check_id": "A5", **note})
+          PY
+          fi
 
           # A12_DISK check (< 10 GB)
           python3 - <<'PY'
@@ -103,20 +279,41 @@ jobs:
               raise SystemExit(1)
           PY
 
+      - name: Upload assembly QA reports artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assemble-qa-reports-${{ inputs.release_tag }}
+          path: |
+            build/deliverables/*.json
+          retention-days: 14
+
       - name: Publish verified deliverables to GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
-            gh release create "$RELEASE_TAG" \
+          DRAFT_FLAG=""
+          if [ "$IS_DRAFT" = "true" ]; then
+            DRAFT_FLAG="--draft"
+          fi
+          gh release view "$RELEASE_TAG" -R "$GH_REPO" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" -R "$GH_REPO" $DRAFT_FLAG \
               --title "The White Fox of the Four Seasons ($RELEASE_TAG)" \
-              --notes "Verified 4K 24fps master release from full-chroma 4:4:4 10-bit FFV1 segments (H.265 10-bit + H.264 + D1/A5/A6/A12 QA reports)."
-          gh release upload "$RELEASE_TAG" \
+              --notes "Verified master release from full-chroma 4:4:4 10-bit FFV1 segments (separate-job H.265 10-bit + H.264 BT.709 encodes + D1/A5/A6/A12 QA reports)."
+          gh release upload "$RELEASE_TAG" -R "$GH_REPO" \
             build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
             build/deliverables/white_fox_four_seasons_4k_h264.mp4 \
-            build/deliverables/segments_d1.json \
+            build/deliverables/segments_d1_h265.json \
+            build/deliverables/segments_d1_h264.json \
             build/deliverables/deliverables_d1.json \
             build/deliverables/loop_check_a6.json \
             build/deliverables/popping_check_a5.json \
+            build/deliverables/disk_a12_h265.json \
+            build/deliverables/disk_a12_h264.json \
             build/deliverables/disk_a12.json \
             --clobber
+
+      - name: Notify HARD STOP on verification/publish failure
+        if: failure() && inputs.dry_run != true
+        run: |
+          gh issue create -R "$GH_REPO" \
+            --title "HARD STOP" \
+            --body "Assembly verification or Release publication failed for \`${RELEASE_TAG}\`.\n\n- **Workflow Run:** ${RUN_URL}"

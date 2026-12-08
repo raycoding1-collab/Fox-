@@ -50,9 +50,25 @@ on:
         description: "Optional path to critic-verified physical highlights JSON (A2)"
         required: false
         default: ""
+      auto_chain:
+        description: "Automatically verify round and trigger next round (or assemble.yml after final round)"
+        type: boolean
+        required: false
+        default: false
+      final_release_tag:
+        description: "Target Release tag passed to assemble.yml when auto_chain finishes final round"
+        required: false
+        default: "v1.0.0-draft"
+      dry_run:
+        description: "Dry-run mode (suppresses HARD STOP issue creation and passes dry_run=true to assemble.yml)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
+  actions: write
+  issues: write
 
 jobs:
   plan_round:
@@ -60,18 +76,24 @@ jobs:
     outputs:
       chunks: ${{ steps.calc.outputs.chunks }}
       round_pad: ${{ steps.calc.outputs.round_pad }}
+      expected_segments: ${{ steps.calc.outputs.expected_segments }}
+      has_next_round: ${{ steps.calc.outputs.has_next_round }}
+      next_round: ${{ steps.calc.outputs.next_round }}
     steps:
       - name: Ensure chunks release exists & compute contiguous chunks
         id: calc
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           ROUND: ${{ inputs.round }}
           FPJ: ${{ inputs.frames_per_job }}
           TOTAL: ${{ inputs.total_frames }}
           CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
         run: |
-          gh release view "$CHUNKS_TAG" >/dev/null 2>&1 || \
-            gh release create "$CHUNKS_TAG" --prerelease --title "Production Render Chunks ($CHUNKS_TAG)" --notes "Automated resumable chunk storage"
+          gh release view "$CHUNKS_TAG" -R "$GH_REPO" >/dev/null 2>&1 || \
+            gh release create "$CHUNKS_TAG" -R "$GH_REPO" --prerelease \
+              --title "Production Render Chunks ($CHUNKS_TAG)" \
+              --notes "Automated resumable full-chroma 4:4:4 FFV1 chunk storage"
           python3 - <<'PY'
           import json, os
 
@@ -83,23 +105,32 @@ jobs:
           round_pad = f"{round_num:03d}"
           round_start = (round_num - 1) * jobs_per_round * fpj + 1
           chunks = []
+          expected_segments = []
           for idx in range(jobs_per_round):
               f_start = round_start + idx * fpj
               if f_start > total:
                   break
               f_end = min(total, f_start + fpj - 1)
+              slot = f"{idx + 1:02d}"
               chunks.append({
-                  "slot": f"{idx + 1:02d}",
+                  "slot": slot,
                   "frame_start": f_start,
                   "frame_end": f_end,
               })
+              expected_segments.append(f"round{round_pad}_slot{slot}.mkv")
 
           if not chunks:
               raise SystemExit(f"Round {round_num} starts past total_frames={total}")
 
+          next_round_start = round_num * jobs_per_round * fpj + 1
+          has_next_round = "true" if next_round_start <= total else "false"
+
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"chunks={json.dumps(chunks)}\n")
               fh.write(f"round_pad={round_pad}\n")
+              fh.write(f"expected_segments={json.dumps(expected_segments)}\n")
+              fh.write(f"has_next_round={has_next_round}\n")
+              fh.write(f"next_round={round_num + 1}\n")
           PY
 
   render_chunk:
@@ -112,6 +143,7 @@ jobs:
       matrix:
         chunk: ${{ fromJson(needs.plan_round.outputs.chunks) }}
     env:
+      GH_REPO: ${{ github.repository }}
       ROUND_PAD: ${{ needs.plan_round.outputs.round_pad }}
       SLOT: ${{ matrix.chunk.slot }}
       FRAME_START: ${{ matrix.chunk.frame_start }}
@@ -133,7 +165,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SEG_NAME="round${ROUND_PAD}_slot${SLOT}.mkv"
-          if gh release view "$CHUNKS_TAG" --json assets --jq '.assets[].name' | grep -qx "$SEG_NAME"; then
+          if gh release view "$CHUNKS_TAG" -R "$GH_REPO" --json assets --jq '.assets[].name' | grep -qx "$SEG_NAME"; then
             echo "Chunk $SEG_NAME already uploaded to $CHUNKS_TAG; skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
@@ -172,7 +204,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p build/bakes_dl
-          gh release download "$BAKES_RELEASE_TAG" -p 'bakes.tar.gz' -D build/bakes_dl
+          gh release download "$BAKES_RELEASE_TAG" -R "$GH_REPO" -p 'bakes.tar.gz' -D build/bakes_dl
           tar -xzf build/bakes_dl/bakes.tar.gz -C .
 
       - name: Build scene deterministically
@@ -228,18 +260,18 @@ jobs:
             $ALLOW_ARG \
             --output build/chunk/qa_report.json
 
-      - name: Publish verified 4:4:4 segment to chunks Release (with concurrent retry)
+      - name: Publish verified 4:4:4 segment to chunks Release (with jittered retry)
         if: steps.resume_check.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           SEG_NAME="round${ROUND_PAD}_slot${SLOT}.mkv"
           for attempt in 1 2 3 4 5; do
-            if gh release upload "$CHUNKS_TAG" "build/chunk/${SEG_NAME}" --clobber; then
+            if gh release upload "$CHUNKS_TAG" "build/chunk/${SEG_NAME}" -R "$GH_REPO" --clobber; then
               echo "Uploaded $SEG_NAME on attempt $attempt"
               exit 0
             fi
-            sleep $(( attempt * 8 ))
+            sleep $(( attempt * 6 + RANDOM % 7 ))
           done
           echo "ERROR: Failed to upload $SEG_NAME after 5 attempts" >&2
           exit 1
@@ -255,3 +287,99 @@ jobs:
             build/chunk/qa_report.json
             build/chunk/segment_d1.json
           retention-days: 7
+
+  finalize_round:
+    needs: [plan_round, render_chunk]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PLAN_RESULT: ${{ needs.plan_round.result }}
+      RENDER_RESULT: ${{ needs.render_chunk.result }}
+      ROUND_PAD: ${{ needs.plan_round.outputs.round_pad }}
+      EXPECTED_SEGMENTS: ${{ needs.plan_round.outputs.expected_segments }}
+      HAS_NEXT_ROUND: ${{ needs.plan_round.outputs.has_next_round }}
+      NEXT_ROUND: ${{ needs.plan_round.outputs.next_round }}
+      CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
+      FINAL_RELEASE_TAG: ${{ inputs.final_release_tag }}
+      AUTO_CHAIN: ${{ inputs.auto_chain }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      FPJ: ${{ inputs.frames_per_job }}
+      TOTAL: ${{ inputs.total_frames }}
+      WIDTH: ${{ inputs.width }}
+      HEIGHT: ${{ inputs.height }}
+      SAMPLES: ${{ inputs.samples }}
+      CAMERA: ${{ inputs.camera }}
+      VIEW_TRANSFORM: ${{ inputs.view_transform }}
+      BAKES_RELEASE_TAG: ${{ inputs.bakes_release_tag }}
+      FIREFLY_ALLOWLIST: ${{ inputs.firefly_allowlist }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Verify round completion & chain next round or assembly
+        run: |
+          FAIL_REASON=""
+          if [ "$PLAN_RESULT" != "success" ]; then
+            FAIL_REASON="plan_round job result=${PLAN_RESULT}"
+          elif [ "$RENDER_RESULT" != "success" ]; then
+            FAIL_REASON="One or more render_chunk jobs failed (result=${RENDER_RESULT}); all chunk Layer A & D1 gates must pass before advancing."
+          else
+            UPLOADED=$(gh release view "$CHUNKS_TAG" -R "$GH_REPO" --json assets --jq '.assets[].name' 2>/dev/null || true)
+            MISSING=$(python3 - "$EXPECTED_SEGMENTS" "$UPLOADED" <<'PY'
+          import json, sys
+          expected = json.loads(sys.argv[1]) if sys.argv[1] else []
+          present = set(line.strip() for line in sys.argv[2].splitlines() if line.strip())
+          missing = [seg for seg in expected if seg not in present]
+          print(",".join(missing))
+          PY
+            )
+            if [ -n "$MISSING" ]; then
+              FAIL_REASON="Missing verified segments on release ${CHUNKS_TAG}: ${MISSING}"
+            fi
+          fi
+
+          if [ -n "$FAIL_REASON" ]; then
+            echo "ROUND ${ROUND_PAD} FAILED: ${FAIL_REASON}" >&2
+            if [ "$DRY_RUN" != "true" ]; then
+              gh issue create -R "$GH_REPO" \
+                --title "HARD STOP" \
+                --body "Autonomous render chain halted at round ${ROUND_PAD}.\n\n- **Reason:** ${FAIL_REASON}\n- **Chunks Release:** \`${CHUNKS_TAG}\`\n- **Workflow Run:** ${RUN_URL}\n\nNext round was NOT dispatched. Fix the failure and re-run round ${ROUND_PAD} (already-uploaded segments will be skipped automatically)."
+            fi
+            exit 1
+          fi
+
+          echo "Round ${ROUND_PAD} verified: all expected full-chroma 4:4:4 segments present on ${CHUNKS_TAG} and passed Layer A + D1."
+
+          if [ "$AUTO_CHAIN" != "true" ]; then
+            echo "auto_chain=false; stopping after round ${ROUND_PAD}."
+            exit 0
+          fi
+
+          if [ "$HAS_NEXT_ROUND" = "true" ]; then
+            echo "Dispatching next round: round ${NEXT_ROUND}"
+            gh workflow run render.yml -R "$GH_REPO" \
+              -f round="$NEXT_ROUND" \
+              -f frames_per_job="$FPJ" \
+              -f total_frames="$TOTAL" \
+              -f width="$WIDTH" \
+              -f height="$HEIGHT" \
+              -f samples="$SAMPLES" \
+              -f camera="$CAMERA" \
+              -f view_transform="$VIEW_TRANSFORM" \
+              -f chunks_release_tag="$CHUNKS_TAG" \
+              -f bakes_release_tag="$BAKES_RELEASE_TAG" \
+              -f firefly_allowlist="$FIREFLY_ALLOWLIST" \
+              -f auto_chain=true \
+              -f final_release_tag="$FINAL_RELEASE_TAG" \
+              -f dry_run="$DRY_RUN"
+          else
+            echo "Final round ${ROUND_PAD} complete! Dispatching assemble.yml -> ${FINAL_RELEASE_TAG} (draft=true)"
+            gh workflow run assemble.yml -R "$GH_REPO" \
+              -f chunks_release_tag="$CHUNKS_TAG" \
+              -f release_tag="$FINAL_RELEASE_TAG" \
+              -f expected_frames="$TOTAL" \
+              -f width="$WIDTH" \
+              -f height="$HEIGHT" \
+              -f draft=true \
+              -f dry_run="$DRY_RUN"
+          fi

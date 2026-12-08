@@ -56,11 +56,18 @@ jobs:
           if [ -n "$STILLS_RELEASE_TAG" ]; then
             mkdir -p build/release_assets
             gh release download "$STILLS_RELEASE_TAG" --dir build/release_assets
+            STILL_COUNT=0
             for img in build/release_assets/*_8k.png; do
               [ -f "$img" ] || continue
               base=$(basename "$img" .png)
               vips dzsave "$img" "site_dist/stills/${base}" --tile-size 256 --overlap 1 --suffix .jpg[Q=92]
+              STILL_COUNT=$(( STILL_COUNT + 1 ))
             done
+            if [ "$STILL_COUNT" -eq 0 ]; then
+              echo "ERROR: STILLS_RELEASE_TAG=${STILLS_RELEASE_TAG} contained zero *_8k.png hero stills." >&2
+              exit 1
+            fi
+            echo "Generated DZI pyramids for ${STILL_COUNT} 8K hero stills."
             if [ -f build/release_assets/orbit_frames.tar.gz ]; then
               tar -xzf build/release_assets/orbit_frames.tar.gz -C site_dist/orbit/
             fi

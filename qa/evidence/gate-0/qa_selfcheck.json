@@ -21,7 +21,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_nan.exr",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/broken_nan.exr",
         "width": 640,
         "height": 360,
         "channels": 4,
@@ -42,7 +42,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_inf.exr",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/broken_inf.exr",
         "width": 640,
         "height": 360,
         "channels": 4,
@@ -63,7 +63,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_black.png",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/broken_black.png",
         "width": 640,
         "height": 360,
         "channels": 3,
@@ -84,7 +84,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_empty.png",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/broken_empty.png",
         "pass": false,
         "issues": [
           "Zero-byte placeholder file"
@@ -98,7 +98,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/nonexistent.png",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/nonexistent.png",
         "pass": false,
         "issues": [
           "File missing"
@@ -112,7 +112,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_res.png",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/broken_res.png",
         "width": 320,
         "height": 180,
         "channels": 3,
@@ -330,7 +330,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_clipped.png",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/broken_clipped.png",
         "clipped_pixels": 14400,
         "evaluated_pixels": 230400,
         "clipped_percent": 6.25,
@@ -346,7 +346,7 @@
       "actual_pass": true,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_clipped.png",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/broken_clipped.png",
         "clipped_pixels": 0,
         "evaluated_pixels": 216000,
         "clipped_percent": 0.0,
@@ -362,7 +362,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/broken_fur_clip.png",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/broken_fur_clip.png",
         "clipped_pixels": 1,
         "evaluated_pixels": 230400,
         "clipped_percent": 0.00043,
@@ -811,7 +811,7 @@
           "inconsistent_normal_edges": 3,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 0.0,
+          "signed_volume": null,
           "flipped_normals": true,
           "pass": false
         }
@@ -942,7 +942,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 1,
           "degenerate_faces": 0,
-          "signed_volume": NaN,
+          "signed_volume": null,
           "flipped_normals": false,
           "pass": false
         }
@@ -1023,7 +1023,7 @@
       "actual_pass": true,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/round001_slot01_444.mkv",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/round001_slot01_444.mkv",
         "size_bytes": 4548,
         "size_gb": 0.0,
         "max_gb": 2.0,
@@ -1045,7 +1045,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_fa98iv7f/round001_slot01_420.mkv",
+        "file": "/tmp/fox_qa_selfcheck_uiqv99f8/round001_slot01_420.mkv",
         "size_bytes": 2768,
         "size_gb": 0.0,
         "max_gb": 2.0,
@@ -1072,6 +1072,7 @@
           "width": 320,
           "height": 180,
           "pix_fmt": "yuv420p10le",
+          "color_range": "tv",
           "r_frame_rate": "24/1",
           "nb_read_frames": "2"
         }
