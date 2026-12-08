@@ -28,7 +28,7 @@ No criterion may be marked `PASS` without saved evidence under `qa/evidence/<gat
 | D1/D2-TEST | Layer D tooling self-check (4:4:4 `gbrp10le` segment & deliverable checks) | `qa/tools/check_deliverables.py` | Passes 4:4:4 `gbrp10le` FFV1 < 2 GB; catches 4:2:0 intermediate & bad D1/D2 | 4/4 Layer D self-check tests verified (`gbrp10le` PASS, `yuv420p10le` FAIL, bad D1 FAIL, bad D2 FAIL) | `qa/evidence/gate-0/qa_selfcheck.json` | PASS | 2026-12-08 |
 | G0-DRYRUN | Live 1-frame `render.yml -> finalize_round -> assemble.yml` CI dry-run (separate H.265/H.264 jobs + test release cleanup) | Live GitHub Actions runs `48124384719` → `48125083454` | Full green chain, 4:4:4 `gbrp10le` FFV1 segment, separate H.265 10-bit & H.264 BT.709 encodes, test releases deleted | `render.yml` (`48124384719`) green (`plan_round` + `render_chunk` + `finalize_round` auto-chained via `GITHUB_TOKEN`); `assemble.yml` (`48125083454`) green (parallel `encode_h265` 38s & `encode_h264` 51s + `verify_and_publish` 42s); `A1/A2/A7/A12_RAM(0.4244GB)/A12_DISK(1.5208GB)/D1_SEGMENTS(gbrp10le)/D1(BT.709)` all PASS; both `dryrun-chunks-g0` and `dryrun-final-g0` deleted (`gh release list` empty) | `qa/evidence/gate-0/dryrun/` | PASS | 2026-12-08 |
 | B1 | Layer B visual inspection of 960x540 runner preview | Full-res inspection of all 6 QA views + 200% A2 crops | Written findings logged, 0 unresolved defects | All 6 fixed QA cameras cleanly framed & focused; 3 specular highlights visually confirmed on 200% crops | `qa/evidence/gate-0/layer_b_notes.md`, `qa/evidence/gate-0/runner_preview/contact_sheet_6views.png` | PASS | 2026-12-08 |
-| C-G0 | Layer C independent critic (Gate 0 Iteration 4) | Fresh-context critic | >= 9 on all relevant Gate 0 criteria | Pending Iteration 4 review of Option 2 fixes & live dry-run evidence | `qa/evidence/gate-0/critic_review.md` | PENDING | 2026-12-08 |
+| C-G0 | Layer C independent critic (Gate 0 Iteration 4) | Fresh-context critic | >= 9 on all relevant Gate 0 criteria | **PASS (5/5 criteria >= 9/10):** G0-1 `9/10`, G0-2 `9/10` (all 3 A2 crops confirmed physical highlights), G0-3 `9/10` (live chain `48124384719` → `48125083454` verified), G0-4 `9/10`, G0-5 `9/10`; `0` blocking defects | `qa/evidence/gate-0/critic_review.md` | PASS | 2026-12-08 |
 
 ---
 
@@ -36,7 +36,7 @@ No criterion may be marked `PASS` without saved evidence under `qa/evidence/<gat
 
 | Gate | Phase | Key Criteria | Tag | Status |
 |---|---|---|---|---|
-| Gate 0 | Setup | Audit, 960x540 runner preview, 43/43 QA self-check, A1–A14, D1/D2 tooling, B1, Critic >= 9 | `gate-0` | AWAITING CRITIC |
+| Gate 0 | Setup | Audit, 960x540 runner preview, 43/43 QA self-check, live dry-run, A1–A14, D1/D2 tooling, B1, Critic >= 9 | `gate-0` | **PASS** |
 | Gate 1 | Look Development | Mood board, Option A turnaround + Option B sketch, 4 seasons + 4 transitions, AgX vs ACES 2.0, C12 >= 9 | `gate-1` | PENDING |
 | Gate 2 | Environment | 9 m island, jade lake, Yoshino cherry, lantern, orbit cam, 4 stills + crops + fly-through, A1/A7/A8/A10/A11, C5–C8/C10 >= 9 | `gate-2` | PENDING |
 | Gate 3 | Hero Fox | HF base mesh + retopo + UDIMs, procedural armor/lacing/props, eyes, Huang hair curves, rig, 3-light turntables, 4K macros, A1–A3/A7–A11, B2, C1–C4/C10–C11 >= 9 | `gate-3` | PENDING |

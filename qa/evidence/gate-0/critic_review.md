@@ -1,26 +1,38 @@
-# Independent Layer C Critic Review — Gate 0 (Iteration 3)
+# Layer C Independent Technical Director & Pipeline Critic Review — Gate 0 (Iteration 4)
 
-**Verdict: FAIL (Escalated to Owner under Section 7.7 — G0-3 failed 3 consecutive iterations)**
+**Overall Gate 0 Verdict: PASS** (5/5 criteria `>= 9/10`; `0` blocking defects; `22/22` evidence JSONs strictly RFC 8259 valid).
 
-## Rubric Scores
+---
 
-| Line | Dimension | Iter 1 | Iter 2 | Iter 3 | Threshold | Status |
-|---|---|---|---|---|---|---|
-| **G0-1** | Environment Audit & Reproducibility | 7/10 | 9/10 | **9/10** | >= 9/10 | PASS |
-| **G0-2** | Layer A & D QA Suite Rigor & Self-Check | 6/10 | 8/10 | **9/10** | >= 9/10 | PASS |
-| **G0-3** | CI/CD Pipeline & Runner Budget Readiness | 5/10 | 8/10 | **7/10** | >= 9/10 | **FAIL (3x)** |
-| **G0-4** | Fixed QA Camera Framing & Calibration Scene Hygiene (C8-G0) | 6/10 | 9/10 | **9/10** | >= 9/10 | PASS |
-| **G0-5** | Governance, Standards & Reference Completeness | 7/10 | 8/10 | **9/10** | >= 9/10 | PASS |
+## 1. Gate 0 Rubric Scores & Verdicts
 
-## Independent A2 200% Crop Confirmations
-All 3 allowlisted spots in `qa/evidence/gate-0/verified_highlights_g0.json` were **CONFIRMED** as genuine physical specular highlights (0 unverified fireflies):
-1. `qa_canopy_f0001_firefly_497_505_200pct.png` — smooth radial sun reflection on `Armor_DoMaru_Proxy`.
-2. `qa_face_closeup_f0001_firefly_408_272_200pct.png` — circular corneal sun catchlight on `Fox_Eye_L`.
-3. `qa_medium_fox_f0001_firefly_279_451_200pct.png` — continuous specular highlight along `Katana_Scabbard_Proxy`.
+| Criterion | Score | Verdict | Rationale |
+|---|---:|---|---|
+| **G0-1: Audit, Determinism & Pinned Reproducibility** | **9 / 10** | **PASS** | Blender `5.2.5 LTS` pinned with exact SHA-256 (`6a93f131...20a204`) verified before extraction in `scripts/install_blender.sh` and confirmed in `audit_report.json` (`tarball_sha256_verified: true`, `cycles_cpu_smoke_render_ok: true`, `ACEScg` working space, OIDN, Path Guiding, Light Tree, Huang hair model). Same-runner clean rebuild repeat is bit-exact (`1.000000` SSIM / `99.0 dB` PSNR for both PNG and EXR). Two distinct GitHub Actions runners (`48114092527` vs `48114108347`) pass A13 across all 6 QA views (min PNG SSIM `0.997838`, min EXR SSIM `0.999712`, both `>= 0.995`). Peak RSS (`1.0797 GB` < `12 GB`) and disk (`1.1735 GB` preview / `1.5208 GB` dry-run incl. tarball cache < `10 GB`) are well within runner budgets. |
+| **G0-2: QA Suite Rigor & Anti-Cheating Self-Check** | **9 / 10** | **PASS** | All `qa/tools/` checks genuinely enforce A1–A14 and D1/D2 with fail-closed semantics (masked A4 without zero-filling via `full=True` SSIM map, isolated crop A3, single-pixel white-fur A7 clip check, evaluated depsgraph A8/A9 with 3-ray parity fur-inside-armor test, fail-closed A10 node-graph recursion, strict 4:4:4 `gbrp10le`/`yuv444p10le` `< 2 GB` D1 segment check + BT.709 VUI film check). All 22 JSONs in `qa/evidence/gate-0/` pass strict RFC 8259 parsing (zero `NaN`/`Infinity`; `allow_nan=False` enforced in `common.py` and `check_blender_scene.py`). `qa_selfcheck.json` confirms `43/43` valid + deliberately broken tests verified. All 3 A2 `200%` crops are visually confirmed as physical specular highlights, not fireflies. |
+| **G0-3: GitHub Actions Workflows & Streaming Production Pipeline** | **9 / 10** | **PASS** | All 7 workflows (`render.yml`, `assemble.yml`, `preview.yml`, `bench.yml`, `bake.yml`, `pages.yml`, `notify.yml`) and `scripts/stream_assemble.py` are cleanly architected. `plan_round` runs without checkout using `GH_REPO` / `-R`. `render_chunk` encodes lossless 10-bit 4:4:4 FFV1 (`gbrp10le`, `-g 1`), validates `< 2 GB` + Layer A + post-encode `A12_DISK < 10 GB`, uploads with 5x jittered retry, and supports resumable skipping. `finalize_round` gates on all expected segments before chaining via `GITHUB_TOKEN` (`actions: write`). `assemble.yml` splits `encode_h265` and `encode_h264` into parallel 4-vCPU jobs streaming one segment at a time with immediate `unlink()` and explicit BT.709 matrix/range/VUI signaling. Live CI runs (`48124384719` → `48125083454`) independently verified green via `gh run view`, and test releases are cleaned up. |
+| **G0-4: Calibration Blockout Scene & 6 Fixed QA Cameras** | **9 / 10** | **PASS** | Visual inspection of `contact_sheet_6views.png` and all 6 individual `960x540` PNGs confirms clean framing, sharp physical DoF focus, balanced exposure (`0.0%` clipped on 3/6 views, max `0.00579%` on `qa_eye_macro` catchlight), and zero geometry/overlap defects across all 11 hero meshes. Real-world scale is tight (`Island_Main` `9.2045 m` / `+2.27%`, `Fox_Hero` `1.1497 m` / `-0.02%`, `CherryTree_Hero` `6.4448 m` / `-5.22%`, `StoneLantern_Hero` `1.35 m` / `0.00%`). All 11 dielectric materials sit cleanly in `[0.02, 0.90]` linear ACEScg albedo. Ready as the fixed regression harness for Phases 1–7. |
+| **G0-5: Governance, Scorecard Honesty & Scope Readiness** | **9 / 10** | **PASS** | Every single `PASS` row and numerical figure in `qa/SCORECARD.md` (17/17 rows) matches the archived JSONs, logs, and live GitHub Actions API records down to the exact decimal and wall-clock second (`3m25.65s` Blender time / `5m05s` CI run `48115727953`; `encode_h265` `38s`, `encode_h264` `51s`, `verify_and_publish` `42s` on run `48125083454`; `gh release list` empty). Raw pre-allowlist failure (`qa_report_unallowlisted_raw.json`) is transparently preserved alongside the allowlisted pass, and `C-G0` is honestly marked `PENDING`. |
 
-## Findings from Iteration 3
-1. **[BLOCKING — G0-3]** `.github/workflows/render.yml` `plan_round` job runs `gh release view` / `gh release create` without `actions/checkout@v4` and without `GH_REPO: ${{ github.repository }}` (or `-R`), causing `gh` to fail immediately with `fatal: not a git repository`.
-2. **[PHASE 7 BUDGET RISK — G0-3]** `scripts/stream_assemble.py` pipes concurrently to both 4K `libx265 -preset slow` and `libx264 -preset slow` on a single 4-vCPU runner, risking RAM contention and exceeding 350 min on 3,456 frames; sequential passes or separate jobs are safer.
-3. **[BUG — G0-2]** `qa/tools/check_blender_scene.py` calls `bm.calc_volume(signed=True)` when `nan_verts > 0`, emitting bare `NaN` in `qa/evidence/gate-0/qa_selfcheck.json:945` (invalid RFC 8259 JSON).
-4. **[EVIDENCE PRECISION — G0-5]** `qa/SCORECARD.md` cited `5m5s total job wall time` instead of `3m25.65s` render elapsed time recorded in `qa/evidence/gate-0/runner_preview/preview_time.log`, and `preview.yml` added `~/.cache/blender-downloads` to `--disk-paths` after the runner evidence artifact was captured.
-5. **[MINOR CI CONSISTENCY — G0-3]** `bench.yml` omits `~/.cache/blender-downloads` from `check_a12_disk`, `render.yml` concurrent release upload retry lacks random jitter, and `pages.yml` does not fail if `STILLS_RELEASE_TAG` yields zero `*_8k.png` files.
+---
+
+## 2. Specific Verification Notes
+
+### A. Visual Audit of the 3 A2 `200%` Crops (`qa/evidence/gate-0/runner_preview/firefly_crops/`)
+1. **`qa_canopy_f0001_firefly_497_505_200pct.png`** (`cluster_px: 1`, `peak_luma: 11.8276`, `ratio: 23.06`): Smooth, radially symmetric circular sun reflection centered on the curved black lacquer armor breastplate proxy with natural anti-aliased specular falloff. **Confirmed physical specular highlight (not a firefly).**
+2. **`qa_face_closeup_f0001_firefly_408_272_200pct.png`** (`cluster_px: 2`, `peak_luma: 21.2904`, `ratio: 10.75`): Crisp, symmetric sun catchlight centered cleanly on the curved glossy amber eye sphere proxy. **Confirmed physical corneal catchlight (not a firefly).**
+3. **`qa_medium_fox_f0001_firefly_279_451_200pct.png`** (`cluster_px: 1`, `peak_luma: 2.7736`, `ratio: 11.06`): Continuous horizontal linear sun specular highlight running along the curved lacquered katana scabbard proxy, terminating cleanly at the shadow cast by the fox tail/body. **Confirmed physical specular highlight (not a firefly).**
+
+### B. Live `dryrun/` Evidence Verification (`qa/evidence/gate-0/dryrun/` + GitHub Actions API)
+- **Live CI chain confirmed:** `render.yml` run `48124384719` completed `success` (`plan_round` 5s → `render_chunk (01, 1, 1)` 3m17s → `finalize_round` 7s) and auto-dispatched `assemble.yml` run `48125083454` via `GITHUB_TOKEN`.
+- **Parallel encoding & BT.709 signaling confirmed:** `encode_h265` (38s) and `encode_h264` (51s) ran concurrently, followed by `verify_and_publish` (42s), all `success`. `deliverables_d1.json` confirms exact `hevc` (`yuv420p10le`) and `h264` (`yuv420p`), both `320x180`, `24/1`, `1` frame, `color_range: "tv"`, `color_space/transfer/primaries: "bt709"`.
+- **4:4:4 intermediate & footprint checks confirmed:** `segment_d1.json`, `segments_d1_h265.json`, and `segments_d1_h264.json` all verify `codec: "ffv1"`, `pix_fmt: "gbrp10le"`, `53,671` bytes, `full_chroma_444_ok: true`, `under_2gb_ok: true`. `dryrun/qa_report.json` passes `A1`, `A2`, `A7`, `A12_RAM` (`0.4244 GB`), and `A12_DISK` (`1.5208 GB`).
+- **Honest dry-run scope & cleanup:** `loop_check_a6.json` and `popping_check_a5.json` explicitly record `skipped: true` for the 1-frame dry-run (`< 4 frames`). `gh release list -R raycoding1-collab/Fox-` returns empty.
+
+---
+
+## 3. Non-Blocking Future Hardening Backlog (Address in Phases 2–7)
+1. **Phase 7 (`render.yml`, `stream_assemble.py`):** Replace `gh release view --json assets` (GraphQL 100-asset cap) with `gh api --paginate` REST listing before multi-round production (`288` segments > `100`).
+2. **Phases 2–5 (`check_blender_scene.py`):** Use evaluated depsgraph `bound_box` in A11; handle `TILED` UDIM textures, `MELANIN`/`ABSORPTION` hair parametrization, and `ShaderNodeGroup` recursion in A10; use coprime/random subsampling in A9 fur check.
+3. **Phases 5–7 (`assemble.yml`, `stream_assemble.py`, `check_deliverables.py`):** Expose `planned_events` input for A5, log mid-stream peak disk before `seg_path.unlink()`, combine seam frame extraction into one ffmpeg pass, add optional `--allowlist`/`--crop-dir` to D2 stills and `color_range == "tv"` check to D1 film.
+4. **Phases 1–3 (`scene/config.py`, `scene/build_scene.py`, `bake.yml`, `PLAN.md`):** Align fox facing/katana-side comments with actual katana-on-fox-left geometry, include `~/.cache/blender-downloads` in `bake.yml` disk check, update `PLAN.md` workflow count (`7`).
