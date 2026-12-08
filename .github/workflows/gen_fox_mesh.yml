@@ -53,6 +53,7 @@ jobs:
             accelerate einops timm omegaconf safetensors \
             trimesh pymeshlab pyyaml tqdm scikit-image scipy pillow rembg onnxruntime opencv-python-headless
           git clone --depth 1 https://github.com/Tencent-Hunyuan/Hunyuan3D-2.git /tmp/Hunyuan3D-2
+          sed -i 's/grid_logit\.cpu()\.numpy()/grid_logit.float().cpu().numpy()/g' /tmp/Hunyuan3D-2/hy3dgen/shapegen/models/autoencoders/surface_extractors.py
           echo "/tmp/Hunyuan3D-2" > "$(python3 -c 'import site; print(site.getsitepackages()[0])')/hy3dgen.pth"
           python3 -c "from hy3dgen.rembg import BackgroundRemover; from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline; print('Hunyuan3D-2 imports OK')"
 
