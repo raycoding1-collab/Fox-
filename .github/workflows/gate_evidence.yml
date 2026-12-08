@@ -130,6 +130,7 @@ jobs:
 
       - name: Render evidence shard
         run: |
+          mkdir -p "build/evidence_${MODE}"
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
           /usr/bin/time -v "$BLENDER_BIN" -b --factory-startup build/scene.blend \
             -P scripts/render_gate_evidence.py -- \

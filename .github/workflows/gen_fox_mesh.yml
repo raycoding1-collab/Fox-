@@ -49,8 +49,9 @@ jobs:
       - name: Install CPU PyTorch & Hunyuan3D-2 shape pipeline dependencies
         run: |
           pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch torchvision
-          pip install --no-cache-dir diffusers transformers accelerate einops timm omegaconf safetensors \
-            huggingface_hub trimesh pymeshlab pyyaml tqdm scikit-image scipy pillow rembg onnxruntime opencv-python-headless
+          pip install --no-cache-dir "transformers==4.46.3" "diffusers==0.31.0" "huggingface_hub==0.27.1" \
+            accelerate einops timm omegaconf safetensors \
+            trimesh pymeshlab pyyaml tqdm scikit-image scipy pillow rembg onnxruntime opencv-python-headless
           git clone --depth 1 https://github.com/Tencent-Hunyuan/Hunyuan3D-2.git /tmp/Hunyuan3D-2
           echo "/tmp/Hunyuan3D-2" > "$(python3 -c 'import site; print(site.getsitepackages()[0])')/hy3dgen.pth"
           python3 -c "from hy3dgen.rembg import BackgroundRemover; from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline; print('Hunyuan3D-2 imports OK')"
