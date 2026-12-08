@@ -1,0 +1,166 @@
+name: Render 8K Hero Stills & 360 Orbit Turntable (Phase 7)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for 8K stills + orbit_frames.tar.gz"
+        required: true
+        default: "stills-and-orbit-v1"
+      view_transform:
+        description: "Approved view transform (AgX or ACES 2.0)"
+        type: choice
+        options:
+          - AgX
+          - ACES 2.0
+        default: "AgX"
+      still_samples:
+        description: "Cycles CPU samples for 7680x4320 hero stills"
+        required: true
+        default: "96"
+      orbit_samples:
+        description: "Cycles CPU samples for 72-frame 1920x1080 360 orbit"
+        required: true
+        default: "32"
+      fox_base_tag:
+        description: "GitHub Release tag providing sculpted fox .glb base meshes"
+        required: false
+        default: "assets-fox-base-v1"
+
+permissions:
+  contents: write
+
+jobs:
+  render_8k_still:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        still_idx: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      STILL_IDX: ${{ matrix.still_idx }}
+      SAMPLES: ${{ inputs.still_samples }}
+      VIEW_TRANSFORM: ${{ inputs.view_transform }}
+      FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps & Python QA deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1
+          pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/blender-downloads
+          key: blender-5.2.5-linux-x64-6a93f131
+      - run: bash scripts/install_blender.sh
+      - uses: actions/cache@v4
+        with:
+          path: build/assets/polyhaven
+          key: polyhaven-cc0-v1-${{ hashFiles('scripts/fetch_assets.py') }}
+      - run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
+      - name: Download sculpted Hero Fox base meshes
+        if: env.FOX_BASE_TAG != ''
+        run: |
+          mkdir -p build/assets/fox_base
+          gh release download "$FOX_BASE_TAG" -p '*.glb' -D build/assets/fox_base || true
+      - name: Build scene & render 7680x4320 hero still
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- --output build/scene.blend --view-transform "$VIEW_TRANSFORM"
+          /usr/bin/time -v "$BLENDER_BIN" -b --factory-startup build/scene.blend -P scripts/render_stills_and_orbit.py -- \
+            --mode still --still-idx "$STILL_IDX" --samples "$SAMPLES" --view-transform "$VIEW_TRANSFORM" --out-dir build/stills_out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hero-still-8k-${{ matrix.still_idx }}
+          path: build/stills_out/
+          retention-days: 14
+
+  render_orbit_shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard_idx: [0, 1, 2, 3]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHARD_IDX: ${{ matrix.shard_idx }}
+      SAMPLES: ${{ inputs.orbit_samples }}
+      VIEW_TRANSFORM: ${{ inputs.view_transform }}
+      FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps & Python QA deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1
+          pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/blender-downloads
+          key: blender-5.2.5-linux-x64-6a93f131
+      - run: bash scripts/install_blender.sh
+      - uses: actions/cache@v4
+        with:
+          path: build/assets/polyhaven
+          key: polyhaven-cc0-v1-${{ hashFiles('scripts/fetch_assets.py') }}
+      - run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
+      - name: Download sculpted Hero Fox base meshes
+        if: env.FOX_BASE_TAG != ''
+        run: |
+          mkdir -p build/assets/fox_base
+          gh release download "$FOX_BASE_TAG" -p '*.glb' -D build/assets/fox_base || true
+      - name: Build scene & render 360 orbit shard (18 frames)
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- --output build/scene.blend --view-transform "$VIEW_TRANSFORM"
+          "$BLENDER_BIN" -b --factory-startup build/scene.blend -P scripts/render_stills_and_orbit.py -- \
+            --mode orbit --shard-idx "$SHARD_IDX" --shard-count 4 --samples "$SAMPLES" --view-transform "$VIEW_TRANSFORM" --out-dir build/orbit_out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbit-shard-${{ matrix.shard_idx }}
+          path: build/orbit_out/
+          retention-days: 14
+
+  verify_and_publish_stills:
+    needs: [render_8k_still, render_orbit_shard]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hero-still-8k-*
+          path: build/all_stills
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: orbit-shard-*
+          path: build/all_orbit
+          merge-multiple: true
+      - name: Verify D2 (8x 7680x4320 stills passing A1, A2, A7)
+        run: |
+          python3 qa/tools/check_deliverables.py --mode D2 \
+            --stills-dir build/all_stills \
+            --crop-dir build/all_stills/firefly_crops \
+            --output build/all_stills/d2_stills_report.json
+          tar -czf build/orbit_frames.tar.gz -C build/all_orbit .
+          ls -lh build/all_stills/*_8k.png build/orbit_frames.tar.gz
+      - name: Upload 8K stills & orbit archive to GitHub Release
+        run: |
+          gh release view "$RELEASE_TAG" -R "$GH_REPO" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" -R "$GH_REPO" --prerelease \
+              --title "8K Hero Stills & 360 Orbit ($RELEASE_TAG)" \
+              --notes "Eight 7680x4320 hero stills (D2 verified) and 72-frame 360-degree turntable for GitHub Pages."
+          gh release upload "$RELEASE_TAG" -R "$GH_REPO" \
+            build/all_stills/*_8k.png \
+            build/all_stills/d2_stills_report.json \
+            build/orbit_frames.tar.gz \
+            --clobber

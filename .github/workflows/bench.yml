@@ -113,6 +113,13 @@ jobs:
       - name: Fetch CC0 Poly Haven assets (MD5-verified)
         run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
 
+      - name: Fetch sculpted Hero Fox base meshes (if published)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/assets/fox_base
+          gh release download assets-fox-base-v1 -R "${{ github.repository }}" -p '*.glb' -D build/assets/fox_base 2>/dev/null || true
+
       - name: Build scene
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"

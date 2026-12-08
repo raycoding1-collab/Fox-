@@ -219,6 +219,14 @@ jobs:
         if: steps.resume_check.outputs.skip != 'true'
         run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
 
+      - name: Fetch sculpted Hero Fox base meshes (if published)
+        if: steps.resume_check.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/assets/fox_base
+          gh release download assets-fox-base-v1 -R "$GH_REPO" -p '*.glb' -D build/assets/fox_base 2>/dev/null || true
+
       - name: Build scene deterministically
         if: steps.resume_check.outputs.skip != 'true'
         run: |

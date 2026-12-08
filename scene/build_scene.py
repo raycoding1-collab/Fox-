@@ -59,6 +59,7 @@ from scene.env_tree import build_cherry_tree
 from scene.fox_anatomy import build_hero_fox_anatomy
 from scene.fox_armor import build_edo_armor_and_props
 from scene.fox_fur import build_hero_fox_fur
+from scene.compositor import build_filmic_compositor
 from scene.lighting import build_seasonal_lights, build_seasonal_world
 from scene.materials import build_environment_materials
 from scene.season_controller import create_season_controller
@@ -354,6 +355,9 @@ def main() -> None:
     # Fixed QA cameras + 360-degree film orbit camera
     cams = create_qa_cameras(col_cams)
     scene.camera = cams["qa_wide"]
+
+    # Filmic subtle Fog Glow optical bloom (Blender 5.2 native compositing_node_group)
+    build_filmic_compositor(scene)
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)

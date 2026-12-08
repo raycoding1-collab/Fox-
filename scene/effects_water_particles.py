@@ -563,7 +563,70 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     col_fx.objects.link(breath_obj)
     created["breath"] = breath_obj
 
-    # 7. Enhance shallow lakebed caustics & analytic rain/transition ripples
+    # 7. Summer Dragonflies hovering over shallow shoreline water (frames 865..1380)
+    mat_df = _make_simple_mat("Mat_FX_Dragonfly", (0.06, 0.24, 0.28), roughness=0.22, sss=0.0)
+    bm_df = bmesh.new()
+    # Slender metallic-teal body + 4 delicate outstretched translucent wings
+    bmesh.ops.create_icosphere(bm_df, subdivisions=1, radius=1.0, matrix=Matrix.Diagonal((0.005, 0.042, 0.005, 1.0)))
+    for sy in (-0.008, 0.008):
+        for sx in (-1.0, 1.0):
+            bmesh.ops.create_icosphere(
+                bm_df, subdivisions=1, radius=1.0,
+                matrix=Matrix.Translation((sx * 0.026, sy, 0.004)) @ Matrix.Diagonal((0.026, 0.006, 0.0012, 1.0)),
+            )
+    proto_df = _make_proto_mesh("FX_Dragonfly_Proto", bm_df, col_fx, mat_df)
+    created["dragonflies"] = _build_falling_field_gn(
+        "FX_Summer_Dragonflies",
+        count=14,
+        bounds_xy=(-6.2, 6.2, -6.2, 5.2),
+        z_min=0.18, z_max=1.35,
+        fall_speed=0.04, drift_x=0.45,
+        proto_obj=proto_df,
+        scale_keyframes=[(1, 0.0), (840, 0.0), (900, 1.0), (1320, 1.0), (1410, 0.0), (TOTAL_FRAMES, 0.0)],
+        base_scale=1.0, seed=407, col=col_fx,
+    )
+
+    # 8. Summer Rain Shower Streaks (short rain shower dimpling the water, frames 980..1240)
+    mat_rain = _make_simple_mat("Mat_FX_RainStreak", (0.72, 0.78, 0.82), roughness=0.05, sss=0.0)
+    bm_r = bmesh.new()
+    bmesh.ops.create_icosphere(bm_r, subdivisions=1, radius=1.0, matrix=Matrix.Diagonal((0.0022, 0.0022, 0.075, 1.0)))
+    proto_rain = _make_proto_mesh("FX_RainStreak_Proto", bm_r, col_fx, mat_rain)
+    created["rain_streaks"] = _build_falling_field_gn(
+        "FX_Summer_Rain_Streaks",
+        count=540,
+        bounds_xy=(-7.5, 7.5, -7.5, 6.5),
+        z_min=0.05, z_max=7.5,
+        fall_speed=5.5, drift_x=0.04,
+        proto_obj=proto_rain,
+        scale_keyframes=[(1, 0.0), (960, 0.0), (1020, 1.0), (1220, 1.0), (1290, 0.0), (TOTAL_FRAMES, 0.0)],
+        base_scale=1.0, seed=408, col=col_fx,
+    )
+
+    # 9. Distant Spring Songbirds gliding serenely across the pastel morning lake sky (frames 1..576)
+    mat_bird = _make_simple_mat("Mat_FX_Bird", (0.12, 0.13, 0.15), roughness=0.72, sss=0.0)
+    bm_bd = bmesh.new()
+    bmesh.ops.create_icosphere(bm_bd, subdivisions=1, radius=1.0, matrix=Matrix.Diagonal((0.05, 0.14, 0.04, 1.0)))
+    for sx in (-1.0, 1.0):
+        bmesh.ops.create_icosphere(
+            bm_bd, subdivisions=1, radius=1.0,
+            matrix=Matrix.Translation((sx * 0.22, 0.0, 0.05))
+            @ Matrix.Rotation(math.radians(sx * -18.0), 4, "Y")
+            @ Matrix.Diagonal((0.22, 0.06, 0.015, 1.0)),
+        )
+    proto_bird = _make_proto_mesh("FX_Bird_Proto", bm_bd, col_fx, mat_bird)
+    created["spring_birds"] = _build_falling_field_gn(
+        "FX_Spring_Birds",
+        count=9,
+        bounds_xy=(-28.0, 28.0, 24.0, 65.0),
+        z_min=9.0, z_max=22.0,
+        fall_speed=-0.05, drift_x=4.5,
+        proto_obj=proto_bird,
+        scale_keyframes=[(1, 1.0), (540, 1.0), (620, 0.0), (3360, 0.0), (3456, 1.0)],
+        base_scale=1.0, seed=409, col=col_fx,
+    )
+
+    # 10. Enhance shallow lakebed caustics & analytic rain/transition ripples
     inject_water_caustics_and_ripples()
 
     return created
+
