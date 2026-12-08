@@ -1,0 +1,93 @@
+{
+  "timestamp_utc": "2026-12-08T16:34:33.475485+00:00",
+  "host": {
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 2,
+    "memory_gib": {
+      "MemTotal": 7.77,
+      "MemAvailable": 6.94,
+      "SwapTotal": 8.0
+    },
+    "disk_root_gib": {
+      "total": 97.87,
+      "free": 81.35
+    },
+    "gpu_present": false
+  },
+  "python": {
+    "version": "3.12.16",
+    "packages": {
+      "numpy": {
+        "ok": true,
+        "version": "2.2.6"
+      },
+      "OpenImageIO": {
+        "ok": true,
+        "version": "3.1.20.0"
+      },
+      "skimage": {
+        "ok": true,
+        "version": "0.25.2"
+      },
+      "PIL": {
+        "ok": true,
+        "version": "13.0.0"
+      },
+      "gradio_client": {
+        "ok": true,
+        "version": "2.7.2"
+      }
+    }
+  },
+  "ffmpeg": {
+    "ok": true,
+    "header": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+  },
+  "blender": {
+    "ok": true,
+    "binary": "/home/antigravity/.local/blender-5.2.5/blender",
+    "version": "5.2.5 LTS",
+    "working_spaces": [
+      "Linear Rec.709",
+      "Linear Rec.2020",
+      "ACEScg"
+    ],
+    "has_path_guiding": true,
+    "has_light_tree": true,
+    "has_texture_cache": true,
+    "denoiser": "OPENIMAGEDENOISE",
+    "hair_models": [
+      "CHIANG",
+      "HUANG"
+    ]
+  },
+  "github_cli": {
+    "authenticated": true
+  },
+  "huggingface": {
+    "token_configured": true,
+    "trellis_2_api": {
+      "ok": true,
+      "status": 200
+    },
+    "hunyuan3d_2_1_api": {
+      "ok": true,
+      "status": 200
+    }
+  },
+  "network": {
+    "blender_org": {
+      "ok": true,
+      "status": 200
+    },
+    "polyhaven_api": {
+      "ok": true,
+      "status": 200
+    },
+    "blender_extensions": {
+      "ok": true,
+      "status": 200
+    }
+  }
+}

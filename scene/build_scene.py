@@ -183,12 +183,13 @@ def setup_world_lighting(scene: bpy.types.Scene) -> None:
     out.location = (450, 0)
     bg = nt.nodes.new("ShaderNodeBackground")
     bg.location = (200, 0)
-    bg.inputs["Strength"].default_value = 0.35
+    bg.inputs["Strength"].default_value = 0.10
 
     sky = nt.nodes.new("ShaderNodeTexSky")
     sky.location = (-100, 0)
     sky.sky_type = "MULTIPLE_SCATTERING"
     sky.sun_disc = True
+    sky.sun_intensity = 0.75
     sky.sun_elevation = math.radians(24.0)
     sky.sun_rotation = math.radians(38.0)
     sky.air_density = 1.15
@@ -242,9 +243,9 @@ def build_island_and_lake(col_env: bpy.types.Collection) -> None:
     island = _finalize_bmesh_object("Island_Main", bm, col_env, mat_granite)
     island["qa_hero"] = True
 
-    # Accent moss boulders around island perimeter (manifold)
+    # Accent moss boulders around island perimeter (manifold, positioned clear of lantern)
     boulder_specs = [
-        ("Boulder_01", (2.6, -1.5, 0.14), (0.85, 0.65, 0.42)),
+        ("Boulder_01", (3.25, -0.55, 0.12), (0.85, 0.65, 0.42)),
         ("Boulder_02", (-2.9, -0.8, 0.16), (0.95, 0.72, 0.48)),
         ("Boulder_03", (1.8, 2.5, 0.18), (1.05, 0.78, 0.52)),
         ("Boulder_FlatKabuto", (0.72, -0.25, 0.40), (0.34, 0.28, 0.10)),  # Flat stone beside fox for kabuto
@@ -259,26 +260,31 @@ def build_island_and_lake(col_env: bpy.types.Collection) -> None:
         obj_b = _finalize_bmesh_object(b_name, bm_b, col_env, mat_moss if "02" in b_name else mat_granite)
         obj_b.location = Vector(loc)
 
-    # 2. Lakebed with shallow shelf around island dropping into depth (closed box/slab manifold)
+    # 2. Lakebed with shallow shelf around island dropping into depth (large circular basin)
     bm_bed = bmesh.new()
-    bmesh.ops.create_grid(bm_bed, x_segments=48, y_segments=48, size=42.0)
+    bmesh.ops.create_grid(bm_bed, x_segments=64, y_segments=64, size=180.0)
     for v in bm_bed.verts:
         r = math.hypot(v.co.x, v.co.y)
         if r < 6.8:
-            # Shallow translucent shelf (-0.45 m to -0.85 m)
+            # Shallow translucent shelf (-0.35 m to -0.85 m)
             v.co.z = -0.35 - 0.50 * max(0.0, (r - 3.5) / 3.3)
         else:
             # Drops into deep jade abyss
             v.co.z = -0.85 - min(5.5, 0.35 * (r - 6.8))
     _finalize_bmesh_object("Lake_Bed", bm_bed, col_env, mat_lakebed)
 
-    # 3. Lake surface slab (closed thin volume so Volume Absorption works physically)
+    # 3. Circular lake volume (radius 180 m, closed manifold cylinder so horizon is clean and Volume Absorption works)
     bm_w = bmesh.new()
-    bmesh.ops.create_cube(bm_w, size=1.0)
-    for v in bm_w.verts:
-        v.co.x *= 84.0
-        v.co.y *= 84.0
-        v.co.z = 0.0 if v.co.z > 0.0 else -6.5
+    bmesh.ops.create_cone(
+        bm_w,
+        cap_ends=True,
+        cap_tris=False,
+        segments=96,
+        radius1=180.0,
+        radius2=180.0,
+        depth=6.5,
+        matrix=Matrix.Translation((0.0, 0.0, -3.25)),
+    )
     water = _finalize_bmesh_object("Lake_Water", bm_w, col_env, mat_water)
     water["qa_hero"] = True
 
@@ -327,11 +333,12 @@ def build_tree_standin(col_env: bpy.types.Collection) -> None:
         r0, r1 = rings[i], rings[i + 1]
         for s in range(segs):
             sn = (s + 1) % segs
-            bm.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
-    bm.faces.new(list(reversed(rings[0])))
-    bm.faces.new(rings[-1])
+            f = bm.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
+            f.material_index = 0
+    bm.faces.new(list(reversed(rings[0]))).material_index = 0
+    bm.faces.new(rings[-1]).material_index = 0
 
-    # Canopy clusters (closed icospheres combined into same hero object for exact 6.8 m height envelope)
+    # Canopy clusters (closed icospheres assigned cleanly to blossom material_index = 1)
     canopy_blobs = [
         (Vector((-0.6, 0.9, 5.1)), 1.65),
         (Vector((0.9, -0.2, 5.35)), 1.45),
@@ -340,18 +347,26 @@ def build_tree_standin(col_env: bpy.types.Collection) -> None:
         (Vector((0.2, 1.6, 5.65)), 1.15),  # Crown reaches ~6.8 m
     ]
     for center, rad in canopy_blobs:
-        ret = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=rad, matrix=Matrix.Translation(center))
-        # Slightly flatten canopy clusters like a mature Yoshino cherry
-        for v in ret["verts"]:
+        ret = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=rad, matrix=Matrix.Translation(center))
+        blob_verts = set(ret["verts"])
+        for v in blob_verts:
             rel = v.co - center
             v.co = center + Vector((rel.x * 1.15, rel.y * 1.15, rel.z * 0.72))
+        for f in bm.faces:
+            if all(v in blob_verts for v in f.verts):
+                f.material_index = 1
 
-    tree = _finalize_bmesh_object("CherryTree_Hero", bm, col_env, mat_bark)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("CherryTree_Hero")
+    bm.to_mesh(mesh)
+    bm.free()
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+
+    tree = bpy.data.objects.new("CherryTree_Hero", mesh)
+    tree.data.materials.append(mat_bark)
     tree.data.materials.append(mat_blossom)
-    # Assign blossom material to canopy faces (z > 3.9 m and outside trunk)
-    for poly in tree.data.polygons:
-        if poly.center.z > 4.15:
-            poly.material_index = 1
+    col_env.objects.link(tree)
     tree["qa_hero"] = True
 
 
