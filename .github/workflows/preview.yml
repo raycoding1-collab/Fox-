@@ -30,6 +30,14 @@ on:
           - AgX
           - ACES 2.0
         default: "AgX"
+      repro_repeat:
+        description: "Also run clean rebuild + repeat render of qa_wide (EXR + PNG) for A13 verification"
+        type: boolean
+        default: false
+      bakes_release_tag:
+        description: "Optional GitHub Release tag providing bakes.tar.gz"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -38,6 +46,15 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      CAMERAS: ${{ inputs.cameras }}
+      WIDTH: ${{ inputs.width }}
+      HEIGHT: ${{ inputs.height }}
+      SAMPLES: ${{ inputs.samples }}
+      FRAME: ${{ inputs.frame }}
+      VIEW_TRANSFORM: ${{ inputs.view_transform }}
+      REPRO_REPEAT: ${{ inputs.repro_repeat }}
+      BAKES_RELEASE_TAG: ${{ inputs.bakes_release_tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -65,48 +82,87 @@ jobs:
       - name: Install pinned Blender 5.2.5 LTS
         run: bash scripts/install_blender.sh
 
+      - name: Download baked caches (if specified)
+        if: env.BAKES_RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/bakes_dl
+          gh release download "$BAKES_RELEASE_TAG" -p 'bakes.tar.gz' -D build/bakes_dl
+          tar -xzf build/bakes_dl/bakes.tar.gz -C .
+
       - name: Build scene deterministically
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
           "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
             --output build/scene.blend \
-            --view-transform "${{ inputs.view_transform }}"
+            --view-transform "$VIEW_TRANSFORM"
 
       - name: Render QA cameras (Cycles CPU)
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
           /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P scene/render_qa.py -- \
-            --cameras "${{ inputs.cameras }}" \
-            --width "${{ inputs.width }}" \
-            --height "${{ inputs.height }}" \
-            --samples "${{ inputs.samples }}" \
-            --frame "${{ inputs.frame }}" \
-            --view-transform "${{ inputs.view_transform }}" \
+            --cameras "$CAMERAS" \
+            --width "$WIDTH" \
+            --height "$HEIGHT" \
+            --samples "$SAMPLES" \
+            --frame "$FRAME" \
+            --view-transform "$VIEW_TRANSFORM" \
             --out-dir build/preview 2>&1 | tee build/preview_time.log
 
-      - name: Run Layer A QA checks
+      - name: Optional same-runner clean rebuild + A13 repeat check (PNG + EXR)
+        if: env.REPRO_REPEAT == 'true'
+        run: |
+          BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
+            --output build/scene_repeat.blend \
+            --view-transform "$VIEW_TRANSFORM"
+          "$BLENDER_BIN" -b build/scene_repeat.blend -P scene/render_qa.py -- \
+            --cameras qa_wide \
+            --width "$WIDTH" \
+            --height "$HEIGHT" \
+            --samples "$SAMPLES" \
+            --frame "$FRAME" \
+            --view-transform "$VIEW_TRANSFORM" \
+            --out-dir build/preview_repeat
+          FRAME_PAD=$(printf "%04d" "$FRAME")
+          python3 qa/tools/check_ssim.py --mode A13 \
+            --test "build/preview_repeat/qa_wide_f${FRAME_PAD}.png" \
+            --ref "build/preview/qa_wide_f${FRAME_PAD}.png" \
+            --output build/preview/same_runner_repro_png.json
+          python3 qa/tools/check_ssim.py --mode A13 \
+            --test "build/preview_repeat/qa_wide_f${FRAME_PAD}.exr" \
+            --ref "build/preview/qa_wide_f${FRAME_PAD}.exr" \
+            --output build/preview/same_runner_repro_exr.json
+
+      - name: Record disk footprint evidence (A12)
+        if: always()
+        run: |
+          {
+            echo "=== Disk Usage (du -sh) ==="
+            du -sh "$HOME/.local/blender-5.2.5" build/
+            echo "=== Filesystem (df -h /) ==="
+            df -h /
+          } | tee build/preview/disk_footprint.txt
+
+      - name: Run Layer A QA checks (including A12_DISK < 10 GB)
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
           EXPECTED_COUNT=""
-          if [ "${{ inputs.cameras }}" = "all" ]; then
+          if [ "$CAMERAS" = "all" ]; then
             EXPECTED_COUNT="--expected-count 6"
           fi
           python3 qa/tools/run_qa_suite.py \
             --render-dir build/preview \
-            --expected-width "${{ inputs.width }}" \
-            --expected-height "${{ inputs.height }}" \
+            --expected-width "$WIDTH" \
+            --expected-height "$HEIGHT" \
             $EXPECTED_COUNT \
             --blend build/scene.blend \
             --blender "$BLENDER_BIN" \
+            --disk-paths "$HOME/.local/blender-5.2.5" build \
             --output build/preview/qa_report.json
 
-      - name: Report disk footprint
-        if: always()
-        run: |
-          du -sh "$HOME/.local/blender-5.2.5" build/
-          df -h /
-
-      - name: Upload preview images and QA report
+      - name: Upload preview images, disk report, and QA report
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -115,6 +171,7 @@ jobs:
             build/preview/*.png
             build/preview/*.exr
             build/preview/*.json
+            build/preview/disk_footprint.txt
             build/preview/firefly_crops/
             build/preview_time.log
           retention-days: 14

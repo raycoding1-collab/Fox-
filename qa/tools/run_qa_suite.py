@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,42 @@ from qa.tools.check_frames import check_frames
 from qa.tools.common import write_json
 
 
+def _dir_size_bytes(path: Path) -> int:
+    if not path.exists():
+        return 0
+    if path.is_file():
+        return path.stat().st_size
+    total = 0
+    for root, _dirs, files in os.walk(path):
+        for fname in files:
+            fpath = Path(root) / fname
+            try:
+                if not fpath.is_symlink():
+                    total += fpath.stat().st_size
+            except OSError:
+                pass
+    return total
+
+
+def check_a12_disk(paths: list[Path], max_gb: float = 10.0) -> dict:
+    breakdown = {}
+    total_bytes = 0
+    for p in paths:
+        sz = _dir_size_bytes(p)
+        breakdown[str(p)] = round(sz / (1024.0**3), 4)
+        total_bytes += sz
+    total_gb = round(total_bytes / (1024.0**3), 4)
+    return {
+        "check_id": "A12_DISK",
+        "name": "Disk footprint (Blender + scene + caches)",
+        "threshold": f"< {max_gb:.1f} GB total footprint",
+        "total_gb": total_gb,
+        "max_gb": max_gb,
+        "breakdown_gb": breakdown,
+        "pass": total_gb < max_gb,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run Layer A QA checks on renders and .blend scene")
     parser.add_argument("--render-dir", required=True, help="Directory with rendered PNG and/or EXR frames")
@@ -27,6 +64,7 @@ def main() -> int:
     parser.add_argument("--expected-count", type=int, default=None)
     parser.add_argument("--blend", default=None, help="Optional .blend file for A8/A9/A10/A11/A14 scene checks")
     parser.add_argument("--blender", default="blender", help="Path to Blender 5.2.5 binary")
+    parser.add_argument("--disk-paths", nargs="*", default=None, help="Paths to sum for A12_DISK (< 10.0 GB)")
     parser.add_argument("--output", default=None, help="Consolidated JSON report output path")
     args = parser.parse_args()
 
@@ -89,6 +127,10 @@ def main() -> int:
             "peak_rss_gb": peak_gb,
             "pass": peak_gb < 12.0,
         }
+
+    # A12 Disk footprint check (Blender install + scene + caches < 10.0 GB)
+    disk_paths = [Path(p) for p in args.disk_paths] if args.disk_paths else [Path(args.blender).resolve().parent, render_dir.parent]
+    checks["A12_DISK"] = check_a12_disk(disk_paths, max_gb=10.0)
 
     overall_pass = all(c["pass"] for c in checks.values())
     report = {

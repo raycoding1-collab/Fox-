@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Layer D — Deliverable verification checks (D1 master film encodes, D2 8x 8K hero stills)."""
+"""Layer D — Deliverable verification checks (D1 4:4:4 intermediate segments + master film encodes, D2 8x 8K hero stills)."""
 
 from __future__ import annotations
 
@@ -18,6 +18,9 @@ from qa.tools.check_fireflies import check_fireflies
 from qa.tools.check_frames import check_frames
 from qa.tools.common import write_json
 
+ALLOWED_INTERMEDIATE_PIX_FMTS = {"gbrp10le", "yuv444p10le"}
+GITHUB_RELEASE_MAX_BYTES = 2 * 1024 * 1024 * 1024  # 2.0 GiB GitHub per-file release asset limit
+
 
 def _ffprobe_video(path: Path) -> dict:
     cmd = [
@@ -28,6 +31,56 @@ def _ffprobe_video(path: Path) -> dict:
     res = subprocess.run(cmd, capture_output=True, text=True, check=True)
     data = json.loads(res.stdout)
     return data["streams"][0]
+
+
+def check_d1_segment(
+    seg_path: Path,
+    expected_width: int = 3840,
+    expected_height: int = 2160,
+    max_bytes: int = GITHUB_RELEASE_MAX_BYTES,
+) -> dict:
+    """Verify an intermediate chunk segment is lossless full-chroma 4:4:4 10-bit FFV1 and < 2 GB."""
+    size_bytes = seg_path.stat().st_size if seg_path.exists() else -1
+    stream = _ffprobe_video(seg_path)
+    codec_ok = stream.get("codec_name") == "ffv1"
+    chroma_ok = stream.get("pix_fmt") in ALLOWED_INTERMEDIATE_PIX_FMTS
+    res_ok = int(stream.get("width", 0)) == expected_width and int(stream.get("height", 0)) == expected_height
+    fps_ok = stream.get("r_frame_rate") in ("24/1", "24")
+    size_ok = 0 < size_bytes < max_bytes
+    ok = codec_ok and chroma_ok and res_ok and fps_ok and size_ok
+    return {
+        "file": str(seg_path),
+        "size_bytes": size_bytes,
+        "size_gb": round(size_bytes / (1024.0**3), 4),
+        "max_gb": round(max_bytes / (1024.0**3), 4),
+        "codec": stream.get("codec_name"),
+        "pix_fmt": stream.get("pix_fmt"),
+        "width": int(stream.get("width", 0)),
+        "height": int(stream.get("height", 0)),
+        "r_frame_rate": stream.get("r_frame_rate"),
+        "nb_read_frames": int(stream.get("nb_read_frames", 0)),
+        "full_chroma_444_ok": chroma_ok,
+        "under_2gb_ok": size_ok,
+        "pass": ok,
+    }
+
+
+def check_d1_segments(
+    seg_paths: list[Path],
+    expected_width: int = 3840,
+    expected_height: int = 2160,
+) -> dict:
+    results = [check_d1_segment(p, expected_width=expected_width, expected_height=expected_height) for p in seg_paths]
+    all_pass = len(results) > 0 and all(r["pass"] for r in results)
+    return {
+        "check_id": "D1_SEGMENTS",
+        "name": "Full-chroma 4:4:4 10-bit FFV1 intermediate segments (< 2 GB each)",
+        "threshold": f"codec=ffv1, pix_fmt in {sorted(ALLOWED_INTERMEDIATE_PIX_FMTS)}, {expected_width}x{expected_height} @ 24 fps, size < 2.0 GB",
+        "checked_count": len(results),
+        "total_frames": sum(r["nb_read_frames"] for r in results),
+        "pass": all_pass,
+        "segments": results,
+    }
 
 
 def check_d1_film(h265_path: Path, h264_path: Path, expected_frames: int = 3456) -> dict:
@@ -52,7 +105,7 @@ def check_d1_film(h265_path: Path, h264_path: Path, expected_frames: int = 3456)
     return {
         "check_id": "D1",
         "name": "Master film deliverables (H.265 10-bit + H.264)",
-        "threshold": f"3840x2160 @ 24 fps, {expected_frames} frames, HEVC 10-bit + H.264",
+        "threshold": f"3840x2160 @ 24 fps, {expected_frames} frames, HEVC 10-bit + H.264 (4:2:0 delivery only)",
         "h265": s_hevc,
         "h264": s_h264,
         "pass": hevc_ok and h264_ok,
@@ -75,7 +128,10 @@ def check_d2_stills(still_paths: list[Path]) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Verify Layer D deliverables (D1/D2)")
+    parser = argparse.ArgumentParser(description="Verify Layer D deliverables (D1 segments/film, D2 8K stills)")
+    parser.add_argument("--segments", nargs="*", default=[])
+    parser.add_argument("--seg-width", type=int, default=3840)
+    parser.add_argument("--seg-height", type=int, default=2160)
     parser.add_argument("--h265", default=None)
     parser.add_argument("--h264", default=None)
     parser.add_argument("--expected-frames", type=int, default=3456)
@@ -84,6 +140,12 @@ def main() -> int:
     args = parser.parse_args()
 
     checks = {}
+    if args.segments:
+        checks["D1_SEGMENTS"] = check_d1_segments(
+            [Path(s) for s in args.segments],
+            expected_width=args.seg_width,
+            expected_height=args.seg_height,
+        )
     if args.h265 and args.h264:
         checks["D1"] = check_d1_film(Path(args.h265), Path(args.h264), expected_frames=args.expected_frames)
     if args.stills:

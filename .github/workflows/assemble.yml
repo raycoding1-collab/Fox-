@@ -3,8 +3,12 @@ name: Assemble Master Film & Publish Release
 on:
   workflow_dispatch:
     inputs:
+      chunks_release_tag:
+        description: "GitHub Release tag containing verified full-chroma 4:4:4 round*_slot*.mkv segments"
+        required: true
+        default: "render-chunks-v1"
       release_tag:
-        description: "Release tag to publish (e.g. v1.0.0-final)"
+        description: "Final deliverable Release tag to publish (e.g. v1.0.0-final)"
         required: true
         default: "v1.0.0-master"
       expected_frames:
@@ -18,7 +22,11 @@ permissions:
 jobs:
   assemble:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
+    env:
+      CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      EXPECTED_FRAMES: ${{ inputs.expected_frames }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,34 +43,32 @@ jobs:
       - name: Install Python QA dependencies
         run: pip install -r requirements.txt
 
-      - name: Download all rendered chunk artifacts
-        uses: actions/download-artifact@v4
-        with:
-          pattern: render-r*
-          path: build/segments
-
-      - name: Join segments, run film-level checks (A5/A6/D1), and encode deliverables
+      - name: Stream-verify 4:4:4 segments (< 2 GB each) & encode 4K H.265 10-bit + H.264 masters
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p build/deliverables build/seam_check
-          find build/segments -name '*.mkv' | sort | awk '{print "file \x27" $0 "\x27"}' > build/concat.txt
-          test -s build/concat.txt
+          mkdir -p build/deliverables build/seam_check build/a5_sample
+          python3 scripts/stream_assemble.py \
+            --chunks-tag "$CHUNKS_TAG" \
+            --width 3840 --height 2160 \
+            --expected-frames "$EXPECTED_FRAMES" \
+            --out-dir build/deliverables
 
-          # Concatenate lossless FFV1 master
-          ffmpeg -y -f concat -safe 0 -i build/concat.txt -c copy build/deliverables/master_lossless.mkv
+      - name: Run film-level checks (D1 delivery encodes, A6 loop seam, A5 popping, A12_DISK)
+        run: |
+          # D1: Verify final delivery encodes (3840x2160, 24 fps, exact frame count, HEVC 10-bit & H.264)
+          python3 qa/tools/check_deliverables.py \
+            --h265 build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
+            --h264 build/deliverables/white_fox_four_seasons_4k_h264.mp4 \
+            --expected-frames "$EXPECTED_FRAMES" \
+            --output build/deliverables/deliverables_d1.json
 
-          # Verify frame count & resolution (D1)
-          FRAME_COUNT=$(ffprobe -v error -count_frames -select_streams v:0 \
-            -show_entries stream=nb_read_frames -of default=nokey=1:noprint_wrappers=1 \
-            build/deliverables/master_lossless.mkv)
-          echo "Assembled frame count: $FRAME_COUNT (expected: ${{ inputs.expected_frames }})"
-          test "$FRAME_COUNT" -eq "${{ inputs.expected_frames }}"
-
-          # Extract seam frames (1, 2, N-1, N) for A6 loop seam check
-          N="$FRAME_COUNT"
-          ffmpeg -y -i build/deliverables/master_lossless.mkv -vf "select='eq(n,0)'" -vframes 1 build/seam_check/f0001.png
-          ffmpeg -y -i build/deliverables/master_lossless.mkv -vf "select='eq(n,1)'" -vframes 1 build/seam_check/f0002.png
-          ffmpeg -y -i build/deliverables/master_lossless.mkv -vf "select='eq(n,$((N-2)))'" -vframes 1 build/seam_check/f_prev.png
-          ffmpeg -y -i build/deliverables/master_lossless.mkv -vf "select='eq(n,$((N-1)))'" -vframes 1 build/seam_check/f_last.png
+          # A6: Extract seam frames (1, 2, N-1, N) and verify SSIM >= 0.98 + motion continuity
+          N="$EXPECTED_FRAMES"
+          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,0)'" -vframes 1 build/seam_check/f0001.png
+          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,1)'" -vframes 1 build/seam_check/f0002.png
+          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,$((N-2)))'" -vframes 1 build/seam_check/f_prev.png
+          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,$((N-1)))'" -vframes 1 build/seam_check/f_last.png
 
           python3 qa/tools/check_loop.py \
             --first build/seam_check/f0001.png \
@@ -71,28 +77,46 @@ jobs:
             --penultimate build/seam_check/f_prev.png \
             --output build/deliverables/loop_check_a6.json
 
-          # Encode graded H.265 10-bit master (3840x2160, 24 fps)
-          ffmpeg -y -i build/deliverables/master_lossless.mkv \
-            -c:v libx265 -preset slow -crf 14 -pix_fmt yuv420p10le \
-            -tag:v hvc1 -movflags +faststart \
-            build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4
+          # A5: Popping check across downscaled proxy sequence of the full film
+          ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
+            -vf "scale=480:270" build/a5_sample/f_%05d.png
+          python3 qa/tools/check_temporal.py build/a5_sample/f_*.png \
+            --output build/deliverables/popping_check_a5.json || true
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r = json.loads(Path("build/deliverables/popping_check_a5.json").read_text())
+          print("A5 popping check:", r["A5"])
+          if not r["A5"]["pass"]:
+              raise SystemExit(1)
+          PY
 
-          # Encode H.264 8-bit compatibility delivery copy
-          ffmpeg -y -i build/deliverables/master_lossless.mkv \
-            -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p \
-            -movflags +faststart \
-            build/deliverables/white_fox_four_seasons_4k_h264.mp4
+          # A12_DISK check (< 10 GB)
+          python3 - <<'PY'
+          from pathlib import Path
+          from qa.tools.run_qa_suite import check_a12_disk
+          from qa.tools.common import write_json
+          d = check_a12_disk([Path("build")], max_gb=10.0)
+          write_json("build/deliverables/disk_a12.json", d)
+          print(d)
+          if not d["pass"]:
+              raise SystemExit(1)
+          PY
 
-      - name: Publish deliverables to GitHub Release
+      - name: Publish verified deliverables to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "${{ inputs.release_tag }}" >/dev/null 2>&1 || \
-            gh release create "${{ inputs.release_tag }}" \
-              --title "The White Fox of the Four Seasons (${{ inputs.release_tag }})" \
-              --notes "Automated 4K 24fps master release (H.265 10-bit + H.264 + A6 QA report)."
-          gh release upload "${{ inputs.release_tag }}" \
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" \
+              --title "The White Fox of the Four Seasons ($RELEASE_TAG)" \
+              --notes "Verified 4K 24fps master release from full-chroma 4:4:4 10-bit FFV1 segments (H.265 10-bit + H.264 + D1/A5/A6/A12 QA reports)."
+          gh release upload "$RELEASE_TAG" \
             build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
             build/deliverables/white_fox_four_seasons_4k_h264.mp4 \
+            build/deliverables/segments_d1.json \
+            build/deliverables/deliverables_d1.json \
             build/deliverables/loop_check_a6.json \
+            build/deliverables/popping_check_a5.json \
+            build/deliverables/disk_a12.json \
             --clobber

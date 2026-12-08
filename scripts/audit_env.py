@@ -66,25 +66,49 @@ def main() -> int:
     blender_probe = run_cmd([
         args.blender, "-b", "--factory-startup", "--python-expr",
         (
-            "import bpy, json; s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.device='CPU'; "
+            "import bpy, json, tempfile, os; s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.device='CPU'; "
+            "bpy.ops.wm.set_working_color_space(working_space='ACEScg'); "
             "mat=bpy.data.materials.new('AuditHair'); n=mat.node_tree.nodes.new('ShaderNodeBsdfHairPrincipled'); "
+            "s.render.resolution_x=64; s.render.resolution_y=64; s.cycles.samples=4; s.cycles.use_denoising=True; "
+            "tmp=os.path.join(tempfile.gettempdir(), 'fox_audit_smoke.png'); s.render.filepath=tmp; "
+            "bpy.ops.render.render(write_still=True); smoke_ok=os.path.exists(tmp) and os.path.getsize(tmp)>0; "
             "print('AUDIT_JSON:' + json.dumps({"
             "'version': bpy.app.version_string, "
+            "'working_space_verified': bpy.data.colorspace.working_space, "
             "'working_spaces': [i.identifier for i in bpy.data.colorspace.bl_rna.properties['working_space'].enum_items], "
             "'has_path_guiding': hasattr(s.cycles, 'use_guiding'), "
             "'has_light_tree': hasattr(s.cycles, 'use_light_tree'), "
             "'has_texture_cache': hasattr(s.render, 'use_texture_cache'), "
             "'denoiser': s.cycles.denoiser, "
-            "'hair_models': [i.identifier for i in n.bl_rna.properties['model'].enum_items]"
+            "'hair_models': [i.identifier for i in n.bl_rna.properties['model'].enum_items], "
+            "'cycles_cpu_smoke_render_ok': smoke_ok"
             "}))"
         ),
-    ], timeout=60)
+    ], timeout=90)
 
-    blender_info = {"ok": False, "binary": args.blender}
+    tar_path = Path(os.path.expanduser("~/.cache/blender-downloads/blender-5.2.5-linux-x64.tar.xz"))
+    expected_sha = "6a93f1316ea794dec3027129fbc05f48b368184be25a8f993dd0301a6020a204"
+    sha_ok = False
+    if tar_path.exists():
+        import hashlib
+        h = hashlib.sha256()
+        with open(tar_path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                h.update(chunk)
+        sha_ok = (h.hexdigest() == expected_sha)
+
+    blender_info = {"ok": False, "binary": args.blender, "tarball_sha256_verified": sha_ok}
     if blender_probe["ok"]:
         for line in blender_probe["stdout"].splitlines():
             if line.startswith("AUDIT_JSON:"):
-                blender_info = {"ok": True, "binary": args.blender, **json.loads(line[len("AUDIT_JSON:"):])}
+                parsed = json.loads(line[len("AUDIT_JSON:"):])
+                blender_info = {
+                    "ok": bool(parsed.get("cycles_cpu_smoke_render_ok")),
+                    "binary": args.blender,
+                    "expected_sha256": expected_sha,
+                    "tarball_sha256_verified": sha_ok,
+                    **parsed,
+                }
                 break
 
     ffmpeg_res = run_cmd(["ffmpeg", "-version"])

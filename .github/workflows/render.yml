@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       round:
-        description: "Round number (1-indexed; computes chunks for this round)"
+        description: "Round number (1-indexed; zero-padded to round001..round999)"
         required: true
         default: "1"
       frames_per_job:
@@ -38,27 +38,45 @@ on:
           - AgX
           - ACES 2.0
         default: "AgX"
+      chunks_release_tag:
+        description: "GitHub Release tag storing completed round segments (enables cross-run resume & assembly)"
+        required: true
+        default: "render-chunks-v1"
+      bakes_release_tag:
+        description: "Optional GitHub Release tag providing bakes.tar.gz"
+        required: false
+        default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   plan_round:
     runs-on: ubuntu-latest
     outputs:
       chunks: ${{ steps.calc.outputs.chunks }}
+      round_pad: ${{ steps.calc.outputs.round_pad }}
     steps:
-      - name: Compute contiguous frame chunks for round ${{ inputs.round }}
+      - name: Ensure chunks release exists & compute contiguous chunks
         id: calc
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROUND: ${{ inputs.round }}
+          FPJ: ${{ inputs.frames_per_job }}
+          TOTAL: ${{ inputs.total_frames }}
+          CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
         run: |
+          gh release view "$CHUNKS_TAG" >/dev/null 2>&1 || \
+            gh release create "$CHUNKS_TAG" --prerelease --title "Production Render Chunks ($CHUNKS_TAG)" --notes "Automated resumable chunk storage"
           python3 - <<'PY'
           import json, os
 
-          round_num = int("${{ inputs.round }}")
-          fpj = int("${{ inputs.frames_per_job }}")
-          total = int("${{ inputs.total_frames }}")
+          round_num = int(os.environ["ROUND"])
+          fpj = int(os.environ["FPJ"])
+          total = int(os.environ["TOTAL"])
           jobs_per_round = 20
 
+          round_pad = f"{round_num:03d}"
           round_start = (round_num - 1) * jobs_per_round * fpj + 1
           chunks = []
           for idx in range(jobs_per_round):
@@ -75,10 +93,9 @@ jobs:
           if not chunks:
               raise SystemExit(f"Round {round_num} starts past total_frames={total}")
 
-          out = json.dumps(chunks)
-          print("Planned chunks:", out)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
-              fh.write(f"chunks={out}\n")
+              fh.write(f"chunks={json.dumps(chunks)}\n")
+              fh.write(f"round_pad={round_pad}\n")
           PY
 
   render_chunk:
@@ -90,72 +107,130 @@ jobs:
       max-parallel: 20
       matrix:
         chunk: ${{ fromJson(needs.plan_round.outputs.chunks) }}
+    env:
+      ROUND_PAD: ${{ needs.plan_round.outputs.round_pad }}
+      SLOT: ${{ matrix.chunk.slot }}
+      FRAME_START: ${{ matrix.chunk.frame_start }}
+      FRAME_END: ${{ matrix.chunk.frame_end }}
+      WIDTH: ${{ inputs.width }}
+      HEIGHT: ${{ inputs.height }}
+      SAMPLES: ${{ inputs.samples }}
+      CAMERA: ${{ inputs.camera }}
+      VIEW_TRANSFORM: ${{ inputs.view_transform }}
+      CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
+      BAKES_RELEASE_TAG: ${{ inputs.bakes_release_tag }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check if chunk is already completed on Release (resumable skip)
+        id: resume_check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SEG_NAME="round${ROUND_PAD}_slot${SLOT}.mkv"
+          if gh release view "$CHUNKS_TAG" --json assets --jq '.assets[].name' | grep -qx "$SEG_NAME"; then
+            echo "Chunk $SEG_NAME already uploaded to $CHUNKS_TAG; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install system dependencies
+        if: steps.resume_check.outputs.skip != 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1
 
       - uses: actions/setup-python@v5
+        if: steps.resume_check.outputs.skip != 'true'
         with:
           python-version: "3.12"
           cache: "pip"
 
       - name: Install Python QA dependencies
+        if: steps.resume_check.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
       - uses: actions/cache@v4
+        if: steps.resume_check.outputs.skip != 'true'
         with:
           path: ~/.cache/blender-downloads
           key: blender-5.2.5-linux-x64-6a93f131
 
       - name: Install pinned Blender 5.2.5 LTS
+        if: steps.resume_check.outputs.skip != 'true'
         run: bash scripts/install_blender.sh
 
+      - name: Download baked caches (if specified)
+        if: steps.resume_check.outputs.skip != 'true' && env.BAKES_RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/bakes_dl
+          gh release download "$BAKES_RELEASE_TAG" -p 'bakes.tar.gz' -D build/bakes_dl
+          tar -xzf build/bakes_dl/bakes.tar.gz -C .
+
       - name: Build scene deterministically
+        if: steps.resume_check.outputs.skip != 'true'
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
           "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
             --output build/scene.blend \
-            --view-transform "${{ inputs.view_transform }}"
+            --view-transform "$VIEW_TRANSFORM"
 
-      - name: Render contiguous chunk (resumable)
+      - name: Render contiguous chunk (resumable Overwrite=Off, Placeholders=On)
+        if: steps.resume_check.outputs.skip != 'true'
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
           /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P scene/render_chunk.py -- \
-            --camera "${{ inputs.camera }}" \
-            --frame-start "${{ matrix.chunk.frame_start }}" \
-            --frame-end "${{ matrix.chunk.frame_end }}" \
-            --width "${{ inputs.width }}" \
-            --height "${{ inputs.height }}" \
-            --samples "${{ inputs.samples }}" \
-            --view-transform "${{ inputs.view_transform }}" \
+            --camera "$CAMERA" \
+            --frame-start "$FRAME_START" \
+            --frame-end "$FRAME_END" \
+            --width "$WIDTH" \
+            --height "$HEIGHT" \
+            --samples "$SAMPLES" \
+            --view-transform "$VIEW_TRANSFORM" \
             --out-dir build/chunk
 
-      - name: Run Layer A frame checks on chunk
+      - name: Run Layer A checks on chunk (including A12_DISK < 10 GB)
+        if: steps.resume_check.outputs.skip != 'true'
         run: |
-          EXPECTED=$(( ${{ matrix.chunk.frame_end }} - ${{ matrix.chunk.frame_start }} + 1 ))
+          EXPECTED=$(( FRAME_END - FRAME_START + 1 ))
           python3 qa/tools/run_qa_suite.py \
             --render-dir build/chunk \
-            --expected-width "${{ inputs.width }}" \
-            --expected-height "${{ inputs.height }}" \
+            --expected-width "$WIDTH" \
+            --expected-height "$HEIGHT" \
             --expected-count "$EXPECTED" \
+            --disk-paths "$HOME/.local/blender-5.2.5" build \
             --output build/chunk/qa_report.json
 
-      - name: Encode lossless FFV1 segment
+      - name: Encode full-chroma 4:4:4 10-bit lossless FFV1 segment (gbrp10le, < 2 GB)
+        if: steps.resume_check.outputs.skip != 'true'
         run: |
-          START_NUM="${{ matrix.chunk.frame_start }}"
-          ffmpeg -y -framerate 24 -start_number "$START_NUM" \
+          SEG_NAME="round${ROUND_PAD}_slot${SLOT}.mkv"
+          ffmpeg -y -framerate 24 -start_number "$FRAME_START" \
             -i "build/chunk/frame_%05d.png" \
-            -c:v ffv1 -level 3 -pix_fmt rgb48le -g 1 \
-            "build/chunk/round${{ inputs.round }}_slot${{ matrix.chunk.slot }}.mkv"
+            -c:v ffv1 -level 3 -pix_fmt gbrp10le -g 1 \
+            "build/chunk/${SEG_NAME}"
+          ls -lh "build/chunk/${SEG_NAME}"
+          python3 qa/tools/check_deliverables.py \
+            --segments "build/chunk/${SEG_NAME}" \
+            --seg-width "$WIDTH" --seg-height "$HEIGHT" \
+            --output "build/chunk/segment_d1.json"
 
-      - name: Upload compact segment, key EXRs, and QA report
+      - name: Publish verified segment to chunks Release
+        if: steps.resume_check.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SEG_NAME="round${ROUND_PAD}_slot${SLOT}.mkv"
+          gh release upload "$CHUNKS_TAG" "build/chunk/${SEG_NAME}" --clobber
+
+      - name: Upload chunk logs, key EXRs, and partial recovery frames (always)
+        if: always() && steps.resume_check.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: render-r${{ inputs.round }}-slot${{ matrix.chunk.slot }}-f${{ matrix.chunk.frame_start }}-${{ matrix.chunk.frame_end }}
+          name: render-r${{ needs.plan_round.outputs.round_pad }}-slot${{ matrix.chunk.slot }}-f${{ matrix.chunk.frame_start }}-${{ matrix.chunk.frame_end }}
           path: |
             build/chunk/*.mkv
             build/chunk/exr_stills/*.exr

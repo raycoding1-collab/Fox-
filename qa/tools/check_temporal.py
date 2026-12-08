@@ -13,7 +13,36 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import numpy as np
-from qa.tools.common import compute_ssim_psnr, load_image_float, write_json
+from skimage.metrics import structural_similarity as skimage_ssim
+
+from qa.tools.common import _prepare_for_ssim, load_image_float, write_json
+
+
+def _masked_ssim_and_mae(
+    arr_a: np.ndarray,
+    arr_b: np.ndarray,
+    is_exr: bool,
+    mask: np.ndarray | None,
+) -> tuple[float, float]:
+    """Compute SSIM strictly over mask pixels (using full=True map, never zero-filling) and L1 MAE."""
+    a = _prepare_for_ssim(arr_a, is_exr)
+    b = _prepare_for_ssim(arr_b, is_exr)
+    min_dim = min(a.shape[0], a.shape[1])
+    win_size = max(3, min(7, min_dim if min_dim % 2 == 1 else min_dim - 1))
+
+    if mask is None:
+        ssim_val = float(skimage_ssim(a, b, channel_axis=-1, data_range=1.0, win_size=win_size))
+        mae = float(np.mean(np.abs(a - b)))
+        return ssim_val, mae
+
+    _, ssim_map = skimage_ssim(a, b, channel_axis=-1, data_range=1.0, win_size=win_size, full=True)
+    if ssim_map.ndim == 3:
+        ssim_map = ssim_map.mean(axis=-1)
+    if not np.any(mask):
+        raise ValueError("Static mask contains zero True pixels")
+    ssim_val = float(np.mean(ssim_map[mask]))
+    mae = float(np.mean(np.abs(a[mask] - b[mask])))
+    return ssim_val, mae
 
 
 def check_temporal_sequence(
@@ -42,14 +71,7 @@ def check_temporal_sequence(
 
     for idx in range(1, len(paths)):
         curr_arr, _ = load_image_float(paths[idx])
-        a = prev_arr.copy()
-        b = curr_arr.copy()
-        if mask is not None:
-            # Zero out non-static regions so A4 evaluates static-region stability only
-            a[~mask] = 0.0
-            b[~mask] = 0.0
-        ssim_val, _ = compute_ssim_psnr(a, b, is_exr=is_exr)
-        mae = float(np.mean(np.abs(a[:, :, :3] - b[:, :, :3])))
+        ssim_val, mae = _masked_ssim_and_mae(prev_arr, curr_arr, is_exr=is_exr, mask=mask)
         delta = 1.0 - ssim_val
         pair_ssims.append(ssim_val)
         pair_deltas.append(delta)
@@ -67,7 +89,7 @@ def check_temporal_sequence(
     min_ssim = float(min(pair_ssims))
     a4_pass = min_ssim >= a4_min_ssim
 
-    # A5: rolling median spike detection on frame-to-frame difference
+    # A5: rolling 11-frame median spike detection on BOTH (1 - SSIM) and L1 MAE
     planned = set(planned_events or [])
     half = rolling_window // 2
     n = len(pair_deltas)
@@ -75,27 +97,36 @@ def check_temporal_sequence(
     for i in range(n):
         lo = max(0, i - half)
         hi = min(n, i + half + 1)
-        neighbors = [pair_deltas[j] for j in range(lo, hi) if j != i]
-        med = float(np.median(neighbors)) if neighbors else float(pair_deltas[i])
-        floor = 1e-4
-        ratio = pair_deltas[i] / max(med, floor)
-        if ratio > a5_spike_factor and pair_deltas[i] > 0.002:
-            if (i + 1) not in planned:
-                spikes.append({
-                    "pair_index": i + 1,
-                    "frame_b": pairs_info[i]["frame_b"],
-                    "delta": round(pair_deltas[i], 6),
-                    "rolling_median": round(med, 6),
-                    "ratio": round(ratio, 3),
-                })
+        nb_d = [pair_deltas[j] for j in range(lo, hi) if j != i]
+        nb_m = [pair_maes[j] for j in range(lo, hi) if j != i]
+        med_d = float(np.median(nb_d)) if nb_d else float(pair_deltas[i])
+        med_m = float(np.median(nb_m)) if nb_m else float(pair_maes[i])
+
+        ratio_d = pair_deltas[i] / max(med_d, 1e-4)
+        ratio_m = pair_maes[i] / max(med_m, 1e-4)
+        ssim_spike = (ratio_d > a5_spike_factor) and (pair_deltas[i] > 0.002)
+        mae_spike = (ratio_m > a5_spike_factor) and (pair_maes[i] > 0.005)
+
+        if (ssim_spike or mae_spike) and ((i + 1) not in planned):
+            spikes.append({
+                "pair_index": i + 1,
+                "frame_b": pairs_info[i]["frame_b"],
+                "delta_1_minus_ssim": round(pair_deltas[i], 6),
+                "median_delta": round(med_d, 6),
+                "ratio_ssim": round(ratio_d, 3),
+                "mae": round(pair_maes[i], 6),
+                "median_mae": round(med_m, 6),
+                "ratio_mae": round(ratio_m, 3),
+            })
 
     a5_pass = len(spikes) == 0
     return {
         "frame_count": len(paths),
+        "static_mask_used": mask is not None,
         "A4": {
             "check_id": "A4",
             "name": "Temporal stability",
-            "threshold": f"min consecutive SSIM >= {a4_min_ssim}",
+            "threshold": f"min consecutive SSIM >= {a4_min_ssim} (masked strictly over static pixels)",
             "min_ssim": round(min_ssim, 6),
             "mean_ssim": round(float(np.mean(pair_ssims)), 6),
             "pass": a4_pass,
@@ -103,7 +134,7 @@ def check_temporal_sequence(
         "A5": {
             "check_id": "A5",
             "name": "Popping",
-            "threshold": f"no delta spike > {a5_spike_factor}x rolling {rolling_window}-frame median",
+            "threshold": f"no (1 - SSIM) or L1 MAE spike > {a5_spike_factor}x rolling {rolling_window}-frame median",
             "unplanned_spikes": spikes,
             "pass": a5_pass,
         },

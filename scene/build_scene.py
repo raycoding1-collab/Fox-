@@ -191,7 +191,7 @@ def setup_world_lighting(scene: bpy.types.Scene) -> None:
     sky.sun_disc = True
     sky.sun_intensity = 0.75
     sky.sun_elevation = math.radians(24.0)
-    sky.sun_rotation = math.radians(38.0)
+    sky.sun_rotation = math.radians(125.0)
     sky.air_density = 1.15
     sky.aerosol_density = 1.4
     sky.ozone_density = 1.2
@@ -262,7 +262,7 @@ def build_island_and_lake(col_env: bpy.types.Collection) -> None:
 
     # 2. Lakebed with shallow shelf around island dropping into depth (large circular basin)
     bm_bed = bmesh.new()
-    bmesh.ops.create_grid(bm_bed, x_segments=64, y_segments=64, size=180.0)
+    bmesh.ops.create_grid(bm_bed, x_segments=64, y_segments=64, size=460.0)
     for v in bm_bed.verts:
         r = math.hypot(v.co.x, v.co.y)
         if r < 6.8:
@@ -273,15 +273,15 @@ def build_island_and_lake(col_env: bpy.types.Collection) -> None:
             v.co.z = -0.85 - min(5.5, 0.35 * (r - 6.8))
     _finalize_bmesh_object("Lake_Bed", bm_bed, col_env, mat_lakebed)
 
-    # 3. Circular lake volume (radius 180 m, closed manifold cylinder so horizon is clean and Volume Absorption works)
+    # 3. Circular lake volume (radius 450 m, closed manifold cylinder so horizon merges naturally)
     bm_w = bmesh.new()
     bmesh.ops.create_cone(
         bm_w,
         cap_ends=True,
         cap_tris=False,
-        segments=96,
-        radius1=180.0,
-        radius2=180.0,
+        segments=128,
+        radius1=450.0,
+        radius2=450.0,
         depth=6.5,
         matrix=Matrix.Translation((0.0, 0.0, -3.25)),
     )
@@ -415,10 +415,10 @@ def build_lantern_standin(col_env: bpy.types.Collection) -> None:
 def build_fox_and_armor_standin(col_hero: bpy.types.Collection) -> None:
     """Build manifold kneeling fox stand-in (1.15 m tall) + non-overlapping armor proxy + eye targets."""
     mat_fur = make_principled_material("Mat_WhiteFurProxy", (0.80, 0.78, 0.74), roughness=0.62)
-    mat_lacquer = make_principled_material("Mat_BlackLacquer", (0.03, 0.03, 0.035), roughness=0.22, coat_weight=0.9, coat_roughness=0.06)
-    mat_brass = make_principled_material("Mat_AgedBrass", (0.68, 0.52, 0.22), roughness=0.34, metallic=0.92)
-    mat_eye = make_principled_material("Mat_AmberEye", (0.58, 0.32, 0.06), roughness=0.05, coat_weight=1.0, coat_roughness=0.02)
-    mat_nose = make_principled_material("Mat_NoseLeather", (0.04, 0.04, 0.045), roughness=0.35)
+    mat_lacquer = make_principled_material("Mat_BlackLacquer", (0.03, 0.03, 0.035), roughness=0.34, coat_weight=0.75, coat_roughness=0.14)
+    mat_brass = make_principled_material("Mat_AgedBrass", (0.68, 0.52, 0.22), roughness=0.55, metallic=0.92)
+    mat_eye = make_principled_material("Mat_AmberEye", (0.58, 0.32, 0.06), roughness=0.08, coat_weight=0.9, coat_roughness=0.05)
+    mat_nose = make_principled_material("Mat_NoseLeather", (0.04, 0.04, 0.045), roughness=0.38)
 
     base_z = 0.42  # Island seating plateau height
 

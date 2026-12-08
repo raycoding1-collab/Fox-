@@ -1,17 +1,17 @@
 {
-  "timestamp_utc": "2026-12-08T16:34:33.475485+00:00",
+  "timestamp_utc": "2026-12-08T16:54:58.256257+00:00",
   "host": {
     "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
     "machine": "x86_64",
     "cpu_count": 2,
     "memory_gib": {
       "MemTotal": 7.77,
-      "MemAvailable": 6.94,
+      "MemAvailable": 7.03,
       "SwapTotal": 8.0
     },
     "disk_root_gib": {
       "total": 97.87,
-      "free": 81.35
+      "free": 81.33
     },
     "gpu_present": false
   },
@@ -47,7 +47,10 @@
   "blender": {
     "ok": true,
     "binary": "/home/antigravity/.local/blender-5.2.5/blender",
+    "expected_sha256": "6a93f1316ea794dec3027129fbc05f48b368184be25a8f993dd0301a6020a204",
+    "tarball_sha256_verified": true,
     "version": "5.2.5 LTS",
+    "working_space_verified": "ACEScg",
     "working_spaces": [
       "Linear Rec.709",
       "Linear Rec.2020",
@@ -60,7 +63,8 @@
     "hair_models": [
       "CHIANG",
       "HUANG"
-    ]
+    ],
+    "cycles_cpu_smoke_render_ok": true
   },
   "github_cli": {
     "authenticated": true

@@ -1,7 +1,7 @@
 {
-  "name": "Gate 0 Layer A QA Self-Check (Valid + Deliberately Broken Inputs)",
-  "total_tests": 26,
-  "verified_count": 26,
+  "name": "Gate 0 Comprehensive QA Self-Check (Layer A + Layer D: Valid + Deliberately Broken Inputs)",
+  "total_tests": 43,
+  "verified_count": 43,
   "pass": true,
   "tests": [
     {
@@ -21,17 +21,38 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_jgx2m4rg/broken_nan.exr",
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_nan.exr",
         "width": 640,
         "height": 360,
         "channels": 4,
         "nan_count": 1,
         "inf_count": 0,
-        "mean_luma": 0.506553,
-        "max_luma": 7.304567,
+        "mean_luma": 0.592307,
+        "max_luma": 3.45212,
         "pass": false,
         "issues": [
           "Contains 1 NaN values"
+        ]
+      }
+    },
+    {
+      "test_id": "A1_broken_inf_exr",
+      "check_id": "A1",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_inf.exr",
+        "width": 640,
+        "height": 360,
+        "channels": 4,
+        "nan_count": 0,
+        "inf_count": 1,
+        "mean_luma": 0.592306,
+        "max_luma": 3.45212,
+        "pass": false,
+        "issues": [
+          "Contains 1 Inf values"
         ]
       }
     },
@@ -42,7 +63,7 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_jgx2m4rg/broken_black.png",
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_black.png",
         "width": 640,
         "height": 360,
         "channels": 3,
@@ -57,20 +78,48 @@
       }
     },
     {
+      "test_id": "A1_broken_zero_byte",
+      "check_id": "A1",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_empty.png",
+        "pass": false,
+        "issues": [
+          "Zero-byte placeholder file"
+        ]
+      }
+    },
+    {
+      "test_id": "A1_broken_missing_file",
+      "check_id": "A1",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/nonexistent.png",
+        "pass": false,
+        "issues": [
+          "File missing"
+        ]
+      }
+    },
+    {
       "test_id": "A1_broken_resolution",
       "check_id": "A1",
       "expected_pass": false,
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_jgx2m4rg/broken_res.png",
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_res.png",
         "width": 320,
         "height": 180,
         "channels": 3,
         "nan_count": 0,
         "inf_count": 0,
-        "mean_luma": 0.692768,
-        "max_luma": 0.768097,
+        "mean_luma": 0.748323,
+        "max_luma": 0.832381,
         "pass": false,
         "issues": [
           "Width mismatch: got 320, expected 640",
@@ -95,18 +144,17 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "fireflies": 1,
-        "flagged": [
-          {
-            "x": 320,
-            "y": 180,
-            "cluster_px": 1,
-            "peak_luma": 45.0,
-            "local_median": 0.0948,
-            "ratio": 474.92,
-            "crop_200pct": "/tmp/fox_qa_selfcheck_jgx2m4rg/ff_crops/broken_firefly_firefly_320_180_200pct.png"
-          }
-        ]
+        "fireflies": 1
+      }
+    },
+    {
+      "test_id": "A2_verified_allowlist_pass",
+      "check_id": "A2",
+      "expected_pass": true,
+      "actual_pass": true,
+      "verified": true,
+      "detail": {
+        "verified": 1
       }
     },
     {
@@ -120,13 +168,24 @@
       }
     },
     {
-      "test_id": "A3_broken_noisy_mismatch",
+      "test_id": "A3_broken_noisy_full",
       "check_id": "A3",
       "expected_pass": false,
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "full_ssim": 0.106191
+        "full_ssim": 0.088602
+      }
+    },
+    {
+      "test_id": "A3_broken_crop_only",
+      "check_id": "A3",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "full_ssim": 0.969016,
+        "crop_ssim": 0.04115
       }
     },
     {
@@ -138,9 +197,9 @@
       "detail": {
         "check_id": "A4",
         "name": "Temporal stability",
-        "threshold": "min consecutive SSIM >= 0.99",
-        "min_ssim": 0.999855,
-        "mean_ssim": 0.999934,
+        "threshold": "min consecutive SSIM >= 0.99 (masked strictly over static pixels)",
+        "min_ssim": 0.999744,
+        "mean_ssim": 0.999909,
         "pass": true
       }
     },
@@ -153,13 +212,13 @@
       "detail": {
         "check_id": "A5",
         "name": "Popping",
-        "threshold": "no delta spike > 3.0x rolling 11-frame median",
+        "threshold": "no (1 - SSIM) or L1 MAE spike > 3.0x rolling 11-frame median",
         "unplanned_spikes": [],
         "pass": true
       }
     },
     {
-      "test_id": "A4_broken_flicker",
+      "test_id": "A4_broken_masked_static_flicker",
       "check_id": "A4",
       "expected_pass": false,
       "actual_pass": false,
@@ -167,14 +226,14 @@
       "detail": {
         "check_id": "A4",
         "name": "Temporal stability",
-        "threshold": "min consecutive SSIM >= 0.99",
-        "min_ssim": 0.951189,
-        "mean_ssim": 0.991072,
+        "threshold": "min consecutive SSIM >= 0.99 (masked strictly over static pixels)",
+        "min_ssim": 0.050027,
+        "mean_ssim": 0.827178,
         "pass": false
       }
     },
     {
-      "test_id": "A5_broken_pop_spike",
+      "test_id": "A5_broken_mae_pop_spike",
       "check_id": "A5",
       "expected_pass": false,
       "actual_pass": false,
@@ -182,44 +241,68 @@
       "detail": {
         "check_id": "A5",
         "name": "Popping",
-        "threshold": "no delta spike > 3.0x rolling 11-frame median",
+        "threshold": "no (1 - SSIM) or L1 MAE spike > 3.0x rolling 11-frame median",
         "unplanned_spikes": [
           {
             "pair_index": 6,
             "frame_b": "seq_pop_06.png",
-            "delta": 0.048728,
-            "rolling_median": 0.000124,
-            "ratio": 394.556
+            "delta_1_minus_ssim": 0.009824,
+            "median_delta": 9.1e-05,
+            "ratio_ssim": 98.236,
+            "mae": 0.081489,
+            "median_mae": 0.000262,
+            "ratio_mae": 310.532
           },
           {
             "pair_index": 7,
             "frame_b": "seq_ok_07.png",
-            "delta": 0.048811,
-            "rolling_median": 0.00012,
-            "ratio": 407.822
+            "delta_1_minus_ssim": 0.009628,
+            "median_delta": 8e-05,
+            "ratio_ssim": 96.282,
+            "mae": 0.080643,
+            "median_mae": 0.000188,
+            "ratio_mae": 428.113
           }
         ],
         "pass": false
       }
     },
     {
-      "test_id": "A6_valid_seam",
+      "test_id": "A6_valid_seam_and_motion",
       "check_id": "A6",
       "expected_pass": true,
       "actual_pass": true,
       "verified": true,
       "detail": {
-        "seam_ssim": 1.0
+        "seam_ssim": 0.999765,
+        "motion": {
+          "checked": true,
+          "mae_prev": 0.001547,
+          "mae_seam": 0.002438,
+          "mae_next": 0.002866,
+          "seam_to_neighbor_ratio": 1.1048,
+          "max_allowed_ratio": 2.5,
+          "pass": true
+        }
       }
     },
     {
-      "test_id": "A6_broken_seam_mismatch",
+      "test_id": "A6_broken_motion_discontinuity",
       "check_id": "A6",
       "expected_pass": false,
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "seam_ssim": 0.95141
+        "seam_ssim": 0.995927,
+        "motion": {
+          "checked": true,
+          "mae_prev": 0.0,
+          "mae_seam": 0.046501,
+          "mae_next": 0.002866,
+          "seam_to_neighbor_ratio": 32.4473,
+          "max_allowed_ratio": 2.5,
+          "pass": false
+        }
       }
     },
     {
@@ -230,9 +313,9 @@
       "verified": true,
       "detail": {
         "file": "build/qa_local/qa_wide_f0001.png",
-        "clipped_pixels": 1,
+        "clipped_pixels": 0,
         "evaluated_pixels": 230400,
-        "clipped_percent": 0.00043,
+        "clipped_percent": 0.0,
         "max_allowed_percent": 0.1,
         "fur_clipped_pixels": 0,
         "pass": true
@@ -245,12 +328,44 @@
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "file": "/tmp/fox_qa_selfcheck_jgx2m4rg/broken_clipped.png",
-        "clipped_pixels": 14401,
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_clipped.png",
+        "clipped_pixels": 14400,
         "evaluated_pixels": 230400,
-        "clipped_percent": 6.25043,
+        "clipped_percent": 6.25,
         "max_allowed_percent": 0.1,
         "fur_clipped_pixels": 0,
+        "pass": false
+      }
+    },
+    {
+      "test_id": "A7_valid_excluded_light_source",
+      "check_id": "A7",
+      "expected_pass": true,
+      "actual_pass": true,
+      "verified": true,
+      "detail": {
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_clipped.png",
+        "clipped_pixels": 0,
+        "evaluated_pixels": 216000,
+        "clipped_percent": 0.0,
+        "max_allowed_percent": 0.1,
+        "fur_clipped_pixels": 0,
+        "pass": true
+      }
+    },
+    {
+      "test_id": "A7_broken_fur_mask_clip",
+      "check_id": "A7",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/broken_fur_clip.png",
+        "clipped_pixels": 1,
+        "evaluated_pixels": 230400,
+        "clipped_percent": 0.00043,
+        "max_allowed_percent": 0.1,
+        "fur_clipped_pixels": 1,
         "pass": false
       }
     },
@@ -263,14 +378,16 @@
       "detail": {
         "check_id": "A8",
         "name": "Geometry hygiene",
-        "threshold": "0 non-manifold edges, 0 flipped normals, 0 NaN verts on hero meshes",
+        "threshold": "0 non-manifold edges, 0 flipped/inconsistent normals, 0 NaN verts, 0 degenerate faces on evaluated hero meshes",
         "checked_count": 11,
         "pass": true,
         "meshes": [
           {
             "object": "Armor_DoMaru_Proxy",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 0.0024,
             "flipped_normals": false,
             "pass": true
@@ -278,7 +395,9 @@
           {
             "object": "CherryTree_Hero",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 54.49061,
             "flipped_normals": false,
             "pass": true
@@ -286,7 +405,9 @@
           {
             "object": "Fox_Eye_L",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 2e-05,
             "flipped_normals": false,
             "pass": true
@@ -294,7 +415,9 @@
           {
             "object": "Fox_Eye_R",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 2e-05,
             "flipped_normals": false,
             "pass": true
@@ -302,7 +425,9 @@
           {
             "object": "Fox_Hero",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 0.0843,
             "flipped_normals": false,
             "pass": true
@@ -310,7 +435,9 @@
           {
             "object": "Fox_Nose",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 2e-05,
             "flipped_normals": false,
             "pass": true
@@ -318,7 +445,9 @@
           {
             "object": "Island_Main",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 63.12039,
             "flipped_normals": false,
             "pass": true
@@ -326,7 +455,9 @@
           {
             "object": "Kabuto_Proxy",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 0.00556,
             "flipped_normals": false,
             "pass": true
@@ -334,7 +465,9 @@
           {
             "object": "Katana_Scabbard_Proxy",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 0.00124,
             "flipped_normals": false,
             "pass": true
@@ -342,15 +475,19 @@
           {
             "object": "Lake_Water",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
-            "signed_volume": 661147.16111,
+            "degenerate_faces": 0,
+            "signed_volume": 4133460.91853,
             "flipped_normals": false,
             "pass": true
           },
           {
             "object": "StoneLantern_Hero",
             "non_manifold_edges": 0,
+            "inconsistent_normal_edges": 0,
             "nan_verts": 0,
+            "degenerate_faces": 0,
             "signed_volume": 0.10946,
             "flipped_normals": false,
             "pass": true
@@ -369,7 +506,7 @@
         "name": "Interpenetration",
         "threshold": "0 armor-body overlaps; < 0.5% fur points inside armor",
         "armor_body_overlaps": [],
-        "fur_points_checked": 0,
+        "fur_points_checked": 9,
         "fur_points_inside_percent": 0.0,
         "pass": true
       }
@@ -383,117 +520,194 @@
       "detail": {
         "check_id": "A10",
         "name": "Material plausibility",
-        "threshold": "All non-metal linear albedos in [0.02, 0.90]",
+        "threshold": "All non-metal linear albedos (constants, textures, ramps, hair) in [0.02, 0.90]",
         "checked_count": 11,
         "pass": true,
         "materials": [
           {
             "material": "Mat_AmberEye",
             "node": "Principled BSDF",
-            "rgb": [
-              0.58,
-              0.32,
-              0.06
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.58,
+                  0.32,
+                  0.06
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_BlackLacquer",
             "node": "Principled BSDF",
-            "rgb": [
-              0.03,
-              0.03,
-              0.035
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.03,
+                  0.03,
+                  0.035
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_BlossomProxy",
             "node": "Principled BSDF",
-            "rgb": [
-              0.82,
-              0.62,
-              0.68
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.82,
+                  0.62,
+                  0.68
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_CherryBark",
             "node": "Principled BSDF",
-            "rgb": [
-              0.14,
-              0.1,
-              0.08
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.14,
+                  0.1,
+                  0.08
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_Granite",
             "node": "Principled BSDF",
-            "rgb": [
-              0.22,
-              0.21,
-              0.2
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.22,
+                  0.21,
+                  0.2
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_Lakebed",
             "node": "Principled BSDF",
-            "rgb": [
-              0.14,
-              0.16,
-              0.13
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.14,
+                  0.16,
+                  0.13
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_LakeWater",
             "node": "Principled BSDF",
-            "rgb": [
-              0.78,
-              0.86,
-              0.84
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.78,
+                  0.86,
+                  0.84
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_LanternStone",
             "node": "Principled BSDF",
-            "rgb": [
-              0.28,
-              0.27,
-              0.25
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.28,
+                  0.27,
+                  0.25
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_Moss",
             "node": "Principled BSDF",
-            "rgb": [
-              0.11,
-              0.24,
-              0.08
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.11,
+                  0.24,
+                  0.08
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_NoseLeather",
             "node": "Principled BSDF",
-            "rgb": [
-              0.04,
-              0.04,
-              0.045
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.04,
+                  0.04,
+                  0.045
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           },
           {
             "material": "Mat_WhiteFurProxy",
             "node": "Principled BSDF",
-            "rgb": [
-              0.8,
-              0.78,
-              0.74
+            "metallic_linked": false,
+            "sources": [
+              {
+                "source": "constant",
+                "rgb": [
+                  0.8,
+                  0.78,
+                  0.74
+                ],
+                "pass": true
+              }
             ],
             "pass": true
           }
@@ -573,111 +787,36 @@
       }
     },
     {
-      "test_id": "A8_broken_scene",
+      "test_id": "A9_valid_fur_points_checked",
+      "check_id": "A9",
+      "expected_pass": true,
+      "actual_pass": true,
+      "verified": true,
+      "detail": {
+        "fur_points_checked": 9
+      }
+    },
+    {
+      "test_id": "A8_broken_single_flipped_face",
       "check_id": "A8",
       "expected_pass": false,
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "check_id": "A8",
-        "name": "Geometry hygiene",
-        "threshold": "0 non-manifold edges, 0 flipped normals, 0 NaN verts on hero meshes",
-        "checked_count": 11,
-        "pass": false,
-        "meshes": [
-          {
-            "object": "Armor_DoMaru_Proxy",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 0.0024,
-            "flipped_normals": false,
-            "pass": true
-          },
-          {
-            "object": "CherryTree_Hero",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 54.49061,
-            "flipped_normals": false,
-            "pass": true
-          },
-          {
-            "object": "Fox_Eye_L",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 2e-05,
-            "flipped_normals": false,
-            "pass": true
-          },
-          {
-            "object": "Fox_Eye_R",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 2e-05,
-            "flipped_normals": false,
-            "pass": true
-          },
-          {
-            "object": "Fox_Hero",
-            "non_manifold_edges": 3,
-            "nan_verts": 0,
-            "signed_volume": 0.0,
-            "flipped_normals": false,
-            "pass": false
-          },
-          {
-            "object": "Fox_Nose",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 2e-05,
-            "flipped_normals": false,
-            "pass": true
-          },
-          {
-            "object": "Island_Main",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 63.12039,
-            "flipped_normals": false,
-            "pass": true
-          },
-          {
-            "object": "Kabuto_Proxy",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 0.00556,
-            "flipped_normals": false,
-            "pass": true
-          },
-          {
-            "object": "Katana_Scabbard_Proxy",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 0.00124,
-            "flipped_normals": false,
-            "pass": true
-          },
-          {
-            "object": "Lake_Water",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 661147.16111,
-            "flipped_normals": false,
-            "pass": true
-          },
-          {
-            "object": "StoneLantern_Hero",
-            "non_manifold_edges": 0,
-            "nan_verts": 0,
-            "signed_volume": 0.10946,
-            "flipped_normals": false,
-            "pass": true
-          }
-        ]
+        "fox": {
+          "object": "Fox_Hero",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 3,
+          "nan_verts": 0,
+          "degenerate_faces": 0,
+          "signed_volume": 0.0,
+          "flipped_normals": true,
+          "pass": false
+        }
       }
     },
     {
-      "test_id": "A9_broken_scene",
+      "test_id": "A9_broken_fur_inside_armor",
       "check_id": "A9",
       "expected_pass": false,
       "actual_pass": false,
@@ -686,146 +825,38 @@
         "check_id": "A9",
         "name": "Interpenetration",
         "threshold": "0 armor-body overlaps; < 0.5% fur points inside armor",
-        "armor_body_overlaps": [
-          {
-            "fox": "Fox_Hero",
-            "armor": "Armor_DoMaru_Proxy",
-            "overlapping_face_pairs": 30
-          }
-        ],
-        "fur_points_checked": 0,
-        "fur_points_inside_percent": 0.0,
+        "armor_body_overlaps": [],
+        "fur_points_checked": 6,
+        "fur_points_inside_percent": 100.0,
         "pass": false
       }
     },
     {
-      "test_id": "A10_broken_scene",
+      "test_id": "A10_broken_linked_texture_albedo",
       "check_id": "A10",
       "expected_pass": false,
       "actual_pass": false,
       "verified": true,
       "detail": {
-        "check_id": "A10",
-        "name": "Material plausibility",
-        "threshold": "All non-metal linear albedos in [0.02, 0.90]",
-        "checked_count": 11,
-        "pass": false,
-        "materials": [
-          {
-            "material": "Mat_AmberEye",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.58,
-              0.32,
-              0.06
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_BlackLacquer",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.03,
-              0.03,
-              0.035
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_BlossomProxy",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.82,
-              0.62,
-              0.68
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_CherryBark",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.14,
-              0.1,
-              0.08
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_Granite",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.22,
-              0.21,
-              0.2
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_Lakebed",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.14,
-              0.16,
-              0.13
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_LakeWater",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.78,
-              0.86,
-              0.84
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_LanternStone",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.28,
-              0.27,
-              0.25
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_Moss",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.11,
-              0.24,
-              0.08
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_NoseLeather",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.04,
-              0.04,
-              0.045
-            ],
-            "pass": true
-          },
-          {
-            "material": "Mat_WhiteFurProxy",
-            "node": "Principled BSDF",
-            "rgb": [
-              0.99,
-              0.99,
-              0.99
-            ],
-            "pass": false
-          }
-        ]
+        "granite": {
+          "material": "Mat_Granite",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "TEX_IMAGE:BadBrightTex",
+              "colorspace": "Non-Color",
+              "p0_5_linear": 0.0,
+              "p99_5_linear": 0.0,
+              "pass": false
+            }
+          ],
+          "pass": false
+        }
       }
     },
     {
-      "test_id": "A11_broken_scene",
+      "test_id": "A11_broken_scale",
       "check_id": "A11",
       "expected_pass": false,
       "actual_pass": false,
@@ -876,7 +907,7 @@
       }
     },
     {
-      "test_id": "A14_broken_scene",
+      "test_id": "A14_broken_timing",
       "check_id": "A14",
       "expected_pass": false,
       "actual_pass": false,
@@ -894,6 +925,164 @@
         ],
         "total_frames": 3456,
         "pass": false
+      }
+    },
+    {
+      "test_id": "A8_broken_nan_vertex",
+      "check_id": "A8",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "fox": {
+          "object": "Fox_Hero",
+          "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
+          "nan_verts": 1,
+          "degenerate_faces": 0,
+          "signed_volume": NaN,
+          "flipped_normals": false,
+          "pass": false
+        }
+      }
+    },
+    {
+      "test_id": "A9_broken_armor_overlap",
+      "check_id": "A9",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "check_id": "A9",
+        "name": "Interpenetration",
+        "threshold": "0 armor-body overlaps; < 0.5% fur points inside armor",
+        "armor_body_overlaps": [
+          {
+            "fox": "Fox_Hero",
+            "armor": "Armor_DoMaru_Proxy",
+            "overlapping_face_pairs": 30
+          }
+        ],
+        "fur_points_checked": 0,
+        "fur_points_inside_percent": 0.0,
+        "pass": false
+      }
+    },
+    {
+      "test_id": "A10_broken_low_albedo",
+      "check_id": "A10",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "lacquer": {
+          "material": "Mat_BlackLacquer",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.005,
+                0.005,
+                0.005
+              ],
+              "pass": false
+            }
+          ],
+          "pass": false
+        }
+      }
+    },
+    {
+      "test_id": "A12_valid_disk_footprint",
+      "check_id": "A12",
+      "expected_pass": true,
+      "actual_pass": true,
+      "verified": true,
+      "detail": {
+        "total_gb": 1.1683
+      }
+    },
+    {
+      "test_id": "A12_broken_disk_over_budget",
+      "check_id": "A12",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "total_gb": 1.1645
+      }
+    },
+    {
+      "test_id": "D1_valid_444_gbrp10le_segment",
+      "check_id": "D1",
+      "expected_pass": true,
+      "actual_pass": true,
+      "verified": true,
+      "detail": {
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/round001_slot01_444.mkv",
+        "size_bytes": 4548,
+        "size_gb": 0.0,
+        "max_gb": 2.0,
+        "codec": "ffv1",
+        "pix_fmt": "gbrp10le",
+        "width": 320,
+        "height": 180,
+        "r_frame_rate": "24/1",
+        "nb_read_frames": 2,
+        "full_chroma_444_ok": true,
+        "under_2gb_ok": true,
+        "pass": true
+      }
+    },
+    {
+      "test_id": "D1_broken_420_subsampled_segment",
+      "check_id": "D1",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "file": "/tmp/fox_qa_selfcheck_ahpvji6p/round001_slot01_420.mkv",
+        "size_bytes": 2768,
+        "size_gb": 0.0,
+        "max_gb": 2.0,
+        "codec": "ffv1",
+        "pix_fmt": "yuv420p10le",
+        "width": 320,
+        "height": 180,
+        "r_frame_rate": "24/1",
+        "nb_read_frames": 2,
+        "full_chroma_444_ok": false,
+        "under_2gb_ok": true,
+        "pass": false
+      }
+    },
+    {
+      "test_id": "D1_broken_wrong_res_and_len",
+      "check_id": "D1",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "h265": {
+          "codec_name": "hevc",
+          "width": 320,
+          "height": 180,
+          "pix_fmt": "yuv420p10le",
+          "r_frame_rate": "24/1",
+          "nb_read_frames": "2"
+        }
+      }
+    },
+    {
+      "test_id": "D2_broken_wrong_count_and_res",
+      "check_id": "D2",
+      "expected_pass": false,
+      "actual_pass": false,
+      "verified": true,
+      "detail": {
+        "checked_count": 1
       }
     }
   ]

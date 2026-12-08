@@ -19,8 +19,8 @@
           "channels": 3,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.653187,
-          "max_luma": 0.902213,
+          "mean_luma": 0.651531,
+          "max_luma": 0.918865,
           "pass": true,
           "issues": []
         },
@@ -31,7 +31,7 @@
           "channels": 3,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.616761,
+          "mean_luma": 0.80487,
           "max_luma": 1.0,
           "pass": true,
           "issues": []
@@ -43,8 +43,8 @@
           "channels": 3,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.549942,
-          "max_luma": 0.919834,
+          "mean_luma": 0.688037,
+          "max_luma": 0.885924,
           "pass": true,
           "issues": []
         },
@@ -55,8 +55,8 @@
           "channels": 3,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.616571,
-          "max_luma": 0.999434,
+          "mean_luma": 0.663186,
+          "max_luma": 1.0,
           "pass": true,
           "issues": []
         },
@@ -67,8 +67,8 @@
           "channels": 3,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.578308,
-          "max_luma": 0.87753,
+          "mean_luma": 0.551216,
+          "max_luma": 0.880335,
           "pass": true,
           "issues": []
         },
@@ -79,8 +79,8 @@
           "channels": 3,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.599369,
-          "max_luma": 0.948869,
+          "mean_luma": 0.619234,
+          "max_luma": 0.897689,
           "pass": true,
           "issues": []
         },
@@ -91,8 +91,8 @@
           "channels": 4,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.97068,
-          "max_luma": 3.409616,
+          "mean_luma": 0.566456,
+          "max_luma": 5.190154,
           "pass": true,
           "issues": []
         },
@@ -103,8 +103,8 @@
           "channels": 4,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.570819,
-          "max_luma": 73.528023,
+          "mean_luma": 1.678761,
+          "max_luma": 161.689453,
           "pass": true,
           "issues": []
         },
@@ -115,8 +115,8 @@
           "channels": 4,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.550313,
-          "max_luma": 4.540054,
+          "mean_luma": 0.864137,
+          "max_luma": 2.914859,
           "pass": true,
           "issues": []
         },
@@ -127,8 +127,8 @@
           "channels": 4,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.596576,
-          "max_luma": 42.140556,
+          "mean_luma": 0.720527,
+          "max_luma": 35.352119,
           "pass": true,
           "issues": []
         },
@@ -139,8 +139,8 @@
           "channels": 4,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.459823,
-          "max_luma": 2.612271,
+          "mean_luma": 0.405573,
+          "max_luma": 2.723195,
           "pass": true,
           "issues": []
         },
@@ -151,8 +151,8 @@
           "channels": 4,
           "nan_count": 0,
           "inf_count": 0,
-          "mean_luma": 0.506553,
-          "max_luma": 7.304567,
+          "mean_luma": 0.592307,
+          "max_luma": 3.45212,
           "pass": true,
           "issues": []
         }
@@ -234,9 +234,9 @@
         },
         {
           "file": "build/qa_local/qa_eye_macro_f0001.png",
-          "clipped_pixels": 5,
+          "clipped_pixels": 14,
           "evaluated_pixels": 230400,
-          "clipped_percent": 0.00217,
+          "clipped_percent": 0.00608,
           "max_allowed_percent": 0.1,
           "fur_clipped_pixels": 0,
           "pass": true
@@ -252,9 +252,9 @@
         },
         {
           "file": "build/qa_local/qa_medium_fox_f0001.png",
-          "clipped_pixels": 58,
+          "clipped_pixels": 5,
           "evaluated_pixels": 230400,
-          "clipped_percent": 0.02517,
+          "clipped_percent": 0.00217,
           "max_allowed_percent": 0.1,
           "fur_clipped_pixels": 0,
           "pass": true
@@ -270,9 +270,9 @@
         },
         {
           "file": "build/qa_local/qa_wide_f0001.png",
-          "clipped_pixels": 1,
+          "clipped_pixels": 0,
           "evaluated_pixels": 230400,
-          "clipped_percent": 0.00043,
+          "clipped_percent": 0.0,
           "max_allowed_percent": 0.1,
           "fur_clipped_pixels": 0,
           "pass": true
@@ -282,14 +282,16 @@
     "A8": {
       "check_id": "A8",
       "name": "Geometry hygiene",
-      "threshold": "0 non-manifold edges, 0 flipped normals, 0 NaN verts on hero meshes",
+      "threshold": "0 non-manifold edges, 0 flipped/inconsistent normals, 0 NaN verts, 0 degenerate faces on evaluated hero meshes",
       "checked_count": 11,
       "pass": true,
       "meshes": [
         {
           "object": "Armor_DoMaru_Proxy",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 0.0024,
           "flipped_normals": false,
           "pass": true
@@ -297,7 +299,9 @@
         {
           "object": "CherryTree_Hero",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 54.49061,
           "flipped_normals": false,
           "pass": true
@@ -305,7 +309,9 @@
         {
           "object": "Fox_Eye_L",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 2e-05,
           "flipped_normals": false,
           "pass": true
@@ -313,7 +319,9 @@
         {
           "object": "Fox_Eye_R",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 2e-05,
           "flipped_normals": false,
           "pass": true
@@ -321,7 +329,9 @@
         {
           "object": "Fox_Hero",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 0.0843,
           "flipped_normals": false,
           "pass": true
@@ -329,7 +339,9 @@
         {
           "object": "Fox_Nose",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 2e-05,
           "flipped_normals": false,
           "pass": true
@@ -337,7 +349,9 @@
         {
           "object": "Island_Main",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 63.12039,
           "flipped_normals": false,
           "pass": true
@@ -345,7 +359,9 @@
         {
           "object": "Kabuto_Proxy",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 0.00556,
           "flipped_normals": false,
           "pass": true
@@ -353,7 +369,9 @@
         {
           "object": "Katana_Scabbard_Proxy",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 0.00124,
           "flipped_normals": false,
           "pass": true
@@ -361,15 +379,19 @@
         {
           "object": "Lake_Water",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
-          "signed_volume": 661147.16111,
+          "degenerate_faces": 0,
+          "signed_volume": 4133460.91853,
           "flipped_normals": false,
           "pass": true
         },
         {
           "object": "StoneLantern_Hero",
           "non_manifold_edges": 0,
+          "inconsistent_normal_edges": 0,
           "nan_verts": 0,
+          "degenerate_faces": 0,
           "signed_volume": 0.10946,
           "flipped_normals": false,
           "pass": true
@@ -388,117 +410,194 @@
     "A10": {
       "check_id": "A10",
       "name": "Material plausibility",
-      "threshold": "All non-metal linear albedos in [0.02, 0.90]",
+      "threshold": "All non-metal linear albedos (constants, textures, ramps, hair) in [0.02, 0.90]",
       "checked_count": 11,
       "pass": true,
       "materials": [
         {
           "material": "Mat_AmberEye",
           "node": "Principled BSDF",
-          "rgb": [
-            0.58,
-            0.32,
-            0.06
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.58,
+                0.32,
+                0.06
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_BlackLacquer",
           "node": "Principled BSDF",
-          "rgb": [
-            0.03,
-            0.03,
-            0.035
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.03,
+                0.03,
+                0.035
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_BlossomProxy",
           "node": "Principled BSDF",
-          "rgb": [
-            0.82,
-            0.62,
-            0.68
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.82,
+                0.62,
+                0.68
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_CherryBark",
           "node": "Principled BSDF",
-          "rgb": [
-            0.14,
-            0.1,
-            0.08
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.14,
+                0.1,
+                0.08
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_Granite",
           "node": "Principled BSDF",
-          "rgb": [
-            0.22,
-            0.21,
-            0.2
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.22,
+                0.21,
+                0.2
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_Lakebed",
           "node": "Principled BSDF",
-          "rgb": [
-            0.14,
-            0.16,
-            0.13
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.14,
+                0.16,
+                0.13
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_LakeWater",
           "node": "Principled BSDF",
-          "rgb": [
-            0.78,
-            0.86,
-            0.84
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.78,
+                0.86,
+                0.84
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_LanternStone",
           "node": "Principled BSDF",
-          "rgb": [
-            0.28,
-            0.27,
-            0.25
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.28,
+                0.27,
+                0.25
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_Moss",
           "node": "Principled BSDF",
-          "rgb": [
-            0.11,
-            0.24,
-            0.08
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.11,
+                0.24,
+                0.08
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_NoseLeather",
           "node": "Principled BSDF",
-          "rgb": [
-            0.04,
-            0.04,
-            0.045
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.04,
+                0.04,
+                0.045
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         },
         {
           "material": "Mat_WhiteFurProxy",
           "node": "Principled BSDF",
-          "rgb": [
-            0.8,
-            0.78,
-            0.74
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.8,
+                0.78,
+                0.74
+              ],
+              "pass": true
+            }
           ],
           "pass": true
         }
@@ -566,7 +665,19 @@
       "check_id": "A12",
       "name": "Peak RAM footprint",
       "threshold": "< 12.0 GB peak RSS per frame",
-      "peak_rss_gb": 0.6876,
+      "peak_rss_gb": 0.6889,
+      "pass": true
+    },
+    "A12_DISK": {
+      "check_id": "A12_DISK",
+      "name": "Disk footprint (Blender + scene + caches)",
+      "threshold": "< 10.0 GB total footprint",
+      "total_gb": 1.1725,
+      "max_gb": 10.0,
+      "breakdown_gb": {
+        "/home/antigravity/.local/blender-5.2.5": 1.1641,
+        "build": 0.0084
+      },
       "pass": true
     }
   }

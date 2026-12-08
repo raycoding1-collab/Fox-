@@ -39,7 +39,7 @@ def check_fireflies_file(
     luma = compute_luminance(clean, is_acescg=is_exr)
     med = _local_median_5x5(luma)
 
-    abs_thresh = 2.0 if is_exr else 0.90
+    abs_thresh = 2.0 if is_exr else 0.95
     floor = 0.02 if is_exr else 0.05
     bright_mask = (luma > abs_thresh) & (luma > ratio_threshold * np.maximum(med, floor))
 

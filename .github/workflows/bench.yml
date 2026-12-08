@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       cameras:
-        description: "Benchmark cameras (comma-separated)"
+        description: "Benchmark cameras (comma-separated, parallelized via matrix)"
         required: true
         default: "qa_wide,qa_eye_macro,qa_water_edge"
       width:
@@ -30,14 +30,47 @@ on:
           - AgX
           - ACES 2.0
         default: "AgX"
+      bakes_release_tag:
+        description: "Optional GitHub Release tag providing bakes.tar.gz"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
+  plan_cameras:
+    runs-on: ubuntu-latest
+    outputs:
+      cam_list: ${{ steps.split.outputs.cam_list }}
+    steps:
+      - id: split
+        env:
+          CAMERAS: ${{ inputs.cameras }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          cams = [c.strip() for c in os.environ["CAMERAS"].split(",") if c.strip()]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"cam_list={json.dumps(cams)}\n")
+          PY
+
   benchmark:
+    needs: plan_cameras
     runs-on: ubuntu-latest
     timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        camera: ${{ fromJson(needs.plan_cameras.outputs.cam_list) }}
+    env:
+      CAMERA: ${{ matrix.camera }}
+      WIDTH: ${{ inputs.width }}
+      HEIGHT: ${{ inputs.height }}
+      SAMPLES: ${{ inputs.samples }}
+      FRAME: ${{ inputs.frame }}
+      VIEW_TRANSFORM: ${{ inputs.view_transform }}
+      BAKES_RELEASE_TAG: ${{ inputs.bakes_release_tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,75 +95,95 @@ jobs:
       - name: Install pinned Blender 5.2.5 LTS
         run: bash scripts/install_blender.sh
 
+      - name: Download baked caches (if specified)
+        if: env.BAKES_RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/bakes_dl
+          gh release download "$BAKES_RELEASE_TAG" -p 'bakes.tar.gz' -D build/bakes_dl
+          tar -xzf build/bakes_dl/bakes.tar.gz -C .
+
       - name: Build scene
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
           "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
             --output build/scene.blend \
-            --view-transform "${{ inputs.view_transform }}"
+            --view-transform "$VIEW_TRANSFORM"
 
-      - name: Render target-sample benchmark frames
+      - name: Render target-sample benchmark frame
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
           /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P scene/render_qa.py -- \
-            --cameras "${{ inputs.cameras }}" \
-            --width "${{ inputs.width }}" \
-            --height "${{ inputs.height }}" \
-            --samples "${{ inputs.samples }}" \
-            --frame "${{ inputs.frame }}" \
-            --view-transform "${{ inputs.view_transform }}" \
+            --cameras "$CAMERA" \
+            --width "$WIDTH" \
+            --height "$HEIGHT" \
+            --samples "$SAMPLES" \
+            --frame "$FRAME" \
+            --view-transform "$VIEW_TRANSFORM" \
             --out-dir build/bench_target 2>&1 | tee build/bench_target.log
 
-      - name: Render 4x-sample reference frames
+      - name: Render 4x-sample reference frame
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
-          REF_SAMPLES=$(( ${{ inputs.samples }} * 4 ))
+          REF_SAMPLES=$(( SAMPLES * 4 ))
           /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P scene/render_qa.py -- \
-            --cameras "${{ inputs.cameras }}" \
-            --width "${{ inputs.width }}" \
-            --height "${{ inputs.height }}" \
+            --cameras "$CAMERA" \
+            --width "$WIDTH" \
+            --height "$HEIGHT" \
             --samples "$REF_SAMPLES" \
-            --frame "${{ inputs.frame }}" \
-            --view-transform "${{ inputs.view_transform }}" \
+            --frame "$FRAME" \
+            --view-transform "$VIEW_TRANSFORM" \
             --seed-offset 1000 \
             --out-dir build/bench_ref 2>&1 | tee build/bench_ref.log
 
-      - name: Evaluate A3 sampling adequacy & A12 budget report
+      - name: Evaluate A3 sampling adequacy (full + fur/eye/water 100% crops) & A12 budget
         run: |
           python3 - <<'PY'
-          import json
+          import json, os
           from pathlib import Path
+          from scene.config import BENCHMARK_CROP_ROIS
           from qa.tools.check_ssim import compare_images
           from qa.tools.common import write_json
+          from qa.tools.run_qa_suite import check_a12_disk
 
+          cam = os.environ["CAMERA"]
+          w = int(os.environ["WIDTH"])
+          h = int(os.environ["HEIGHT"])
           target_meta = json.loads(Path("build/bench_target/render_meta.json").read_text())
           ref_meta = json.loads(Path("build/bench_ref/render_meta.json").read_text())
+          entry = target_meta["renders"][0]
 
-          comparisons = []
-          for entry in target_meta["renders"]:
-              cam = entry["camera"]
-              t_png = Path("build/bench_target") / entry["png"]
-              r_png = Path("build/bench_ref") / entry["png"]
-              res = compare_images(t_png, r_png, mode="A3")
-              res["minutes_per_frame"] = round(entry["elapsed_sec"] / 60.0, 3)
-              res["peak_rss_mb"] = entry["peak_rss_mb"]
-              comparisons.append(res)
-
+          norm_rois = BENCHMARK_CROP_ROIS.get(cam, {})
+          px_crops = {
+              name: [int(r[0] * w), int(r[1] * h), max(16, int(r[2] * w)), max(16, int(r[3] * h))]
+              for name, r in norm_rois.items()
+          }
+          res = compare_images(
+              Path("build/bench_target") / entry["png"],
+              Path("build/bench_ref") / entry["png"],
+              mode="A3",
+              crops=px_crops or None,
+          )
+          min_per_frame = round(entry["elapsed_sec"] / 60.0, 3)
           peak_gb = max(target_meta["peak_rss_gb"], ref_meta["peak_rss_gb"])
-          avg_min = sum(c["minutes_per_frame"] for c in comparisons) / max(1, len(comparisons))
-          frames_per_6h_job = int(330.0 / max(avg_min, 0.01))
+          disk = check_a12_disk([Path.home() / ".local" / "blender-5.2.5", Path("build")], max_gb=10.0)
+          frames_per_6h_job = int(330.0 / max(min_per_frame, 0.01))
+
           summary = {
+              "camera": cam,
               "peak_rss_gb": peak_gb,
               "ram_pass": peak_gb < 12.0,
-              "avg_minutes_per_frame": round(avg_min, 3),
+              "disk_check": disk,
+              "minutes_per_frame": min_per_frame,
               "est_frames_per_job_5h30m": frames_per_6h_job,
               "est_frames_per_20job_round": frames_per_6h_job * 20,
-              "a3_pass": all(c["pass"] for c in comparisons),
-              "comparisons": comparisons,
+              "a3": res,
+              "pass": (peak_gb < 12.0) and disk["pass"] and res["pass"],
           }
-          write_json("build/bench_report.json", summary)
+          write_json(f"build/bench_report_{cam}.json", summary)
           print(json.dumps(summary, indent=2))
-          if not (summary["ram_pass"] and summary["a3_pass"]):
+          if not summary["pass"]:
               raise SystemExit(1)
           PY
 
@@ -138,9 +191,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: benchmark-f${{ inputs.frame }}-${{ inputs.width }}x${{ inputs.height }}-${{ inputs.samples }}spp
+          name: benchmark-${{ matrix.camera }}-f${{ inputs.frame }}-${{ inputs.width }}x${{ inputs.height }}
           path: |
-            build/bench_report.json
+            build/bench_report_*.json
             build/bench_target/*.png
             build/bench_target/render_meta.json
             build/bench_ref/*.png

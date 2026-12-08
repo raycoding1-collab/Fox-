@@ -65,7 +65,7 @@ Every gate's evidence is reviewed by an independent critic running in a **fresh 
 
 | ID | Deliverable Criterion | Verification Method | Pass Threshold |
 |---|---|---|---|
-| **D1** | Master film & delivery encode | `ffprobe` + `check_frames.py` + `check_loop.py` on final GitHub Release artifacts | `3840x2160`, `24 fps`, exact approved loop length (starting target `144 s` / `3,456` frames), graded `H.265 10-bit` master + `H.264` copy, passes A1/A5/A6 |
+| **D1** | Master film, 4:4:4 intermediates & delivery encodes | `ffprobe` + `check_deliverables.py` + `check_loop.py` on intermediate chunks and final GitHub Release artifacts | Intermediate segments: `FFV1` full-chroma 4:4:4 10-bit (`gbrp10le` or `yuv444p10le`), `< 2.0 GB` per segment file (chunks sized accordingly); final delivery encodes (`4:2:0` allowed only here): `3840x2160`, `24 fps`, exact approved loop length (starting target `144 s` / `3,456` frames), graded `H.265 10-bit` master + `H.264` copy, passing A1/A5/A6 |
 | **D2** | Eight hero 8K stills | `check_frames.py`, `check_fireflies.py`, `check_exposure.py` on all 8 stills (2 per season, including eye, fur, armor, and water macros) | Exact `7680x4320`, `100%` PASS on A1, A2, and A7 |
 | **D3** | Deep-zoom web viewer | OpenSeadragon DZI tile inspection + live GitHub Pages check at max zoom | Smooth pan/zoom resolving individual fur strands on the 8K stills |
 | **D4** | 360° orbit web viewer | Live GitHub Pages test across desktop mouse drag and mobile touch viewport | Smooth drag-to-orbit playback across all pre-rendered turntable frames on desktop and mobile |

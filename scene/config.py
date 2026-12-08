@@ -71,11 +71,11 @@ QA_CAMERAS = {
         "description": "Medium framing of kneeling fox, armor, katana, kabuto on flat stone, and curled tail.",
     },
     "qa_face_closeup": {
-        "location": (0.38, -1.55, 1.48),
-        "target": (0.0, -0.44, 1.42),
+        "location": (0.46, -1.85, 1.48),
+        "target": (0.0, -0.42, 1.44),
         "lens": 85.0,
-        "fstop": 2.8,
-        "description": "Portrait close-up of fox head, ears, muzzle, whiskers, and chest ruff.",
+        "fstop": 5.6,
+        "description": "Portrait close-up of fox head, full ears with headroom, muzzle, nose pores, whiskers, and chest ruff.",
     },
     "qa_eye_macro": {
         "location": (0.14, -0.92, 1.46),
@@ -85,17 +85,32 @@ QA_CAMERAS = {
         "description": "100 mm macro shot targeting right eye cornea, tear line, iris, lashes, and adjacent muzzle fur.",
     },
     "qa_water_edge": {
-        "location": (5.5, -5.2, 1.42),
-        "target": (2.3, -1.85, 0.58),
-        "lens": 35.0,
-        "fstop": 4.0,
-        "description": "Shoreline, stone lantern, shallow pebble shelf, roots dipping into lake, and water refraction.",
+        "location": (6.4, -6.1, 1.85),
+        "target": (2.9, -2.5, 0.30),
+        "lens": 32.0,
+        "fstop": 5.6,
+        "description": "50/50 shoreline framing: shallow jade water shelf, submerged lakebed/pebbles, wet granite shore, and full stone lantern.",
     },
     "qa_canopy": {
-        "location": (-4.8, -6.2, 1.75),
-        "target": (-0.6, 1.0, 4.6),
-        "lens": 35.0,
-        "fstop": 4.0,
-        "description": "Upward angle through gnarled cherry trunk, overarching boughs, foliage clusters, and sky.",
+        "location": (-6.4, -8.8, 2.05),
+        "target": (0.35, 0.35, 4.45),
+        "lens": 28.0,
+        "fstop": 5.6,
+        "description": "Full arching cherry trunk, branch architecture, complete blossom/leaf canopy, and sky.",
+    },
+}
+
+# Normalized [x, y, w, h] ROIs for A3 100% crop SSIM verification in bench.yml
+BENCHMARK_CROP_ROIS = {
+    "qa_wide": {
+        "fur": [0.42, 0.45, 0.16, 0.20],
+        "water": [0.15, 0.72, 0.30, 0.22],
+    },
+    "qa_eye_macro": {
+        "eye": [0.35, 0.30, 0.30, 0.35],
+        "fur": [0.62, 0.35, 0.28, 0.35],
+    },
+    "qa_water_edge": {
+        "water": [0.10, 0.55, 0.75, 0.38],
     },
 }

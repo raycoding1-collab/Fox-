@@ -15,6 +15,7 @@ if str(REPO_ROOT) not in sys.path:
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -29,34 +30,40 @@ def parse_args() -> argparse.Namespace:
 
 
 def check_a8_geometry() -> dict:
-    """Check hero meshes for non-manifold edges, NaN verts, and inverted closed-shell normals."""
+    """Check evaluated hero meshes for non-manifold edges, NaN verts, degenerate faces, and flipped/inconsistent normals."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
     hero_objs = [o for o in bpy.data.objects if o.type == "MESH" and o.get("qa_hero")]
     mesh_reports = []
     all_ok = True
 
     for obj in hero_objs:
         bm = bmesh.new()
-        bm.from_mesh(obj.data)
+        bm.from_object(obj, depsgraph)
         bm.verts.ensure_lookup_table()
         bm.edges.ensure_lookup_table()
         bm.faces.ensure_lookup_table()
 
         non_manifold = sum(1 for e in bm.edges if not e.is_manifold)
+        inconsistent_normal_edges = sum(1 for e in bm.edges if e.is_manifold and not e.is_contiguous)
         nan_verts = sum(
             1 for v in bm.verts
             if any(math.isnan(c) or math.isinf(c) for c in v.co)
         )
+        degenerate_faces = sum(1 for f in bm.faces if f.calc_area() < 1e-10)
         # Signed volume > 0 on a closed manifold shell confirms outward normals
-        signed_vol = float(bm.calc_volume(signed=True)) if non_manifold == 0 else 0.0
-        flipped_normals = (non_manifold == 0) and (signed_vol < 0.0)
+        signed_vol = float(bm.calc_volume(signed=True)) if (non_manifold == 0 and inconsistent_normal_edges == 0) else 0.0
+        inverted_shell = (non_manifold == 0 and inconsistent_normal_edges == 0) and (signed_vol < 0.0)
+        flipped_normals = (inconsistent_normal_edges > 0) or inverted_shell
         bm.free()
 
-        ok = (non_manifold == 0) and (nan_verts == 0) and (not flipped_normals)
+        ok = (non_manifold == 0) and (nan_verts == 0) and (degenerate_faces == 0) and (not flipped_normals)
         all_ok = all_ok and ok
         mesh_reports.append({
             "object": obj.name,
             "non_manifold_edges": non_manifold,
+            "inconsistent_normal_edges": inconsistent_normal_edges,
             "nan_verts": nan_verts,
+            "degenerate_faces": degenerate_faces,
             "signed_volume": round(signed_vol, 5),
             "flipped_normals": flipped_normals,
             "pass": ok,
@@ -65,7 +72,7 @@ def check_a8_geometry() -> dict:
     return {
         "check_id": "A8",
         "name": "Geometry hygiene",
-        "threshold": "0 non-manifold edges, 0 flipped normals, 0 NaN verts on hero meshes",
+        "threshold": "0 non-manifold edges, 0 flipped/inconsistent normals, 0 NaN verts, 0 degenerate faces on evaluated hero meshes",
         "checked_count": len(mesh_reports),
         "pass": len(mesh_reports) > 0 and all_ok,
         "meshes": mesh_reports,
@@ -120,9 +127,9 @@ def check_a9_interpenetration() -> dict:
     for fur in fur_objs:
         mw = fur.matrix_world
         pts = fur.data.points
-        step = max(1, len(pts) // 5000)  # Sample up to 5000 points per curves object for speed
+        step = max(1, len(pts) // 5000)
         for i in range(0, len(pts), step):
-            wpt = mw @ pts[i].co
+            wpt = mw @ pts[i].position
             total_fur_pts += 1
             if any(_point_inside_bvh(bvh_a, wpt) for _, bvh_a in armor_bvhs):
                 inside_fur_pts += 1
@@ -140,8 +147,86 @@ def check_a9_interpenetration() -> dict:
     }
 
 
+def _srgb_to_linear(arr: np.ndarray) -> np.ndarray:
+    return np.where(arr <= 0.04045, arr / 12.92, ((arr + 0.055) / 1.055) ** 2.4)
+
+
+def _inspect_color_socket(socket, visited: set | None = None) -> tuple[bool, list[dict]]:
+    """Recursively audit linear RGB bounds [0.02, 0.90] for constant colors, image textures, ColorRamps, and mixes."""
+    if visited is None:
+        visited = set()
+
+    if not socket.is_linked:
+        val = socket.default_value
+        rgb = [float(val[0]), float(val[1]), float(val[2])]
+        ok = (min(rgb) >= 0.02) and (max(rgb) <= 0.90)
+        return ok, [{"source": "constant", "rgb": [round(c, 4) for c in rgb], "pass": ok}]
+
+    findings: list[dict] = []
+    all_ok = True
+    for link in socket.links:
+        node = link.from_node
+        if node in visited:
+            continue
+        visited.add(node)
+
+        if node.type == "TEX_IMAGE":
+            img = node.image
+            if img is None or len(img.pixels) == 0:
+                all_ok = False
+                findings.append({"source": f"TEX_IMAGE:{node.name}", "error": "Missing or empty image", "pass": False})
+                continue
+            px = np.asarray(img.pixels[:], dtype=np.float32).reshape(-1, img.channels)[:, :3]
+            cs = img.colorspace_settings.name.lower()
+            if "srgb" in cs:
+                px = _srgb_to_linear(np.clip(px, 0.0, 1.0))
+            p_lo = float(np.percentile(px, 0.5))
+            p_hi = float(np.percentile(px, 99.5))
+            ok = (p_lo >= 0.02) and (p_hi <= 0.90)
+            all_ok = all_ok and ok
+            findings.append({
+                "source": f"TEX_IMAGE:{img.name}",
+                "colorspace": img.colorspace_settings.name,
+                "p0_5_linear": round(p_lo, 4),
+                "p99_5_linear": round(p_hi, 4),
+                "pass": ok,
+            })
+        elif node.type == "VALTORGB":
+            stop_rgbs = [[float(el.color[0]), float(el.color[1]), float(el.color[2])] for el in node.color_ramp.elements]
+            lo = min(min(c) for c in stop_rgbs)
+            hi = max(max(c) for c in stop_rgbs)
+            ok = (lo >= 0.02) and (hi <= 0.90)
+            all_ok = all_ok and ok
+            findings.append({"source": f"VALTORGB:{node.name}", "min_rgb": round(lo, 4), "max_rgb": round(hi, 4), "pass": ok})
+        elif node.type == "RGB":
+            c = node.outputs[0].default_value
+            rgb = [float(c[0]), float(c[1]), float(c[2])]
+            ok = (min(rgb) >= 0.02) and (max(rgb) <= 0.90)
+            all_ok = all_ok and ok
+            findings.append({"source": f"RGB:{node.name}", "rgb": [round(v, 4) for v in rgb], "pass": ok})
+        elif node.type in ("MIX", "MIX_RGB", "HUE_SAT", "BRIGHTCONTRAST", "GAMMA", "REROUTE"):
+            color_inputs = [inp for inp in node.inputs if inp.type == "RGBA"]
+            if not color_inputs:
+                all_ok = False
+                findings.append({"source": f"{node.type}:{node.name}", "error": "No RGBA inputs to audit", "pass": False})
+            for cin in color_inputs:
+                sub_ok, sub_f = _inspect_color_socket(cin, visited)
+                all_ok = all_ok and sub_ok
+                findings.extend(sub_f)
+        else:
+            # Never auto-pass unknown/uninspectable procedural shader graphs
+            all_ok = False
+            findings.append({
+                "source": f"{node.type}:{node.name}",
+                "error": "Uninspectable procedural Base Color node; clamp/verify via explicit ColorRamp or texture",
+                "pass": False,
+            })
+
+    return all_ok, findings
+
+
 def check_a10_materials() -> dict:
-    """Audit linear albedo of every non-metal Principled BSDF (must be within [0.02, 0.90])."""
+    """Audit linear albedo of every non-metal Principled BSDF (including linked textures/ramps) and Principled Hair BSDF."""
     mat_reports = []
     all_ok = True
 
@@ -149,36 +234,35 @@ def check_a10_materials() -> dict:
         if mat.node_tree is None:
             continue
         for node in mat.node_tree.nodes:
-            if node.type != "BSDF_PRINCIPLED":
-                continue
-            metallic = float(node.inputs["Metallic"].default_value)
-            if metallic >= 0.5:
-                continue  # Metals exempt from dielectric albedo bounds
-
-            base_inp = node.inputs["Base Color"]
-            if not base_inp.is_linked:
-                r, g, b = [float(base_inp.default_value[i]) for i in range(3)]
-                min_c, max_c = min(r, g, b), max(r, g, b)
-                ok = (min_c >= 0.02) and (max_c <= 0.90)
+            if node.type == "BSDF_PRINCIPLED":
+                met_inp = node.inputs["Metallic"]
+                # Only skip pure metals (unlinked Metallic >= 0.5). Linked metallic maps have dielectric zones and MUST be audited.
+                if (not met_inp.is_linked) and float(met_inp.default_value) >= 0.5:
+                    continue
+                ok, details = _inspect_color_socket(node.inputs["Base Color"])
                 all_ok = all_ok and ok
                 mat_reports.append({
                     "material": mat.name,
                     "node": node.name,
-                    "rgb": [round(r, 4), round(g, 4), round(b, 4)],
+                    "metallic_linked": met_inp.is_linked,
+                    "sources": details,
                     "pass": ok,
                 })
-            else:
-                mat_reports.append({
-                    "material": mat.name,
-                    "node": node.name,
-                    "linked": True,
-                    "pass": True,
-                })
+            elif node.type == "BSDF_HAIR_PRINCIPLED":
+                if node.parametrization == "COLOR" and "Color" in node.inputs:
+                    ok, details = _inspect_color_socket(node.inputs["Color"])
+                    all_ok = all_ok and ok
+                    mat_reports.append({
+                        "material": mat.name,
+                        "node": node.name,
+                        "sources": details,
+                        "pass": ok,
+                    })
 
     return {
         "check_id": "A10",
         "name": "Material plausibility",
-        "threshold": "All non-metal linear albedos in [0.02, 0.90]",
+        "threshold": "All non-metal linear albedos (constants, textures, ramps, hair) in [0.02, 0.90]",
         "checked_count": len(mat_reports),
         "pass": len(mat_reports) > 0 and all_ok,
         "materials": mat_reports,
@@ -290,8 +374,9 @@ def main() -> int:
 
     for k, c in report["checks"].items():
         print(f"[{k}] {'PASS' if c['pass'] else 'FAIL'} — {c['name']}")
-    return 0 if overall else 1
+    if not overall:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
