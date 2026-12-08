@@ -59,8 +59,8 @@ def _add_tube_spline(
         for s in range(segs):
             ang = 2.0 * math.pi * s / segs
             # Organic ancient trunk bark fluting & gnarl near base
-            flute = 1.0 + flute_amp * (1.0 - 0.65 * t_frac) * math.sin(4.0 * ang + t_frac * 5.0 + seed)
-            gnarl = 1.0 + 0.08 * noise.noise(pt * 1.4 + Vector((seed, s * 0.3, 0.0)))
+            flute = 1.0 + flute_amp * (1.0 - 0.55 * t_frac) * math.sin(4.0 * ang + t_frac * 6.5 + seed)
+            gnarl = 1.0 + 0.13 * noise.noise(pt * 1.85 + Vector((seed, s * 0.35, 0.0)))
             r_eff = max(0.005, rad * flute * gnarl)
             offset = (n * math.cos(ang) + b * math.sin(ang)) * r_eff
             ring.append(bm.verts.new(pt + offset))
@@ -179,9 +179,13 @@ def _build_canopy_gn_object(
     rng = random.Random(seed)
     verts = []
     for tip_pos, tip_dir in twig_points:
-        # Lush billowing cloud of 18 organic blossom/leaf clusters per terminal twig tip
-        for _ in range(18):
-            jitter = Vector((rng.gauss(0.0, 0.34), rng.gauss(0.0, 0.34), rng.gauss(0.08, 0.22)))
+        # Lush billowing cloud tightly anchored to real twigs (zero detached floating tufts!)
+        for _ in range(14):
+            jitter = Vector((
+                max(-0.34, min(0.34, rng.gauss(0.0, 0.19))),
+                max(-0.34, min(0.34, rng.gauss(0.0, 0.19))),
+                max(-0.22, min(0.28, rng.gauss(0.05, 0.14))),
+            ))
             verts.append(tip_pos + jitter)
 
     mesh = bpy.data.meshes.new(f"{name}_Points_Mesh")
@@ -353,78 +357,79 @@ def build_cherry_tree(
 
     # 1. Seven thick gnarled buttress roots gripping island boulders & dipping into the shallow lake
     root_targets = [
-        (Vector((-3.85,  2.35, -0.18)), 0.22, 0.045),  # dips into NW water edge
-        (Vector((-3.75,  0.25, -0.15)), 0.21, 0.040),  # dips into W water edge
-        (Vector((-2.65, -1.20,  0.16)), 0.19, 0.035),  # grips front-left mossy boulders
-        (Vector((-0.95,  0.35,  0.28)), 0.18, 0.032),  # snakes behind fox clearing
-        (Vector((-0.85,  2.85,  0.04)), 0.20, 0.042),  # reaches toward N shoreline
-        (Vector((-2.35,  3.55, -0.22)), 0.18, 0.038),  # dips into N lake edge
-        (Vector((-1.40,  1.65,  0.22)), 0.16, 0.030),  # grips rear boulder
+        (Vector((-3.85,  2.35, -0.18)), 0.24, 0.045),  # dips into NW water edge
+        (Vector((-3.75,  0.25, -0.15)), 0.23, 0.040),  # dips into W water edge
+        (Vector((-2.65, -1.20,  0.16)), 0.21, 0.035),  # grips front-left mossy boulders
+        (Vector((-0.95,  0.35,  0.28)), 0.20, 0.032),  # snakes behind fox clearing
+        (Vector((-0.85,  2.85,  0.04)), 0.22, 0.042),  # reaches toward N shoreline
+        (Vector((-2.35,  3.55, -0.22)), 0.20, 0.038),  # dips into N lake edge
+        (Vector((-1.40,  1.65,  0.22)), 0.18, 0.030),  # grips rear boulder
     ]
     for r_idx, (end_pt, r0, r1) in enumerate(root_targets):
-        start_pt = base + Vector((0.0, 0.0, 0.42)) + (end_pt - base).normalized() * 0.16
+        start_pt = base + Vector((0.0, 0.0, 0.45))
         mid1 = start_pt.lerp(end_pt, 0.33) + Vector((0.0, 0.0, 0.24))
         mid2 = start_pt.lerp(end_pt, 0.68) + Vector((rng.uniform(-0.18, 0.18), rng.uniform(-0.18, 0.18), 0.10))
         pts = _sample_cubic(start_pt, mid1, mid2, end_pt, steps=10)
         rads = [r0 * (1.0 - t) ** 0.8 + r1 * t for t in [i / 10.0 for i in range(11)]]
-        _add_tube_spline(bm, pts, rads, segs=8, flute_amp=0.14, seed=r_idx * 1.7)
+        _add_tube_spline(bm, pts, rads, segs=8, flute_amp=0.18, seed=r_idx * 1.7)
 
     # 2. Centuries-old leaning, arching sculptural main trunk (leaning right & slightly forward over the fox!)
-    t_p0 = base + Vector((0.0, 0.0, -0.15))
+    t_p0 = base + Vector((0.0, 0.0, -0.18))
     t_p1 = base + Vector((0.35, -0.10, 1.05))
     t_p2 = base + Vector((1.05, -0.35, 2.05))
-    t_p3 = base + Vector((1.65, -0.55, 2.85))  # crown fork right above rear-left of fox
-    trunk_pts = _sample_cubic(t_p0, t_p1, t_p2, t_p3, steps=16)
-    trunk_rads = [0.46 * (1.0 - 0.56 * (i / 16.0)) ** 0.9 for i in range(17)]
-    _add_tube_spline(bm, trunk_pts, trunk_rads, segs=14, flute_amp=0.16, seed=0.4)
+    t_p3 = base + Vector((1.72, -0.58, 2.95))  # crown fork extending cleanly inside bough collar
+    trunk_pts = _sample_cubic(t_p0, t_p1, t_p2, t_p3, steps=18)
+    trunk_rads = [0.48 * (1.0 - 0.50 * (i / 18.0)) ** 0.88 for i in range(19)]
+    _add_tube_spline(bm, trunk_pts, trunk_rads, segs=16, flute_amp=0.22, seed=0.4)
 
-    # 3. Five sculptural primary boughs reaching over the fox and past the eastern shoreline over the lake
+    # 3. Five sculptural primary boughs anchored deep inside the main trunk fork (ZERO subsurf seam gaps!)
     # (start_t_on_trunk, p1_off, p2_off, end_pt, r_start, r_end, sub_count)
     bough_specs = [
         # Hero overarching lakeward bough — sweeps low and dramatically across fox out over jade water
-        (0.95, Vector((1.25, -0.25, 0.72)), Vector((2.65, -0.40, 0.58)), Vector((4.25, -0.55, 3.05)), 0.21, 0.042, 6),
+        (0.84, Vector((1.25, -0.25, 0.78)), Vector((2.65, -0.40, 0.62)), Vector((4.25, -0.55, 3.05)), 0.25, 0.044, 6),
         # High dramatic central arching crown bough — sets ~6.75 m total height (A11 target 6.8 m)
-        (1.00, Vector((0.70,  0.15, 1.35)), Vector((1.95, -0.10, 2.65)), Vector((3.20, -0.35, 6.20)), 0.19, 0.036, 6),
+        (0.88, Vector((0.70,  0.15, 1.38)), Vector((1.95, -0.10, 2.65)), Vector((3.20, -0.35, 6.20)), 0.23, 0.038, 6),
         # Upper-left sculptural counter-balance bough
-        (0.88, Vector((-0.85,  0.45, 1.15)), Vector((-1.95,  0.75, 2.25)), Vector((-3.25,  1.05, 5.75)), 0.18, 0.035, 5),
+        (0.78, Vector((-0.85,  0.45, 1.18)), Vector((-1.95,  0.75, 2.25)), Vector((-3.25,  1.05, 5.75)), 0.22, 0.036, 5),
         # Rear-north arching bough framing the mountain vista
-        (0.92, Vector((0.35,  1.15, 1.05)), Vector((1.10,  2.35, 1.85)), Vector((1.95,  3.55, 4.95)), 0.16, 0.032, 5),
+        (0.82, Vector((0.35,  1.15, 1.08)), Vector((1.10,  2.35, 1.85)), Vector((1.95,  3.55, 4.95)), 0.20, 0.034, 5),
         # Front-left low dramatic branch framing foreground shoreline
-        (0.75, Vector((-0.65, -0.95, 0.75)), Vector((-1.55, -1.95, 1.25)), Vector((-2.45, -2.85, 3.65)), 0.15, 0.030, 4),
+        (0.68, Vector((-0.65, -0.95, 0.78)), Vector((-1.55, -1.95, 1.25)), Vector((-2.45, -2.85, 3.65)), 0.19, 0.032, 4),
     ]
 
     for b_idx, (t_start, o1, o2, end_abs, r0, r1, sub_n) in enumerate(bough_specs):
-        s_idx = min(len(trunk_pts) - 1, int(t_start * (len(trunk_pts) - 1)))
-        p0 = trunk_pts[s_idx]
-        p1 = p0 + o1
-        p2 = p0 + o2
-        b_pts = _sample_cubic(p0, p1, p2, end_abs, steps=12)
-        b_rads = [r0 * (1.0 - i / 12.0) + r1 * (i / 12.0) for i in range(13)]
-        _add_tube_spline(bm, b_pts, b_rads, segs=10, flute_amp=0.10, seed=10.0 + b_idx * 2.3)
+        s_idx = min(len(trunk_pts) - 2, max(1, int(t_start * (len(trunk_pts) - 1))))
+        # Embed start point cleanly 18 cm backward along trunk centerline so collar welds seamlessly!
+        t_dir_tr = (trunk_pts[s_idx + 1] - trunk_pts[s_idx - 1]).normalized()
+        p0 = trunk_pts[s_idx] - t_dir_tr * 0.18
+        p1 = trunk_pts[s_idx] + o1
+        p2 = trunk_pts[s_idx] + o2
+        b_pts = _sample_cubic(p0, p1, p2, end_abs, steps=14)
+        b_rads = [r0 * (1.0 - i / 14.0) + r1 * (i / 14.0) for i in range(15)]
+        _add_tube_spline(bm, b_pts, b_rads, segs=12, flute_amp=0.14, seed=10.0 + b_idx * 2.3)
 
-        # Secondary limbs branching organically off each primary bough
+        # Secondary limbs branching organically off each primary bough (also embedded 10cm inside bough!)
         for s_i in range(sub_n):
-            frac = 0.28 + 0.66 * (s_i / max(1, sub_n - 1))
-            k = min(len(b_pts) - 2, int(frac * (len(b_pts) - 1)))
-            sp0 = b_pts[k]
-            b_dir = (b_pts[k + 1] - b_pts[k]).normalized()
+            frac = 0.26 + 0.68 * (s_i / max(1, sub_n - 1))
+            k = min(len(b_pts) - 2, max(1, int(frac * (len(b_pts) - 1))))
+            b_dir = (b_pts[k + 1] - b_pts[k - 1]).normalized()
+            sp0 = b_pts[k] - b_dir * 0.10
             side = 1.0 if (s_i % 2 == 0) else -1.0
             lat = Vector((-b_dir.y * side, b_dir.x * side, 0.0)).normalized()
             length = rng.uniform(1.15, 1.95) * (1.15 - 0.35 * frac)
             lift = rng.uniform(0.32, 0.88) if (b_idx != 0 or s_i < 3) else rng.uniform(0.05, 0.42)
 
             s_dir = (b_dir * 0.65 + lat * rng.uniform(0.55, 0.95) + Vector((0.0, 0.0, lift))).normalized()
-            sp3 = sp0 + s_dir * length
-            # Clamp highest canopy tips cleanly to ~6.78 m so A11 height stays dead-on 6.8 m (+/-10%)
+            sp3 = b_pts[k] + s_dir * length
             if sp3.z > 6.72:
                 sp3.z = 6.72 - rng.uniform(0.0, 0.25)
-            sp1 = sp0 + (s_dir + Vector((0.0, 0.0, 0.22))).normalized() * (length * 0.35)
-            sp2 = sp0 + (s_dir + Vector((rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2), 0.12))).normalized() * (length * 0.72)
+            sp1 = b_pts[k] + (s_dir + Vector((0.0, 0.0, 0.22))).normalized() * (length * 0.35)
+            sp2 = b_pts[k] + (s_dir + Vector((rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2), 0.12))).normalized() * (length * 0.72)
             s_pts = _sample_cubic(sp0, sp1, sp2, sp3, steps=8)
-            sr0 = b_rads[k] * 0.68
-            sr1 = max(0.014, sr0 * 0.24)
+            sr0 = b_rads[k] * 0.76
+            sr1 = max(0.015, sr0 * 0.24)
             s_rads = [sr0 * (1.0 - i / 8.0) + sr1 * (i / 8.0) for i in range(9)]
-            _add_tube_spline(bm, s_pts, s_rads, segs=7, flute_amp=0.05, seed=30.0 + b_idx * 9 + s_i)
+            _add_tube_spline(bm, s_pts, s_rads, segs=8, flute_amp=0.07, seed=30.0 + b_idx * 9 + s_i)
 
             twig_tips.append((s_pts[-1], (s_pts[-1] - s_pts[-2]).normalized()))
             twig_tips.append((s_pts[-3], (s_pts[-3] - s_pts[-4]).normalized()))
@@ -432,23 +437,25 @@ def build_cherry_tree(
             # Tertiary fine gnarled twigs for lacy Japanese cherry silhouette
             for tw_i in range(3):
                 tk = 3 + tw_i * 2
-                tp0 = s_pts[min(len(s_pts) - 2, tk)]
-                t_base_dir = (s_pts[min(len(s_pts) - 1, tk + 1)] - tp0).normalized()
+                tp_base = s_pts[min(len(s_pts) - 2, tk)]
+                t_base_dir = (s_pts[min(len(s_pts) - 1, tk + 1)] - tp_base).normalized()
+                tp0 = tp_base - t_base_dir * 0.05
                 tside = 1.0 if (tw_i % 2 == 0) else -1.0
                 tlat = Vector((-t_base_dir.y * tside, t_base_dir.x * tside, 0.0)).normalized()
                 t_dir = (t_base_dir * 0.55 + tlat * rng.uniform(0.45, 0.85) + Vector((0.0, 0.0, rng.uniform(0.15, 0.55)))).normalized()
                 t_len = rng.uniform(0.55, 0.98)
-                tp3 = tp0 + t_dir * t_len
+                tp3 = tp_base + t_dir * t_len
                 if tp3.z > 6.76:
                     tp3.z = 6.76 - rng.uniform(0.0, 0.18)
-                tp1 = tp0 + t_dir * (t_len * 0.45) + Vector((0.0, 0.0, 0.08))
-                tp2 = tp0 + t_dir * (t_len * 0.78) + Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0.04))
+                tp1 = tp_base + t_dir * (t_len * 0.45) + Vector((0.0, 0.0, 0.08))
+                tp2 = tp_base + t_dir * (t_len * 0.78) + Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0.04))
                 t_pts = _sample_cubic(tp0, tp1, tp2, tp3, steps=5)
-                tr0 = s_rads[min(len(s_rads) - 1, tk)] * 0.65
-                t_rads = [max(0.006, tr0 * (1.0 - 0.72 * (i / 5.0))) for i in range(6)]
-                _add_tube_spline(bm, t_pts, t_rads, segs=5, flute_amp=0.0, seed=100.0 + tw_i)
+                tr0 = s_rads[min(len(s_rads) - 1, tk)] * 0.72
+                t_rads = [max(0.007, tr0 * (1.0 - 0.72 * (i / 5.0))) for i in range(6)]
+                _add_tube_spline(bm, t_pts, t_rads, segs=6, flute_amp=0.0, seed=100.0 + tw_i)
                 twig_tips.append((t_pts[-1], t_dir))
                 twig_tips.append((t_pts[-2], t_dir))
+                twig_tips.append((t_pts[-3], t_dir))
 
         # Add terminal twigs on primary bough tip
         twig_tips.append((b_pts[-1], (b_pts[-1] - b_pts[-2]).normalized()))

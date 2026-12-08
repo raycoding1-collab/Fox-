@@ -156,7 +156,7 @@ def main() -> int:
     args = parser.parse_args()
 
     torch.set_num_threads(max(1, torch.get_num_threads()))
-    dtype = torch.bfloat16 if torch.cpu.is_bf16_supported() else torch.float32
+    dtype = torch.bfloat16
     print(f"CPU threads={torch.get_num_threads()}, dtype={dtype}")
 
     rembg = BackgroundRemover()

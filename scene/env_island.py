@@ -140,7 +140,7 @@ def build_lake_and_bed(
 
     # 2. Lake_Bed: shallow visible pebble shelf (r = 3.5..11.5 m, z = -0.16..-0.75 m) dropping into dark depth (-6.2 m)
     bm_b = bmesh.new()
-    bed_radii = [2.0, 3.8, 4.8, 6.0, 7.5, 9.2, 11.2, 14.0, 18.5, 28.0, 50.0, 100.0, 225.0]
+    bed_radii = [2.0, 3.8, 4.8, 6.0, 7.5, 9.2, 11.2, 14.0, 18.5, 28.0, 50.0, 100.0, 180.0, 320.0]
     cb_top = bm_b.verts.new((0.0, 0.0, -0.40))
     cb_bot = bm_b.verts.new((0.0, 0.0, -8.0))
     b_rings = []
@@ -275,24 +275,24 @@ def build_shoreline_boulders(collection: bpy.types.Collection, mat_boulder: bpy.
     # Curated placement matching mood board: bold mossy granite anchoring tree roots, scalloped shore, lantern, and shallow water
     # (name, x, y, z_offset, scale_xyz, rot_z_deg, mesh_idx)
     placements = [
-        ("Boulder_TreeRoot_L",    -2.62,  0.48, -0.02, (1.18, 0.96, 0.62),  22.0, 0),
-        ("Boulder_TreeRoot_R",    -1.42,  2.02, -0.04, (1.02, 0.84, 0.56), 118.0, 1),
-        ("Boulder_TreeRoot_Back", -2.95,  1.88, -0.06, (1.10, 0.88, 0.58), 204.0, 2),
-        ("Boulder_Shore_FrontL",  -2.25, -2.55, -0.06, (1.12, 0.86, 0.58),  48.0, 2),
-        ("Boulder_Shore_FrontL2", -3.15, -1.78, -0.08, (0.95, 0.78, 0.48), 112.0, 3),
-        ("Boulder_Shore_FrontC",  -0.78, -3.52, -0.08, (0.94, 0.72, 0.44), 165.0, 3),
-        ("Boulder_Shore_FrontC2",  0.35, -3.72, -0.10, (0.76, 0.60, 0.36),  28.0, 1),
-        ("Boulder_Shore_FrontR",   1.32, -3.12, -0.06, (1.06, 0.82, 0.52), 240.0, 0),
+        ("Boulder_TreeRoot_L",    -2.62,  0.48, -0.04, (1.18, 0.96, 0.62),  22.0, 0),
+        ("Boulder_TreeRoot_R",    -1.42,  2.02, -0.06, (1.02, 0.84, 0.56), 118.0, 1),
+        ("Boulder_TreeRoot_Back", -2.95,  1.88, -0.08, (1.10, 0.88, 0.58), 204.0, 2),
+        ("Boulder_Shore_FrontL",  -2.25, -2.55, -0.10, (1.10, 0.86, 0.54),  48.0, 2),
+        ("Boulder_Shore_FrontL2", -3.15, -1.78, -0.18, (0.92, 0.78, 0.42), 215.0, 0),
+        ("Boulder_Shore_FrontC",  -0.78, -3.52, -0.10, (0.94, 0.72, 0.44), 165.0, 1),
+        ("Boulder_Shore_FrontC2",  0.35, -3.72, -0.12, (0.76, 0.60, 0.36),  28.0, 1),
+        ("Boulder_Shore_FrontR",   1.32, -3.12, -0.08, (1.06, 0.82, 0.52), 240.0, 0),
         ("Boulder_LanternBase",    2.35, -1.65, -0.14, (0.78, 0.72, 0.28),  35.0, 1),
-        ("Boulder_LanternSide",    3.28, -2.18, -0.12, (0.92, 0.74, 0.46), 145.0, 2),
-        ("Boulder_Water_East1",    3.88, -0.92, -0.10, (0.92, 0.72, 0.50),  85.0, 2),
-        ("Boulder_Water_East2",    4.65,  0.45, -0.12, (0.78, 0.64, 0.40), 192.0, 3),
-        ("Boulder_Water_East3",    3.55,  1.45, -0.08, (0.98, 0.78, 0.48),  52.0, 0),
-        ("Boulder_Shore_NorthE",   2.55,  2.52, -0.06, (1.18, 0.94, 0.60), 310.0, 0),
-        ("Boulder_Shore_North",    0.15,  3.52, -0.06, (1.22, 0.90, 0.58),  15.0, 1),
-        ("Boulder_Shore_NorthW",  -1.35,  3.62, -0.08, (1.04, 0.82, 0.52),  96.0, 3),
-        ("Boulder_Shore_West1",   -3.68,  1.52, -0.08, (1.12, 0.88, 0.56), 140.0, 2),
-        ("Boulder_Shore_West2",   -3.78, -0.82, -0.08, (1.02, 0.82, 0.50), 275.0, 3),
+        ("Boulder_LanternSide",    3.28, -2.18, -0.14, (0.92, 0.74, 0.46), 145.0, 2),
+        ("Boulder_Water_East1",    3.88, -0.92, -0.12, (0.92, 0.72, 0.50),  85.0, 2),
+        ("Boulder_Water_East2",    4.65,  0.45, -0.14, (0.78, 0.64, 0.40), 192.0, 1),
+        ("Boulder_Water_East3",    3.55,  1.45, -0.10, (0.98, 0.78, 0.48),  52.0, 0),
+        ("Boulder_Shore_NorthE",   2.55,  2.52, -0.08, (1.18, 0.94, 0.60), 310.0, 0),
+        ("Boulder_Shore_North",    0.15,  3.52, -0.08, (1.22, 0.90, 0.58),  15.0, 1),
+        ("Boulder_Shore_NorthW",  -1.35,  3.62, -0.10, (1.04, 0.82, 0.52),  96.0, 2),
+        ("Boulder_Shore_West1",   -3.68,  1.52, -0.12, (1.12, 0.88, 0.52), 140.0, 2),
+        ("Boulder_Shore_West2",   -3.78, -0.82, -0.18, (0.96, 0.78, 0.44), 115.0, 1),
         ("Boulder_Water_SouthW",  -3.45, -3.55, -0.16, (0.74, 0.60, 0.36),  62.0, 0),
         ("Boulder_Water_SouthE",   2.75, -3.85, -0.18, (0.68, 0.56, 0.32), 288.0, 1),
         ("Boulder_Water_NorthE",   4.22,  2.78, -0.14, (0.86, 0.68, 0.42), 215.0, 1),

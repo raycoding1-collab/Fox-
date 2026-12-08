@@ -29,9 +29,9 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
 
     # (season_idx, name, hdri_id, peak_strength, tint_rgb, z_rot_rad)
     season_specs = [
-        (0, "spring", "kloofendal_misty_morning_puresky", 0.92, (1.08, 1.00, 0.96), math.radians(155)),
-        (1, "summer", "kloofendal_48d_partly_cloudy_puresky", 1.02, (1.00, 0.99, 0.95), math.radians(110)),
-        (2, "autumn", "belfast_sunset_puresky", 0.95, (1.02, 0.88, 0.78), math.radians(72)),
+        (0, "spring", "kloofendal_misty_morning_puresky", 0.58, (1.02, 0.96, 1.00), math.radians(155)),
+        (1, "summer", "kloofendal_48d_partly_cloudy_puresky", 0.92, (1.00, 0.99, 0.95), math.radians(110)),
+        (2, "autumn", "belfast_sunset_puresky", 0.88, (1.02, 0.88, 0.78), math.radians(72)),
         (3, "winter", "kloppenheim_02_puresky", 0.36, (0.48, 0.68, 1.22), math.radians(175)),
     ]
 
@@ -118,24 +118,24 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
 def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     """Create directional seasonal key Sun lamp + subtle radial low-lying lake mist volume."""
     sun_data = bpy.data.lights.new(name="Key_Sun_Seasonal", type="SUN")
-    sun_data.energy = 4.2
-    sun_data.angle = math.radians(2.2)
-    sun_data.color = (1.0, 0.90, 0.78)
+    sun_data.energy = 6.0
+    sun_data.angle = math.radians(2.0)
+    sun_data.color = (1.0, 0.87, 0.70)
     sun_obj = bpy.data.objects.new("Key_Sun_Seasonal", sun_data)
     collection.objects.link(sun_obj)
     sun_obj.location = (0.0, 0.0, 25.0)
 
     # (frame, energy, color_rgb, rot_x_deg, rot_z_deg, angle_deg)
     sun_keys = [
-        (1,    4.2, (1.00, 0.90, 0.78), 73.0, -125.0, 2.2),  # Spring warm peach-gold morning sun
-        (576,  4.2, (1.00, 0.90, 0.78), 73.0, -125.0, 2.2),
-        (865,  4.0, (1.00, 0.97, 0.90), 44.0, -110.0, 1.5),  # Summer crisp sun -> warm golden dusk
-        (1440, 2.8, (1.00, 0.78, 0.50), 75.0,  -90.0, 2.4),
-        (1729, 4.6, (1.00, 0.72, 0.38), 80.0,  -62.0, 2.2),  # Autumn low golden backlight & god rays
-        (2304, 4.6, (1.00, 0.72, 0.38), 80.0,  -62.0, 2.2),
-        (2593, 0.58,(0.54, 0.74, 1.00), 60.0, -148.0, 3.6),  # Winter crisp blue-hour moonlight
-        (3168, 0.58,(0.54, 0.74, 1.00), 60.0, -148.0, 3.6),
-        (3456, 4.2, (1.00, 0.90, 0.78), 73.0, -125.0, 2.2),  # Seamless loop back to Spring
+        (1,    6.0, (1.00, 0.87, 0.70), 75.0,  -62.0, 2.0),  # Spring warm golden morning side-backlight
+        (576,  6.0, (1.00, 0.87, 0.70), 75.0,  -62.0, 2.0),
+        (865,  4.4, (1.00, 0.97, 0.90), 44.0, -110.0, 1.4),  # Summer crisp sun -> warm golden dusk
+        (1440, 3.0, (1.00, 0.78, 0.50), 75.0,  -90.0, 2.2),
+        (1729, 5.2, (1.00, 0.70, 0.36), 80.0,  -62.0, 2.0),  # Autumn low golden backlight & god rays
+        (2304, 5.2, (1.00, 0.70, 0.36), 80.0,  -62.0, 2.0),
+        (2593, 0.62,(0.54, 0.74, 1.00), 60.0, -148.0, 3.4),  # Winter crisp blue-hour moonlight
+        (3168, 0.62,(0.54, 0.74, 1.00), 60.0, -148.0, 3.4),
+        (3456, 6.0, (1.00, 0.87, 0.70), 75.0,  -62.0, 2.0),  # Seamless loop back to Spring
     ]
     for f, energy, col, rx, rz, ang in sun_keys:
         sun_data.energy = energy
@@ -147,8 +147,8 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
         sun_obj.rotation_euler = (math.radians(rx), 0.0, math.radians(rz))
         sun_obj.keyframe_insert("rotation_euler", frame=f)
 
-    # Soft wide cylindrical lake mist volume (radius 180m, height 10m -> zero visible box edges!)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=180.0, depth=10.0, location=(0.0, 0.0, 5.0))
+    # Soft wide cylindrical lake mist volume (radius 230m, height 14m -> silky horizon blending, zero box edges!)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=230.0, depth=14.0, location=(0.0, 0.0, 7.0))
     mist = bpy.context.active_object
     mist.name = "Lake_Mist_Volume"
     for c in list(mist.users_collection):
@@ -167,12 +167,12 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(geom.outputs["Position"], sep.inputs["Vector"])
 
-    # Gentle vertical falloff (z = 0..8m) + smooth radial fade near center & outer rim
+    # Gentle vertical falloff (z = 0..13m) + smooth radial fade near center & outer rim
     hf = nt.nodes.new("ShaderNodeMapRange")
     hf.clamp = True
     hf.interpolation_type = "SMOOTHSTEP"
     hf.inputs["From Min"].default_value = 0.0
-    hf.inputs["From Max"].default_value = 8.5
+    hf.inputs["From Max"].default_value = 13.0
     hf.inputs["To Min"].default_value = 1.0
     hf.inputs["To Max"].default_value = 0.0
     nt.links.new(sep.outputs["Z"], hf.inputs["Value"])
@@ -186,14 +186,14 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
 
     r_in = nt.nodes.new("ShaderNodeMapRange")
     r_in.clamp = True
-    r_in.inputs["From Min"].default_value = 6.0
-    r_in.inputs["From Max"].default_value = 28.0
+    r_in.inputs["From Min"].default_value = 8.0
+    r_in.inputs["From Max"].default_value = 34.0
     nt.links.new(rlen.outputs["Value"], r_in.inputs["Value"])
 
     r_out = nt.nodes.new("ShaderNodeMapRange")
     r_out.clamp = True
-    r_out.inputs["From Min"].default_value = 135.0
-    r_out.inputs["From Max"].default_value = 178.0
+    r_out.inputs["From Min"].default_value = 165.0
+    r_out.inputs["From Max"].default_value = 225.0
     r_out.inputs["To Min"].default_value = 1.0
     r_out.inputs["To Max"].default_value = 0.0
     nt.links.new(rlen.outputs["Value"], r_out.inputs["Value"])
