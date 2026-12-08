@@ -32,14 +32,27 @@ No criterion may be marked `PASS` without saved evidence under `qa/evidence/<gat
 
 ---
 
+## Gate 1 — Look Development & Concept Art
+
+| ID | Criterion | Method | Threshold | Measured Result | Evidence Path | Status | Date |
+|---|---|---|---|---|---|---|---|
+| G1-BOARD | Mood board & Option B alternative sketch | High-res visual concept plates | Clear creative target for 4 seasons & Option B documented | Locked 4-season mood board + Option B quadruped sketch archived | `qa/evidence/gate-1/mood_board.jpg`, `qa/evidence/gate-1/option_b_sketch.jpg` | PASS | 2026-12-08 |
+| G1-TURN | Option A 5-view orthographic turnaround (Front, 3/4, Side, Back, Face Close-up) | Built-in generator + visual audit | Identical design from every angle, neutral backdrop, consistent lighting | All 5 views pixel-consistent (6-tier do-maru, 6-tier sode, 4-tier kusazuri, indigo odoshi, brass Fox+Sakura mon, kabuto on flat stone, katana, tail) | `qa/evidence/gate-1/option_a_turnaround_sheet.jpg`, `qa/evidence/gate-1/option_a_turnaround_*.jpg` | PASS | 2026-12-08 |
+| G1-SEASONS | Four season key frames + four mid-transition concept frames | High-res concept plates | All 4 seasons & 4 ring-front transitions readable in wide shot | Spring, Summer, Autumn, Winter + Thaw, Hanafubuki, Ink, Iai archived | `qa/evidence/gate-1/seasons_4panel_sheet.jpg`, `qa/evidence/gate-1/transitions_4panel_sheet.jpg` | PASS | 2026-12-08 |
+| G1-VT | View transform selection (`AgX` vs `ACES 2.0`) | Blender 5.2 Cycles 4-season A/B renders + Fresh Critic (Rule 2) | Select transform scoring higher for photorealism & mood across all 4 seasons | **`AgX` locked (`9.0/10`)** over `ACES 2.0` (`7.4/10`): superior pastel sakura/white fur roll-off and zero Summer/Autumn/Winter shadow crush | `qa/evidence/gate-1/agx_vs_aces2_4seasons.jpg`, `qa/evidence/gate-1/critic_review.md`, `DECISIONS.md` | PASS | 2026-12-08 |
+| C12 | Concept consistency (Layer C Independent Critic) | Fresh-context critic (`b432160a2594513d842deb90667e355d`) | `>= 9 / 10` | **9 / 10** (`0` blocking flaws; canonical turnaround prop/leaf/whisker guardrails logged for 3D) | `qa/evidence/gate-1/critic_review.md` | PASS | 2026-12-08 |
+| C-G1 | Layer C independent critic (Gate 1 Lookdev: C7, C8, C9, C10) | Fresh-context critic (`b432160a2594513d842deb90667e355d`) | `>= 9 / 10` on every relevant line | **PASS:** `C12: 9/10`, `C7: 9.5/10`, `C8: 9/10`, `C9: 9/10`, `C10: 9/10` (`0` blocking flaws; 6 minor downstream notes) | `qa/evidence/gate-1/critic_review.md` | PASS | 2026-12-08 |
+
+---
+
 ## Upcoming Gates Summary
 
 | Gate | Phase | Key Criteria | Tag | Status |
 |---|---|---|---|---|
 | Gate 0 | Setup | Audit, 960x540 runner preview, 43/43 QA self-check, live dry-run, A1–A14, D1/D2 tooling, B1, Critic >= 9 | `gate-0` | **PASS** |
-| Gate 1 | Look Development | Mood board, Option A turnaround + Option B sketch, 4 seasons + 4 transitions, AgX vs ACES 2.0, C12 >= 9 | `gate-1` | PENDING |
-| Gate 2 | Environment | 9 m island, jade lake, Yoshino cherry, lantern, orbit cam, 4 stills + crops + fly-through, A1/A7/A8/A10/A11, C5–C8/C10 >= 9 | `gate-2` | PENDING |
-| Gate 3 | Hero Fox | HF base mesh + retopo + UDIMs, procedural armor/lacing/props, eyes, Huang hair curves, rig, 3-light turntables, 4K macros, A1–A3/A7–A11, B2, C1–C4/C10–C11 >= 9 | `gate-3` | PENDING |
+| Gate 1 | Look Development | Mood board, Option A turnaround + Option B sketch, 4 seasons + 4 transitions, AgX vs ACES 2.0 (`AgX` locked), C12/C7–C10 >= 9 | `gate-1` | **PASS** |
+| Gate 2 | Environment | 9 m island, jade lake, Yoshino cherry, lantern, orbit cam, 4 stills + crops + fly-through, A1/A7/A8/A10/A11, C5–C8/C10 >= 9 | `gate-2` | IN PROGRESS |
+| Gate 3 | Hero Fox | Sculpted Hunyuan3D-2mini base mesh + retopo + UVs, procedural armor/lacing/props, eyes, Huang hair curves, rig, 3-light turntables, 4K macros, A1–A3/A7–A11, B2, C1–C4/C10–C11 >= 9 | `gate-3` | PENDING |
 | Gate 4 | Water & Effects | Ripples, caustics, foam, petals/leaves, frost/ice, rain, snow, breath, dragonflies, fireflies, A1/A2/A4/A5/A7, C6/C10/C11 >= 9 | `gate-4` | PENDING |
 | Gate 5 | Season System & Transitions | `SeasonController` + 4 wide 1080p transitions (Thaw, Hanafubuki, Ink, Iai), A1/A5/A14, C9–C11 >= 9 | `gate-5` | PENDING |
 | Gate 6 | Lighting, Camera & Benchmark | Final lighting, 1-take camera, 960x540 full film, 4K hardest-frame benchmarks + 4x refs, render-time projection, A1–A14, C1–C11 >= 9 | `gate-6` | PENDING |

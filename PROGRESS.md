@@ -1,10 +1,9 @@
 # Production Progress Log
 
 ## Next action
-1. Watch Gate 2 Iter 2 CI runs (`gate2_seasons` 8-shard 1280x720 @ 48 spp + `gate2_orbit` 4-shard 360° fly-through) and live `gen_fox_mesh.yml` run `48175849766` (Hunyuan3D-2mv CPU generating sculpted `fox_full_character_base.glb` & `fox_head_hires_base.glb`).
-2. Download Gate 2 Iter 2 evidence bundles, archive into `qa/evidence/gate-2/` and updated `agx_vs_aces2_4seasons.jpg` into `qa/evidence/gate-1/`, and run fresh Independent Gate 1 Critic (`C12 >= 9` + `AgX` vs `ACES 2.0` decision -> tag `gate-1`) and fresh Independent Gate 2 Critic (`C5-C8, C10 >= 9` -> tag `gate-2`).
-3. Integrate sculpted Hunyuan3D-2mv fox base meshes + optical amber eyes + weathered black urushi do-maru armor + 50k+ Huang 3D Hair Curves -> Gate 3 lookdev turntables & 4K macros -> tag `gate-3`.
-4. Pass Gate 4 (effects `step=1` @ 48 spp + static mask `A4 >= 0.99`), Gate 5 (4 transitions on upgraded Iter 2 env + sculpted fox), Gate 6 (4K benchmark & full preview), and Gate 7 (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
+1. Finalize Gate 2 Iteration 3 evidence bundle (`task-1165` rendering `detail_lantern_winter` + Layer A on full Iter 3 set), inspect `detail_lantern_winter`, archive into `qa/evidence/gate-2/`, and invoke Fresh Independent Gate 2 Critic (`C5–C8, C10 >= 9`) -> tag `gate-2`.
+2. Download sculpted Hero Fox `.glb` meshes from `Hunyuan3D-2mini` run `48189032159` (`assets-fox-base-v1`), integrate into `scene/fox_anatomy.py` + `scene/fox_fur.py` (54k+ Huang 3D Hair Curves, smooth eyelid-margin falloff, recessed amber eyes, animated iaido katana blade flash) -> run Gate 3 3-light turntables & 4K macros -> tag `gate-3`.
+3. Pass Gate 4 (effects `step=1` @ 48 spp + static mask `A4 >= 0.99`), Gate 5 (4 transitions on Iter 3 env + sculpted fox), Gate 6 (4K benchmark & full preview), and Gate 7 (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
 
 Chronological log of completed tasks, commits, and gate outcomes.
 
@@ -17,3 +16,10 @@ Chronological log of completed tasks, commits, and gate outcomes.
   - Two-runner `A13` reproducibility (`48114092527` vs `48114108347`): min linear EXR `SSIM = 0.999712`, min display PNG `SSIM = 0.997838`; same-runner repeat `SSIM = 1.000000`.
   - Live end-to-end 1-frame dry-run (`render.yml` `48124384719` → auto-chained `assemble.yml` `48125083454`): `plan_round` → `render_chunk` (`gbrp10le` FFV1 + Layer A + `0.4244 GB` RSS + `1.5208 GB` disk) → `finalize_round` auto-dispatched `assemble.yml` → parallel `encode_h265` (`38s`) & `encode_h264` (`51s`) → `verify_and_publish` (`42s`, strict BT.709 VUI `D1` PASS) → Draft Release created and both temporary test releases deleted (`gh release list` empty).
 - **Gate 0 Layer C Independent Critic (Iteration 4):** **PASS — 9/10 across all 5 criteria** (`G0-1: 9/10`, `G0-2: 9/10` with all 3 `200%` A2 crops confirmed physical highlights, `G0-3: 9/10`, `G0-4: 9/10`, `G0-5: 9/10`; `0` blocking defects). Critic's non-blocking future hardening backlog logged in `qa/evidence/gate-0/critic_review.md` (including the 100-asset pagination fix before Phase 7). Tagged `gate-0`.
+
+## 2026-12-08 — Gate 1 PASSED & Tagged (`gate-1`)
+- **Concept art & lookdev completed:** Generated and archived `mood_board.jpg`, `option_b_sketch.jpg`, 5 pixel-consistent Option A turnaround views (`front`, `3quarter`, `side`, `back`, `face_closeup` + `option_a_turnaround_sheet.jpg`), 4 seasonal key frames (`seasons_4panel_sheet.jpg`), 4 natural ring-front mid-transition concept frames (`Thaw`, `Hanafubuki`, `Ink`, `Iai` + `transitions_4panel_sheet.jpg`), and Blender 5.2 Cycles 4-season `AgX` vs `ACES 2.0` comparison (`agx_vs_aces2_4seasons.jpg`).
+- **Delegated Gate 1 decisions (Autonomous Rule 2, logged in `DECISIONS.md`):**
+  - **Fox design:** Option A (kneeling kitsune samurai, canonical turnaround prop placement: kabuto on flat stone at fox's right `-X`, katana & tail at fox's left `+X`).
+  - **View transform:** **`AgX` locked** over `ACES 2.0` (`9.0/10` vs `7.4/10` across all 4 Blender 5.2 Cycles seasons — superior pastel sakura/white-fur highlight roll-off and zero Summer/Autumn/Winter shadow crush).
+- **Gate 1 Layer C Independent Critic (`b432160a2594513d842deb90667e355d`):** **PASS — all 5 criteria `>= 9/10`** (`C12: 9/10`, `C7: 9.5/10`, `C8: 9/10`, `C9: 9/10`, `C10: 9/10`; `0` blocking flaws, 6 minor downstream 3D guardrails carried forward). Tagged `gate-1`.
