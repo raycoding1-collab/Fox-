@@ -255,8 +255,8 @@ def _build_floating_water_field(
 
 
 def inject_water_caustics_and_ripples() -> None:
-    """Enhance Mat_LakebedPebbles with animated shallow-shelf caustics & Mat_LakeWater with analytic ripples."""
-    # 1. Projected animated Voronoi caustics on shallow lakebed pebbles
+    """Enhance Mat_LakebedPebbles with organic shallow-shelf caustics & Mat_LakeWater with analytic ripples."""
+    # 1. Projected organic noise-warped caustics on shallow lakebed pebbles (NO coarse geometric tiles!)
     mat_bed = bpy.data.materials.get("Mat_LakebedPebbles")
     if mat_bed and mat_bed.node_tree:
         nt = mat_bed.node_tree
@@ -264,19 +264,52 @@ def inject_water_caustics_and_ripples() -> None:
         if bsdf and bsdf.inputs["Base Color"].is_linked:
             orig_col = bsdf.inputs["Base Color"].links[0].from_socket
             geom = nt.nodes.new("ShaderNodeNewGeometry")
+
+            # Warp world position with organic Perlin water turbulence before Voronoi
+            warp_n = nt.nodes.new("ShaderNodeTexNoise")
+            warp_n.inputs["Scale"].default_value = 2.4
+            warp_n.inputs["Detail"].default_value = 4.0
+            nt.links.new(geom.outputs["Position"], warp_n.inputs["Vector"])
+
+            warp_mix = nt.nodes.new("ShaderNodeMix")
+            warp_mix.data_type = "VECTOR"
+            warp_mix.inputs["Factor"].default_value = 0.24
+            nt.links.new(geom.outputs["Position"], warp_mix.inputs["A"])
+            nt.links.new(warp_n.outputs["Color"], warp_mix.inputs["B"])
+
             vor = nt.nodes.new("ShaderNodeTexVoronoi")
             vor.feature = "DISTANCE_TO_EDGE"
-            vor.inputs["Scale"].default_value = 3.2
-            nt.links.new(geom.outputs["Position"], vor.inputs["Vector"])
+            vor.inputs["Scale"].default_value = 7.8
+            nt.links.new(warp_mix.outputs["Result"], vor.inputs["Vector"])
 
-            # Sharp bright caustic filaments fading out in winter (when ice covers shallow shelf)
+            # Soft delicate sunlit caustic web (subtle 0.16 peak blend -> natural water shimmer!)
             cr = nt.nodes.new("ShaderNodeMapRange")
             cr.clamp = True
+            cr.interpolation_type = "SMOOTHSTEP"
             cr.inputs["From Min"].default_value = 0.0
-            cr.inputs["From Max"].default_value = 0.14
-            cr.inputs["To Min"].default_value = 0.42
+            cr.inputs["From Max"].default_value = 0.16
+            cr.inputs["To Min"].default_value = 0.17
             cr.inputs["To Max"].default_value = 0.0
             nt.links.new(vor.outputs["Distance"], cr.inputs["Value"])
+
+            # Fade caustics cleanly with radial distance beyond shallow shelf (r > 5.0..8.6 m)
+            sep_b = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(geom.outputs["Position"], sep_b.inputs["Vector"])
+            b_xy = nt.nodes.new("ShaderNodeCombineXYZ")
+            nt.links.new(sep_b.outputs["X"], b_xy.inputs["X"])
+            nt.links.new(sep_b.outputs["Y"], b_xy.inputs["Y"])
+            r_bed = nt.nodes.new("ShaderNodeVectorMath")
+            r_bed.operation = "LENGTH"
+            nt.links.new(b_xy.outputs["Vector"], r_bed.inputs[0])
+
+            r_fade = nt.nodes.new("ShaderNodeMapRange")
+            r_fade.clamp = True
+            r_fade.interpolation_type = "SMOOTHSTEP"
+            r_fade.inputs["From Min"].default_value = 5.2
+            r_fade.inputs["From Max"].default_value = 8.6
+            r_fade.inputs["To Min"].default_value = 1.0
+            r_fade.inputs["To Max"].default_value = 0.0
+            nt.links.new(r_bed.outputs["Value"], r_fade.inputs["Value"])
 
             # Suppress caustics during Winter (ice_radius > 0)
             ice_v = nt.nodes.new("ShaderNodeValue")
@@ -287,10 +320,16 @@ def inject_water_caustics_and_ripples() -> None:
             not_ice.inputs[0].default_value = 1.0
             nt.links.new(ice_v.outputs[0], not_ice.inputs[1])
 
+            c_fac0 = nt.nodes.new("ShaderNodeMath")
+            c_fac0.operation = "MULTIPLY"
+            c_fac0.use_clamp = True
+            nt.links.new(cr.outputs["Result"], c_fac0.inputs[0])
+            nt.links.new(r_fade.outputs["Result"], c_fac0.inputs[1])
+
             c_fac = nt.nodes.new("ShaderNodeMath")
             c_fac.operation = "MULTIPLY"
             c_fac.use_clamp = True
-            nt.links.new(cr.outputs["Result"], c_fac.inputs[0])
+            nt.links.new(c_fac0.outputs["Value"], c_fac.inputs[0])
             nt.links.new(not_ice.outputs["Value"], c_fac.inputs[1])
 
             mix_c = nt.nodes.new("ShaderNodeMix")
@@ -299,7 +338,7 @@ def inject_water_caustics_and_ripples() -> None:
             mix_c.clamp_factor = True
             nt.links.new(c_fac.outputs["Value"], mix_c.inputs["Factor"])
             nt.links.new(orig_col, mix_c.inputs["A"])
-            mix_c.inputs["B"].default_value = (0.48, 0.72, 0.66, 1.0)  # luminous jade-aqua caustic web (<= 0.90 A10!)
+            mix_c.inputs["B"].default_value = (0.42, 0.64, 0.56, 1.0)  # subtle warm-jade caustic glint (<= 0.90 A10!)
             nt.links.new(mix_c.outputs["Result"], bsdf.inputs["Base Color"])
 
     # 2. Analytic concentric Summer raindrop dimples + Ink transition leaf-impact ripple on Mat_LakeWater
@@ -325,9 +364,9 @@ def inject_water_caustics_and_ripples() -> None:
             r_wave.operation = "SINE"
             nt.links.new(ring_sin.outputs["Value"], r_wave.inputs[0])
 
-            # Keyframe Summer rain shower envelope (frames 980..1360)
+            # Keyframe Summer rain shower envelope (frames 980..1240)
             rain_amp = nt.nodes.new("ShaderNodeValue")
-            for f, amp in [(1, 0.0), (960, 0.0), (1020, 0.35), (1300, 0.35), (1380, 0.0), (TOTAL_FRAMES, 0.0)]:
+            for f, amp in [(1, 0.0), (960, 0.0), (1020, 0.35), (1220, 0.35), (1290, 0.0), (TOTAL_FRAMES, 0.0)]:
                 rain_amp.outputs[0].default_value = amp
                 rain_amp.outputs[0].keyframe_insert("default_value", frame=f)
 
@@ -406,36 +445,36 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     created = {}
 
     # Prototypes
-    mat_petal = _make_simple_mat("Mat_FX_Petal", (0.86, 0.62, 0.70), roughness=0.38, sss=0.45)
+    mat_petal = _make_simple_mat("Mat_FX_Petal", (0.86, 0.62, 0.70), roughness=0.38, sss=0.0)
     bm_p = bmesh.new()
     bmesh.ops.create_icosphere(bm_p, subdivisions=1, radius=1.0, matrix=Matrix.Diagonal((0.022, 0.015, 0.0025, 1.0)))
     proto_petal = _make_proto_mesh("FX_Petal_Proto", bm_p, col_fx, mat_petal)
 
-    mat_leaf = _make_simple_mat("Mat_FX_AutumnLeaf", (0.56, 0.11, 0.028), roughness=0.36, sss=0.30)
+    mat_leaf = _make_simple_mat("Mat_FX_AutumnLeaf", (0.56, 0.11, 0.028), roughness=0.36, sss=0.0)
     bm_l = bmesh.new()
     bmesh.ops.create_icosphere(bm_l, subdivisions=1, radius=1.0, matrix=Matrix.Diagonal((0.048, 0.024, 0.0025, 1.0)))
     proto_leaf = _make_proto_mesh("FX_AutumnLeaf_Proto", bm_l, col_fx, mat_leaf)
 
-    mat_snow = _make_simple_mat("Mat_FX_Snowflake", (0.84, 0.86, 0.89), roughness=0.55, sss=0.4)
+    mat_snow = _make_simple_mat("Mat_FX_Snowflake", (0.84, 0.86, 0.89), roughness=0.55, sss=0.0)
     bm_s = bmesh.new()
-    bmesh.ops.create_icosphere(bm_s, subdivisions=1, radius=0.014)
+    bmesh.ops.create_icosphere(bm_s, subdivisions=1, radius=0.0085)
     proto_snow = _make_proto_mesh("FX_Snowflake_Proto", bm_s, col_fx, mat_snow)
 
-    mat_firefly = _make_simple_mat("Mat_FX_Firefly", (0.85, 0.72, 0.25), roughness=0.2, emission_rgb=(1.0, 0.78, 0.22), emission_strength=38.0, sss=0.0)
+    mat_firefly = _make_simple_mat("Mat_FX_Firefly", (0.85, 0.66, 0.18), roughness=0.2, emission_rgb=(1.0, 0.72, 0.14), emission_strength=24.0, sss=0.0)
     bm_f = bmesh.new()
-    bmesh.ops.create_icosphere(bm_f, subdivisions=1, radius=0.018)
+    bmesh.ops.create_icosphere(bm_f, subdivisions=1, radius=0.006)
     proto_firefly = _make_proto_mesh("FX_Firefly_Proto", bm_f, col_fx, mat_firefly)
 
     # 1. Falling Spring Petals (gentle drift in Spring, denser Hanafubuki flurry frames 577..864!)
     created["falling_petals"] = _build_falling_field_gn(
         "FX_Spring_Petals_Falling",
-        count=420,
+        count=480,
         bounds_xy=(-5.5, 6.5, -5.5, 5.5),
         z_min=0.02, z_max=6.4,
         fall_speed=0.45, drift_x=0.55,
         proto_obj=proto_petal,
         scale_keyframes=[(1, 1.0), (576, 1.0), (700, 1.45), (865, 0.0), (3280, 0.0), (3456, 1.0)],
-        base_scale=1.15,
+        base_scale=1.12,
         seed=401,
         col=col_fx,
     )
@@ -443,26 +482,26 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     # 2. Floating Spring Petals on calm jade water
     created["floating_petals"] = _build_floating_water_field(
         "FX_Spring_Petals_Floating",
-        count=280, r_min=4.5, r_max=13.0,
+        count=320, r_min=4.5, r_max=13.0,
         proto_obj=proto_petal,
         scale_keyframes=[(1, 1.0), (576, 1.0), (880, 0.0), (3320, 0.0), (3456, 1.0)],
-        base_scale=1.25, seed=402, col=col_fx,
+        base_scale=1.22, seed=402, col=col_fx,
     )
 
     # 3. Falling & Spinning Autumn Crimson Leaves
     created["falling_leaves"] = _build_falling_field_gn(
         "FX_Autumn_Leaves_Falling",
-        count=280,
+        count=320,
         bounds_xy=(-5.5, 6.5, -5.5, 5.5),
         z_min=0.02, z_max=6.4,
         fall_speed=0.55, drift_x=0.45,
         proto_obj=proto_leaf,
         scale_keyframes=[(1, 0.0), (1540, 0.0), (1729, 1.0), (2304, 1.0), (2593, 0.0), (TOTAL_FRAMES, 0.0)],
-        base_scale=1.1, seed=403, col=col_fx,
+        base_scale=1.08, seed=403, col=col_fx,
     )
     created["floating_leaves"] = _build_floating_water_field(
         "FX_Autumn_Leaves_Floating",
-        count=220, r_min=4.5, r_max=13.5,
+        count=240, r_min=4.5, r_max=13.5,
         proto_obj=proto_leaf,
         scale_keyframes=[(1, 0.0), (1580, 0.0), (1729, 1.0), (2304, 1.0), (2593, 0.0), (TOTAL_FRAMES, 0.0)],
         base_scale=1.15, seed=404, col=col_fx,
@@ -471,7 +510,7 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     # 4. Falling Winter Snowflakes
     created["falling_snow"] = _build_falling_field_gn(
         "FX_Winter_Snow",
-        count=720,
+        count=820,
         bounds_xy=(-8.0, 9.0, -9.0, 8.0),
         z_min=0.05, z_max=7.2,
         fall_speed=0.62, drift_x=0.32,
@@ -480,15 +519,15 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
         base_scale=1.0, seed=405, col=col_fx,
     )
 
-    # 5. Glowing Summer Dusk Fireflies hovering softly near mossy shoreline boulders
+    # 5. Glowing Summer Dusk Fireflies hovering softly near mossy shoreline boulders (dusk frames 1260..1490 ONLY)
     created["fireflies"] = _build_falling_field_gn(
         "FX_Summer_Fireflies",
-        count=48,
-        bounds_xy=(-4.8, 5.2, -4.8, 4.2),
-        z_min=0.25, z_max=2.1,
-        fall_speed=-0.12, drift_x=0.35,
+        count=42,
+        bounds_xy=(-4.4, 4.6, -4.2, 3.8),
+        z_min=0.35, z_max=1.85,
+        fall_speed=-0.10, drift_x=0.30,
         proto_obj=proto_firefly,
-        scale_keyframes=[(1, 0.0), (1050, 0.0), (1180, 1.0), (1440, 1.0), (1580, 0.0), (TOTAL_FRAMES, 0.0)],
+        scale_keyframes=[(1, 0.0), (1220, 0.0), (1320, 1.0), (1440, 1.0), (1520, 0.0), (TOTAL_FRAMES, 0.0)],
         base_scale=1.0, seed=406, col=col_fx,
     )
 

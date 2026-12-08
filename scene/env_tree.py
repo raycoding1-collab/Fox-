@@ -179,9 +179,9 @@ def _build_canopy_gn_object(
     rng = random.Random(seed)
     verts = []
     for tip_pos, tip_dir in twig_points:
-        # Lush billowing cloud of 12 organic blossom/leaf clusters per terminal twig tip
-        for _ in range(12):
-            jitter = Vector((rng.gauss(0.0, 0.28), rng.gauss(0.0, 0.28), rng.gauss(0.06, 0.19)))
+        # Lush billowing cloud of 18 organic blossom/leaf clusters per terminal twig tip
+        for _ in range(18):
+            jitter = Vector((rng.gauss(0.0, 0.34), rng.gauss(0.0, 0.34), rng.gauss(0.08, 0.22)))
             verts.append(tip_pos + jitter)
 
     mesh = bpy.data.meshes.new(f"{name}_Points_Mesh")
@@ -462,6 +462,9 @@ def build_cherry_tree(
 
     tree_obj = bpy.data.objects.new("CherryTree_Hero", mesh)
     tree_obj.data.materials.append(mat_bark)
+    sub = tree_obj.modifiers.new(name="SmoothBarkSubsurf", type="SUBSURF")
+    sub.levels = 1
+    sub.render_levels = 1
     collection.objects.link(tree_obj)
 
     # Seasonal Geometry Nodes canopies (Spring blossoms + Summer/Autumn leaves)

@@ -272,23 +272,31 @@ def build_shoreline_boulders(collection: bpy.types.Collection, mat_boulder: bpy.
             for i in range(4)
         ]
 
-    # Curated placement matching mood board: clustered around tree roots, foreground shore, lantern edge, and shallow water
+    # Curated placement matching mood board: bold mossy granite anchoring tree roots, scalloped shore, lantern, and shallow water
     # (name, x, y, z_offset, scale_xyz, rot_z_deg, mesh_idx)
     placements = [
-        ("Boulder_TreeRoot_L",    -2.55,  0.45, -0.04, (0.95, 0.82, 0.52),  22.0, 0),
-        ("Boulder_TreeRoot_R",    -1.45,  1.95, -0.06, (0.85, 0.72, 0.46), 118.0, 1),
-        ("Boulder_Shore_FrontL",  -2.20, -2.55, -0.08, (0.92, 0.74, 0.48),  48.0, 2),
-        ("Boulder_Shore_FrontC",  -0.75, -3.55, -0.10, (0.78, 0.62, 0.36), 165.0, 3),
-        ("Boulder_Shore_FrontR",   1.25, -3.15, -0.08, (0.88, 0.68, 0.44), 240.0, 0),
-        ("Boulder_LanternBase",    2.35, -1.65, -0.16, (0.68, 0.62, 0.24),  35.0, 1),
-        ("Boulder_Water_East1",    3.85, -0.95, -0.12, (0.76, 0.60, 0.42),  85.0, 2),
-        ("Boulder_Water_East2",    4.65,  0.45, -0.14, (0.64, 0.54, 0.34), 192.0, 3),
-        ("Boulder_Shore_NorthE",   2.60,  2.45, -0.08, (1.05, 0.85, 0.52), 310.0, 0),
-        ("Boulder_Shore_North",    0.15,  3.55, -0.08, (1.10, 0.82, 0.50),  15.0, 1),
-        ("Boulder_Shore_West1",   -3.65,  1.55, -0.10, (0.98, 0.78, 0.48), 140.0, 2),
-        ("Boulder_Shore_West2",   -3.75, -0.85, -0.10, (0.86, 0.70, 0.44), 275.0, 3),
-        ("Boulder_Water_SouthW",  -3.40, -3.60, -0.18, (0.62, 0.50, 0.30),  62.0, 0),
-        ("Boulder_Water_NorthE",   4.20,  2.80, -0.16, (0.72, 0.58, 0.36), 215.0, 1),
+        ("Boulder_TreeRoot_L",    -2.62,  0.48, -0.02, (1.18, 0.96, 0.62),  22.0, 0),
+        ("Boulder_TreeRoot_R",    -1.42,  2.02, -0.04, (1.02, 0.84, 0.56), 118.0, 1),
+        ("Boulder_TreeRoot_Back", -2.95,  1.88, -0.06, (1.10, 0.88, 0.58), 204.0, 2),
+        ("Boulder_Shore_FrontL",  -2.25, -2.55, -0.06, (1.12, 0.86, 0.58),  48.0, 2),
+        ("Boulder_Shore_FrontL2", -3.15, -1.78, -0.08, (0.95, 0.78, 0.48), 112.0, 3),
+        ("Boulder_Shore_FrontC",  -0.78, -3.52, -0.08, (0.94, 0.72, 0.44), 165.0, 3),
+        ("Boulder_Shore_FrontC2",  0.35, -3.72, -0.10, (0.76, 0.60, 0.36),  28.0, 1),
+        ("Boulder_Shore_FrontR",   1.32, -3.12, -0.06, (1.06, 0.82, 0.52), 240.0, 0),
+        ("Boulder_LanternBase",    2.35, -1.65, -0.14, (0.78, 0.72, 0.28),  35.0, 1),
+        ("Boulder_LanternSide",    3.28, -2.18, -0.12, (0.92, 0.74, 0.46), 145.0, 2),
+        ("Boulder_Water_East1",    3.88, -0.92, -0.10, (0.92, 0.72, 0.50),  85.0, 2),
+        ("Boulder_Water_East2",    4.65,  0.45, -0.12, (0.78, 0.64, 0.40), 192.0, 3),
+        ("Boulder_Water_East3",    3.55,  1.45, -0.08, (0.98, 0.78, 0.48),  52.0, 0),
+        ("Boulder_Shore_NorthE",   2.55,  2.52, -0.06, (1.18, 0.94, 0.60), 310.0, 0),
+        ("Boulder_Shore_North",    0.15,  3.52, -0.06, (1.22, 0.90, 0.58),  15.0, 1),
+        ("Boulder_Shore_NorthW",  -1.35,  3.62, -0.08, (1.04, 0.82, 0.52),  96.0, 3),
+        ("Boulder_Shore_West1",   -3.68,  1.52, -0.08, (1.12, 0.88, 0.56), 140.0, 2),
+        ("Boulder_Shore_West2",   -3.78, -0.82, -0.08, (1.02, 0.82, 0.50), 275.0, 3),
+        ("Boulder_Water_SouthW",  -3.45, -3.55, -0.16, (0.74, 0.60, 0.36),  62.0, 0),
+        ("Boulder_Water_SouthE",   2.75, -3.85, -0.18, (0.68, 0.56, 0.32), 288.0, 1),
+        ("Boulder_Water_NorthE",   4.22,  2.78, -0.14, (0.86, 0.68, 0.42), 215.0, 1),
+        ("Boulder_Clearing_Edge",  1.38,  0.95, -0.06, (0.74, 0.62, 0.36), 175.0, 2),
     ]
 
     boulders = []
@@ -326,38 +334,176 @@ def build_shoreline_boulders(collection: bpy.types.Collection, mat_boulder: bpy.
     return boulders
 
 
-def build_distant_mountains(collection: bpy.types.Collection, mat_mountains: bpy.types.Material) -> bpy.types.Object:
-    """Build 360-degree jagged 3-ridge Japanese alpine mountain amphitheater framing the lake horizon."""
+def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.types.Material) -> bpy.types.Object:
+    """Scatter ~3,200 delicate grass & moss tufts across the island via Geometry Nodes (retracts under winter snow)."""
+    import random
+    from scene.season_controller import keyframe_season_value
+
+    # Build a small 5-blade curved grass tuft prototype (~0.11 m tall, closed manifold wedges)
     bm = bmesh.new()
-    segs = 180
-    # 3 distinct overlapping ridged mountain bands separated by valley troughs for layered atmospheric depth!
-    # (radius, base_height, peak_amp, freq_mult, seed_off)
-    ring_specs = [
-        (138.0, -3.5,  0.0, 1.0, 0.0),
-        (154.0,  2.0, 12.5, 1.4, 1.1),   # Near forested lakeside foothills
-        (172.0,  0.5,  3.0, 1.0, 2.2),   # Valley trough 1
-        (202.0,  5.0, 23.0, 1.0, 3.7),   # Mid alpine ridge
-        (228.0,  3.0,  4.0, 1.0, 4.9),   # Valley trough 2
-        (264.0,  8.5, 36.0, 0.85, 6.4),  # Tall distant jagged peaks
-        (305.0, -4.0,  0.0, 1.0, 0.0),
-    ]
+    rng_p = random.Random(311)
+    for bi in range(5):
+        ang = 2.0 * math.pi * bi / 5.0 + rng_p.uniform(-0.3, 0.3)
+        lean = rng_p.uniform(0.18, 0.42)
+        h = rng_p.uniform(0.065, 0.125)
+        w = 0.0075
+        dx, dy = math.cos(ang), math.sin(ang)
+        px, py = -dy * w, dx * w
+        base = Vector((dx * 0.014, dy * 0.014, 0.0))
+        mid = base + Vector((dx * h * lean * 0.45, dy * h * lean * 0.45, h * 0.55))
+        tip = base + Vector((dx * h * lean, dy * h * lean, h))
+        v0 = bm.verts.new(base + Vector((px, py, 0.0)))
+        v1 = bm.verts.new(base - Vector((px, py, 0.0)))
+        v2 = bm.verts.new(base + Vector((dx * 0.004, dy * 0.004, 0.0)))
+        v3 = bm.verts.new(mid + Vector((px * 0.55, py * 0.55, 0.0)))
+        v4 = bm.verts.new(mid - Vector((px * 0.55, py * 0.55, 0.0)))
+        v5 = bm.verts.new(mid + Vector((dx * 0.003, dy * 0.003, 0.0)))
+        vt = bm.verts.new(tip)
+        bm.faces.new((v0, v1, v2))
+        bm.faces.new((v0, v3, v4, v1))
+        bm.faces.new((v1, v4, v5, v2))
+        bm.faces.new((v2, v5, v3, v0))
+        bm.faces.new((v3, vt, v4))
+        bm.faces.new((v4, vt, v5))
+        bm.faces.new((v5, vt, v3))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    pmesh = bpy.data.meshes.new("GrassTuft_Proto_Mesh")
+    bm.to_mesh(pmesh)
+    bm.free()
+    for p in pmesh.polygons:
+        p.use_smooth = True
+    proto = bpy.data.objects.new("GrassTuft_Proto", pmesh)
+    proto.data.materials.append(mat_grass)
+    proto.hide_render = True
+    proto.hide_viewport = True
+    collection.objects.link(proto)
+
+    # Scatter ~3,200 points organically over mossy island surface (keeping fox seating circle & deep shore clear)
+    rng = random.Random(312)
+    pts = []
+    attempts = 0
+    while len(pts) < 3200 and attempts < 14000:
+        attempts += 1
+        ang = rng.uniform(0.0, 2.0 * math.pi)
+        rad = math.sqrt(rng.uniform(0.18, 1.0)) * 4.15
+        x, y = rad * math.cos(ang), rad * math.sin(ang)
+        # Keep fox kneeling cushion & kabuto slab tidy
+        if math.hypot(x - 0.0, y + 0.30) < 0.78:
+            continue
+        if math.hypot(x + 0.64, y + 0.06) < 0.32:
+            continue
+        z = _island_surface_z(x, y)
+        if z < 0.14:
+            continue
+        # Cluster organically with Perlin noise
+        if noise.noise(Vector((x * 0.9, y * 0.9, 1.3))) < -0.22:
+            continue
+        pts.append((x, y, z - 0.015))
+
+    pts_mesh = bpy.data.meshes.new("Island_Grass_Tufts_Pts")
+    pts_mesh.from_pydata(pts, [], [])
+    pts_mesh.update()
+    obj = bpy.data.objects.new("Island_Grass_Tufts", pts_mesh)
+    collection.objects.link(obj)
+
+    mod = obj.modifiers.new(name="GN_GrassTufts", type="NODES")
+    ng = bpy.data.node_groups.new("GN_Island_Grass_Tufts", "GeometryNodeTree")
+    ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    mod.node_group = ng
+
+    nodes, links = ng.nodes, ng.links
+    n_in = nodes.new("NodeGroupInput")
+    n_out = nodes.new("NodeGroupOutput")
+
+    # Shrink grass cleanly beneath winter snow blanket using SeasonController snow_coverage
+    sn_v = nodes.new("ShaderNodeValue")
+    keyframe_season_value(sn_v.outputs[0], "snow_coverage")
+    inv_sn = nodes.new("ShaderNodeMapRange")
+    inv_sn.clamp = True
+    inv_sn.inputs["From Min"].default_value = 0.0
+    inv_sn.inputs["From Max"].default_value = 0.85
+    inv_sn.inputs["To Min"].default_value = 1.0
+    inv_sn.inputs["To Max"].default_value = 0.12
+    links.new(sn_v.outputs[0], inv_sn.inputs["Value"])
+
+    rand_sc = nodes.new("FunctionNodeRandomValue")
+    rand_sc.data_type = "FLOAT"
+    rand_sc.inputs["Min"].default_value = 0.65
+    rand_sc.inputs["Max"].default_value = 1.45
+    rand_sc.inputs["Seed"].default_value = 313
+
+    sc_mul = nodes.new("ShaderNodeMath")
+    sc_mul.operation = "MULTIPLY"
+    links.new(rand_sc.outputs["Value"], sc_mul.inputs[0])
+    links.new(inv_sn.outputs["Result"], sc_mul.inputs[1])
+
+    rand_rot = nodes.new("FunctionNodeRandomValue")
+    rand_rot.data_type = "FLOAT_VECTOR"
+    rand_rot.inputs["Min"].default_value = (-0.12, -0.12, 0.0)
+    rand_rot.inputs["Max"].default_value = (0.12, 0.12, 6.283)
+    rand_rot.inputs["Seed"].default_value = 314
+
+    oi = nodes.new("GeometryNodeObjectInfo")
+    oi.inputs["Object"].default_value = proto
+
+    inst = nodes.new("GeometryNodeInstanceOnPoints")
+    links.new(n_in.outputs["Geometry"], inst.inputs["Points"])
+    links.new(oi.outputs["Geometry"], inst.inputs["Instance"])
+    links.new(rand_rot.outputs["Value"], inst.inputs["Rotation"])
+    links.new(sc_mul.outputs["Value"], inst.inputs["Scale"])
+    links.new(inst.outputs["Instances"], n_out.inputs["Geometry"])
+    return obj
+
+
+def build_distant_mountains(collection: bpy.types.Collection, mat_mountains: bpy.types.Material) -> bpy.types.Object:
+    """Build smooth high-resolution 360-degree 3-ridge Japanese alpine mountain amphitheater (ZERO low-poly facets)."""
+    bm = bmesh.new()
+    segs = 240
+    n_rad = 36
+    r_inner = 135.0
+    r_outer = 310.0
+
+    # Three smooth Gaussian-enveloped mountain ridges across r in [135, 310] m
+    def _mountain_z(x: float, y: float, r: float, ang: float) -> float:
+        if r <= r_inner + 1.5 or r >= r_outer - 1.5:
+            return -3.5
+
+        # Ridged multifractal alpine elevation (4 octaves for natural geological gullies & spurs)
+        def _ridged(sx: float, sy: float, scale: float, seed_z: float) -> float:
+            n1 = 1.0 - abs(noise.noise(Vector((sx * scale, sy * scale, seed_z))))
+            n2 = 1.0 - abs(noise.noise(Vector((sx * scale * 2.3 + 4.1, sy * scale * 2.3 - 3.7, seed_z + 1.3))))
+            n3 = 1.0 - abs(noise.noise(Vector((sx * scale * 5.2 - 1.9, sy * scale * 5.2 + 2.4, seed_z + 2.7))))
+            n4 = 1.0 - abs(noise.noise(Vector((sx * scale * 11.0 + 7.2, sy * scale * 11.0 - 5.8, seed_z + 4.1))))
+            return (n1 ** 2.0) * 0.56 + (n2 ** 1.9) * 0.26 + (n3 ** 1.7) * 0.12 + (n4 ** 1.5) * 0.06
+
+        # Band 1: Fore-foothills centered at r = 158 m
+        e1 = math.exp(-((r - 158.0) / 14.5) ** 2)
+        h1 = e1 * (2.5 + 13.5 * _ridged(x, y, 0.019, 1.1))
+
+        # Band 2: Mid forested alpine ridge centered at r = 205 m
+        e2 = math.exp(-((r - 205.0) / 21.0) ** 2)
+        h2 = e2 * (5.5 + 24.5 * _ridged(x, y, 0.014, 3.7))
+
+        # Band 3: Tall distant alpine peaks centered at r = 266 m
+        e3 = math.exp(-((r - 266.0) / 26.0) ** 2)
+        h3 = e3 * (9.0 + 38.0 * _ridged(x, y, 0.011, 6.4))
+
+        # Gentle open valley pass on the +Y vista behind the tree so sky reflects into the lake
+        vista_dip = 0.68 + 0.32 * abs(math.cos(ang - math.radians(102.0)))
+        edge_fade = min(1.0, (r - r_inner) / 10.0) * min(1.0, (r_outer - r) / 12.0)
+        return -2.5 * (1.0 - edge_fade) + max(h1, h2, h3) * vista_dip * edge_fade
+
     rings = []
-    for ri, (rad, base_h, amp, fmul, soff) in enumerate(ring_specs):
+    for ri in range(n_rad + 1):
+        t = ri / n_rad
+        rad = r_inner + (r_outer - r_inner) * t
         ring = []
         for i in range(segs):
             ang = 2.0 * math.pi * i / segs
             x, y = rad * math.cos(ang), rad * math.sin(ang)
-            if amp > 0.0:
-                # Ridged multifractal alpine profile: sharp crests, sculpted gullies
-                n1 = 1.0 - abs(noise.noise(Vector((x * 0.014 * fmul + soff, y * 0.014 * fmul - soff, ri * 0.5))))
-                n2 = 1.0 - abs(noise.noise(Vector((x * 0.036 * fmul - soff, y * 0.036 * fmul + soff, ri * 1.1))))
-                n3 = 1.0 - abs(noise.noise(Vector((x * 0.085 * fmul, y * 0.085 * fmul, ri * 2.0))))
-                ridged = (n1 ** 2.2) * 0.62 + (n2 ** 2.0) * 0.28 + (n3 ** 1.8) * 0.10
-                # Open a graceful dramatic valley gap behind the lake on the +Y vista
-                vista_dip = 0.72 + 0.28 * abs(math.cos(ang - math.radians(105.0)))
-                z = max(-1.0, base_h + amp * ridged * vista_dip)
-            else:
-                z = base_h
+            z = _mountain_z(x, y, rad, ang)
             ring.append(bm.verts.new((x, y, z)))
         rings.append(ring)
 
@@ -366,6 +512,7 @@ def build_distant_mountains(collection: bpy.types.Collection, mat_mountains: bpy
         for i in range(segs):
             ni = (i + 1) % segs
             bm.faces.new((ra[i], rb[i], rb[ni], ra[ni]))
+    # Close underside cleanly so mesh stays 100% manifold (A8!)
     ra, rb = rings[-1], rings[0]
     for i in range(segs):
         ni = (i + 1) % segs
@@ -382,3 +529,4 @@ def build_distant_mountains(collection: bpy.types.Collection, mat_mountains: bpy
     obj.data.materials.append(mat_mountains)
     collection.objects.link(obj)
     return obj
+

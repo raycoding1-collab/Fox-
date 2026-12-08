@@ -29,10 +29,10 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
 
     # (season_idx, name, hdri_id, peak_strength, tint_rgb, z_rot_rad)
     season_specs = [
-        (0, "spring", "kloofendal_misty_morning_puresky", 0.95, (1.03, 0.99, 1.01), math.radians(155)),
-        (1, "summer", "kloofendal_48d_partly_cloudy_puresky", 1.05, (1.00, 0.98, 0.94), math.radians(110)),
-        (2, "autumn", "belfast_sunset_puresky", 1.15, (1.10, 0.85, 0.66), math.radians(65)),
-        (3, "winter", "kloppenheim_02_puresky", 0.34, (0.50, 0.68, 1.18), math.radians(215)),
+        (0, "spring", "kloofendal_misty_morning_puresky", 0.92, (1.08, 1.00, 0.96), math.radians(155)),
+        (1, "summer", "kloofendal_48d_partly_cloudy_puresky", 1.02, (1.00, 0.99, 0.95), math.radians(110)),
+        (2, "autumn", "belfast_sunset_puresky", 0.95, (1.02, 0.88, 0.78), math.radians(72)),
+        (3, "winter", "kloppenheim_02_puresky", 0.36, (0.48, 0.68, 1.22), math.radians(175)),
     ]
 
     # Exact seasonal keyframe envelope matching SeasonController holds (1..576 Spring, 865..1440 Summer, 1729..2304 Autumn, 2593..3168 Winter)
@@ -118,24 +118,24 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
 def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     """Create directional seasonal key Sun lamp + subtle radial low-lying lake mist volume."""
     sun_data = bpy.data.lights.new(name="Key_Sun_Seasonal", type="SUN")
-    sun_data.energy = 2.2
+    sun_data.energy = 4.2
     sun_data.angle = math.radians(2.2)
-    sun_data.color = (1.0, 0.94, 0.88)
+    sun_data.color = (1.0, 0.90, 0.78)
     sun_obj = bpy.data.objects.new("Key_Sun_Seasonal", sun_data)
     collection.objects.link(sun_obj)
     sun_obj.location = (0.0, 0.0, 25.0)
 
     # (frame, energy, color_rgb, rot_x_deg, rot_z_deg, angle_deg)
     sun_keys = [
-        (1,    2.2, (1.00, 0.94, 0.88), 64.0, -130.0, 2.5),  # Spring soft warm morning
-        (576,  2.2, (1.00, 0.94, 0.88), 64.0, -130.0, 2.5),
-        (865,  3.2, (1.00, 0.96, 0.86), 46.0, -110.0, 1.6),  # Summer crisp sun -> warm dusk
-        (1440, 2.8, (1.00, 0.85, 0.64), 70.0,  -95.0, 2.2),
-        (1729, 3.6, (1.00, 0.68, 0.36), 78.0,  -72.0, 2.4),  # Autumn low golden backlight & god rays
-        (2304, 3.6, (1.00, 0.68, 0.36), 78.0,  -72.0, 2.4),
-        (2593, 0.45,(0.52, 0.72, 1.00), 58.0, -155.0, 4.0),  # Winter serene blue-hour moonlight
-        (3168, 0.45,(0.52, 0.72, 1.00), 58.0, -155.0, 4.0),
-        (3456, 2.2, (1.00, 0.94, 0.88), 64.0, -130.0, 2.5),  # Seamless loop back to Spring
+        (1,    4.2, (1.00, 0.90, 0.78), 73.0, -125.0, 2.2),  # Spring warm peach-gold morning sun
+        (576,  4.2, (1.00, 0.90, 0.78), 73.0, -125.0, 2.2),
+        (865,  4.0, (1.00, 0.97, 0.90), 44.0, -110.0, 1.5),  # Summer crisp sun -> warm golden dusk
+        (1440, 2.8, (1.00, 0.78, 0.50), 75.0,  -90.0, 2.4),
+        (1729, 4.6, (1.00, 0.72, 0.38), 80.0,  -62.0, 2.2),  # Autumn low golden backlight & god rays
+        (2304, 4.6, (1.00, 0.72, 0.38), 80.0,  -62.0, 2.2),
+        (2593, 0.58,(0.54, 0.74, 1.00), 60.0, -148.0, 3.6),  # Winter crisp blue-hour moonlight
+        (3168, 0.58,(0.54, 0.74, 1.00), 60.0, -148.0, 3.6),
+        (3456, 4.2, (1.00, 0.90, 0.78), 73.0, -125.0, 2.2),  # Seamless loop back to Spring
     ]
     for f, energy, col, rx, rz, ang in sun_keys:
         sun_data.energy = energy

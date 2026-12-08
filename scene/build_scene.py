@@ -48,6 +48,7 @@ from scene.config import (
 from scene.env_island import (
     _island_surface_z,
     build_distant_mountains,
+    build_island_grass_tufts,
     build_island_mesh,
     build_lake_and_bed,
     build_shoreline_boulders,
@@ -314,6 +315,7 @@ def main() -> None:
     lake["qa_hero"] = True
 
     build_shoreline_boulders(col_env, env_mats["boulder"])
+    build_island_grass_tufts(col_env, env_mats["grass"])
     build_distant_mountains(col_env, env_mats["mountains"])
 
     tree = build_cherry_tree(col_env, env_mats["bark"], env_mats["blossom"], env_mats["leaf"])

@@ -37,27 +37,27 @@ def _make_armor_materials() -> dict[str, bpy.types.Material]:
     noise_wear.inputs["Detail"].default_value = 8.0
     nt.links.new(geom.outputs["Position"], noise_wear.inputs["Vector"])
 
-    # Deep glossy-satin BLACK urushi lacquer across plates, subtle worn brown edge ONLY on sharp ridges (>0.585)
-    pt_ramp = nt.nodes.new("ShaderNodeValToRGB")
-    pt_ramp.color_ramp.elements[0].position = 0.555
-    pt_ramp.color_ramp.elements[0].color = (0.024, 0.023, 0.025, 1.0)  # deep black urushi lacquer (>= 0.02 A10!)
-    e_mid = pt_ramp.color_ramp.elements.new(0.595)
-    e_mid.color = (0.048, 0.036, 0.026, 1.0)  # subtle brown-lacquer edge wear
-    pt_ramp.color_ramp.elements[2].position = 0.655
-    pt_ramp.color_ramp.elements[2].color = (0.11, 0.072, 0.040, 1.0)  # weathered edge highlight
-    nt.links.new(geom.outputs["Pointiness"], pt_ramp.inputs["Fac"])
-    nt.links.new(pt_ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    # Deep glossy-satin BLACK urushi lacquer across plates, with subtle micro-scuff dark-bronze wear patches (no brown-plate Pointiness wash!)
+    wear_ramp = nt.nodes.new("ShaderNodeValToRGB")
+    wear_ramp.color_ramp.elements[0].position = 0.0
+    wear_ramp.color_ramp.elements[0].color = (0.022, 0.021, 0.023, 1.0)  # deep black urushi lacquer (>= 0.02 A10!)
+    e_mid = wear_ramp.color_ramp.elements.new(0.76)
+    e_mid.color = (0.026, 0.024, 0.025, 1.0)  # near-black satin lacquer
+    wear_ramp.color_ramp.elements[2].position = 0.92
+    wear_ramp.color_ramp.elements[2].color = (0.068, 0.044, 0.026, 1.0)  # subtle weathered bronze-brown micro-rub
+    nt.links.new(noise_wear.outputs["Fac"], wear_ramp.inputs["Fac"])
+    nt.links.new(wear_ramp.outputs["Color"], bsdf.inputs["Base Color"])
 
-    # Roughness variation + clear urushi lacquer coat
+    # Roughness variation + glossy clear urushi lacquer coat
     r_map = nt.nodes.new("ShaderNodeMapRange")
     r_map.inputs["From Min"].default_value = 0.2
     r_map.inputs["From Max"].default_value = 0.8
-    r_map.inputs["To Min"].default_value = 0.18
-    r_map.inputs["To Max"].default_value = 0.36
+    r_map.inputs["To Min"].default_value = 0.14
+    r_map.inputs["To Max"].default_value = 0.30
     nt.links.new(noise_wear.outputs["Fac"], r_map.inputs["Value"])
     nt.links.new(r_map.outputs["Result"], bsdf.inputs["Roughness"])
-    bsdf.inputs["Coat Weight"].default_value = 0.72
-    bsdf.inputs["Coat Roughness"].default_value = 0.14
+    bsdf.inputs["Coat Weight"].default_value = 0.85
+    bsdf.inputs["Coat Roughness"].default_value = 0.10
 
     # Fine anisotropic micro-scratches bump
     scratch = nt.nodes.new("ShaderNodeTexNoise")
