@@ -143,15 +143,20 @@ def build_stone_lantern(
     bev.limit_method = "ANGLE"
     bev.angle_limit = math.radians(32.0)
 
-    # Glowing candle core inside firebox chamber (z = 0.91 m local)
+    # Glowing teardrop oil-lamp flame inside firebox chamber (z = 0.87 m local)
     bm_f = bmesh.new()
     bmesh.ops.create_uvsphere(
         bm_f,
-        u_segments=12,
-        v_segments=8,
-        radius=0.032,
-        matrix=Matrix.Diagonal((0.75, 0.75, 1.55, 1.0)),
+        u_segments=14,
+        v_segments=12,
+        radius=1.0,
     )
+    for v in bm_f.verts:
+        z = v.co.z
+        # Teardrop taper: rounded amber base, slender flickering pointed tip!
+        t_up = max(0.0, (z + 1.0) * 0.5)
+        rad_xy = 0.017 * ((1.0 - t_up) ** 0.55) * (0.35 + 1.15 * math.sin(math.pi * t_up))
+        v.co = Vector((v.co.x * rad_xy + 0.002 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.068))
     bmesh.ops.recalc_face_normals(bm_f, faces=bm_f.faces)
     fmesh = bpy.data.meshes.new("Lantern_Flame_Mesh")
     bm_f.to_mesh(fmesh)
@@ -161,7 +166,7 @@ def build_stone_lantern(
 
     flame_obj = bpy.data.objects.new("Lantern_Flame", fmesh)
     flame_obj.parent = obj
-    flame_obj.location = (0.0, 0.0, 0.90)
+    flame_obj.location = (0.0, 0.0, 0.865)
     flame_obj.data.materials.append(mat_flame)
     collection.objects.link(flame_obj)
 

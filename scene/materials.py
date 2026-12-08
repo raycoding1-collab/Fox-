@@ -519,22 +519,84 @@ def build_environment_materials() -> dict:
     nt_w.links.new(vol_abs.outputs["Volume"], out_w.inputs["Volume"])
     mats["water"] = mat_w
 
-    # 5. Ancient Yoshino Cherry Bark (Poly Haven sakura_bark + winter branch snow)
+    # 5. Ancient Yoshino Cherry Bark (Poly Haven sakura_bark + horizontal lenticels + root moss + winter branch snow)
     mat_tk, nt_tk, bsdf_tk, _ = _create_or_clear_material("Mat_SakuraBark")
     tc_tk = nt_tk.nodes.new("ShaderNodeTexCoord")
     mp_tk = nt_tk.nodes.new("ShaderNodeMapping")
-    mp_tk.inputs["Scale"].default_value = (1.8, 1.8, 1.8)
+    mp_tk.inputs["Scale"].default_value = (2.6, 2.6, 2.6)
     nt_tk.links.new(tc_tk.outputs["Object"], mp_tk.inputs["Vector"])
     bark_files = tex_db.get("sakura_bark", {}).get("files", {})
-    bark_col = _bounded_tex_albedo(nt_tk, bark_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.045, 0.036, 0.032), (0.19, 0.145, 0.125), loc=(-540, 260))
-    sn_col = _bounded_tex_albedo(nt_tk, snow_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.64, 0.69, 0.76), (0.83, 0.86, 0.88), loc=(-540, 20))
+    bark_tex = _bounded_tex_albedo(nt_tk, bark_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.038, 0.032, 0.030), (0.145, 0.118, 0.105), loc=(-680, 320))
+    sn_col = _bounded_tex_albedo(nt_tk, snow_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.64, 0.69, 0.76), (0.83, 0.86, 0.88), loc=(-680, -40))
+    root_moss_col = _bounded_tex_albedo(nt_tk, moss_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.038, 0.082, 0.030), (0.125, 0.22, 0.062), loc=(-680, 140))
+
     gt = nt_tk.nodes.new("ShaderNodeNewGeometry")
     snt = nt_tk.nodes.new("ShaderNodeSeparateXYZ")
     nt_tk.links.new(gt.outputs["Normal"], snt.inputs["Vector"])
+    spt = nt_tk.nodes.new("ShaderNodeSeparateXYZ")
+    nt_tk.links.new(gt.outputs["Position"], spt.inputs["Vector"])
+
+    # Horizontal Japanese Somei-yoshino lenticel bands + gnarled vertical bark ridges
+    lent = nt_tk.nodes.new("ShaderNodeTexWave")
+    lent.wave_type = "BANDS"
+    lent.bands_direction = "Z"
+    lent.inputs["Scale"].default_value = 9.5
+    lent.inputs["Distortion"].default_value = 6.5
+    lent.inputs["Detail"].default_value = 8.0
+    nt_tk.links.new(gt.outputs["Position"], lent.inputs["Vector"])
+
+    fiss = nt_tk.nodes.new("ShaderNodeTexNoise")
+    fiss.inputs["Scale"].default_value = 7.2
+    fiss.inputs["Detail"].default_value = 10.0
+    fiss.inputs["Roughness"].default_value = 0.68
+    nt_tk.links.new(gt.outputs["Position"], fiss.inputs["Vector"])
+
+    bark_comb = nt_tk.nodes.new("ShaderNodeMath")
+    bark_comb.operation = "MULTIPLY_ADD"
+    bark_comb.inputs[1].default_value = 0.42
+    nt_tk.links.new(lent.outputs["Fac"], bark_comb.inputs[0])
+    nt_tk.links.new(fiss.outputs["Fac"], bark_comb.inputs[2])
+
+    bark_var = nt_tk.nodes.new("ShaderNodeValToRGB")
+    bark_var.color_ramp.elements[0].position = 0.18
+    bark_var.color_ramp.elements[0].color = (0.032, 0.028, 0.028, 1.0)  # deep charcoal-brown bark fissure
+    e_bk = bark_var.color_ramp.elements.new(0.55)
+    e_bk.color = (0.095, 0.080, 0.074, 1.0)  # weathered grey-brown cherry bark
+    bark_var.color_ramp.elements[2].position = 0.88
+    bark_var.color_ramp.elements[2].color = (0.175, 0.148, 0.132, 1.0)  # pale weathered silver-ochre lenticel
+    nt_tk.links.new(bark_comb.outputs["Value"], bark_var.inputs["Fac"])
+
+    mix_bk_tex = _make_mix_color(nt_tk, loc=(-360, 260))
+    mix_bk_tex.inputs["Factor"].default_value = 0.55
+    nt_tk.links.new(bark_tex, mix_bk_tex.inputs["A"])
+    nt_tk.links.new(bark_var.outputs["Color"], mix_bk_tex.inputs["B"])
+
+    # Velvety moss creeping up lower gnarled roots & trunk base (Z < 1.35 m and upward faces)
+    low_z = nt_tk.nodes.new("ShaderNodeMapRange")
+    low_z.clamp = True
+    low_z.inputs["From Min"].default_value = 0.35
+    low_z.inputs["From Max"].default_value = 1.45
+    low_z.inputs["To Min"].default_value = 0.82
+    low_z.inputs["To Max"].default_value = 0.0
+    nt_tk.links.new(spt.outputs["Z"], low_z.inputs["Value"])
+
     up_t = nt_tk.nodes.new("ShaderNodeMapRange")
-    up_t.inputs["From Min"].default_value = 0.50
+    up_t.clamp = True
+    up_t.inputs["From Min"].default_value = 0.45
     up_t.inputs["From Max"].default_value = 0.78
     nt_tk.links.new(snt.outputs["Z"], up_t.inputs["Value"])
+
+    rm_fac = nt_tk.nodes.new("ShaderNodeMath")
+    rm_fac.operation = "MULTIPLY"
+    rm_fac.use_clamp = True
+    nt_tk.links.new(low_z.outputs["Result"], rm_fac.inputs[0])
+    nt_tk.links.new(up_t.outputs["Result"], rm_fac.inputs[1])
+
+    mix_bk_moss = _make_mix_color(nt_tk, loc=(-160, 220))
+    nt_tk.links.new(rm_fac.outputs["Value"], mix_bk_moss.inputs["Factor"])
+    nt_tk.links.new(mix_bk_tex.outputs["Result"], mix_bk_moss.inputs["A"])
+    nt_tk.links.new(root_moss_col, mix_bk_moss.inputs["B"])
+
     sd_t = nt_tk.nodes.new("ShaderNodeValue")
     _add_driver(sd_t.outputs[0], "snow_coverage")
     sf_t = nt_tk.nodes.new("ShaderNodeMath")
@@ -542,12 +604,18 @@ def build_environment_materials() -> dict:
     sf_t.use_clamp = True
     nt_tk.links.new(sd_t.outputs[0], sf_t.inputs[0])
     nt_tk.links.new(up_t.outputs["Result"], sf_t.inputs[1])
-    mix_tk = _make_mix_color(nt_tk, loc=(20, 180))
+    mix_tk = _make_mix_color(nt_tk, loc=(40, 180))
     nt_tk.links.new(sf_t.outputs["Value"], mix_tk.inputs["Factor"])
-    nt_tk.links.new(bark_col, mix_tk.inputs["A"])
+    nt_tk.links.new(mix_bk_moss.outputs["Result"], mix_tk.inputs["A"])
     nt_tk.links.new(sn_col, mix_tk.inputs["B"])
     nt_tk.links.new(mix_tk.outputs["Result"], bsdf_tk.inputs["Base Color"])
-    _attach_bump_and_rough(nt_tk, bsdf_tk, bark_files, mp_tk.outputs["Vector"], base_rough=0.78, bump_strength=0.60)
+
+    bsdf_tk.inputs["Roughness"].default_value = 0.84
+    b_bark = nt_tk.nodes.new("ShaderNodeBump")
+    b_bark.inputs["Strength"].default_value = 0.88
+    b_bark.inputs["Distance"].default_value = 0.032
+    nt_tk.links.new(bark_comb.outputs["Value"], b_bark.inputs["Height"])
+    nt_tk.links.new(b_bark.outputs["Normal"], bsdf_tk.inputs["Normal"])
     mats["bark"] = mat_tk
 
     # 6. Yoshino Cherry Blossoms (pale pastel pink & cream-white with backlit thin-petal translucency)

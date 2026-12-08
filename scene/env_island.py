@@ -103,10 +103,10 @@ def build_lake_and_bed(
     mat_lakebed: bpy.types.Material,
 ) -> tuple[bpy.types.Object, bpy.types.Object]:
     """Build 450 m circular jade-teal lake volume (`Lake_Surface`) and shallow-shelf pebble lakebed (`Lake_Bed`)."""
-    # 1. Lake_Surface: watertight cylinder (top z = 0.0, bottom z = -7.0) with high radial density near island
+    # 1. Lake_Surface: watertight cylinder (top z = 0.0, bottom z = -7.0) tucked cleanly into near mountain foothills (r = 152 m)
     bm_w = bmesh.new()
     segs = 96
-    radii = [1.5, 3.0, 4.2, 5.2, 6.4, 8.0, 10.5, 14.0, 20.0, 32.0, 55.0, 95.0, 160.0, 225.0]
+    radii = [1.5, 3.0, 4.2, 5.2, 6.4, 8.0, 10.5, 14.0, 20.0, 32.0, 55.0, 92.0, 128.0, 152.0]
     c_top = bm_w.verts.new((0.0, 0.0, 0.0))
     c_bot = bm_w.verts.new((0.0, 0.0, -7.0))
     rings = []
