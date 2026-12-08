@@ -54,49 +54,49 @@ SCALE_TARGETS = {
 
 # Fixed QA cameras used at EVERY gate (Section 8.3)
 # All positions and targets are in meters in world space.
-# Fox kneels at (0.0, -0.3, 0.42) facing +Y (towards front/south-east viewer side).
+# Fox kneels at (0.0, -0.30, ~0.52) facing -Y (towards south/front QA cameras).
 QA_CAMERAS = {
     "qa_wide": {
-        "location": (9.8, -11.5, 4.4),
-        "target": (0.0, 0.2, 2.0),
-        "lens": 28.0,
+        "location": (4.6, -10.8, 1.55),
+        "target": (0.15, 0.30, 2.35),
+        "lens": 26.0,
         "fstop": 5.6,
-        "description": "Wide establishing view of the 9 m island, arching cherry tree, lantern, fox, and surrounding lake.",
+        "description": "Heroic low-angle wide establishing view: shallow jade lake, 9 m island, stone lantern, kneeling fox, arching cherry tree, distant mountains, and open seasonal sky.",
     },
     "qa_medium_fox": {
-        "location": (1.65, -3.1, 1.35),
-        "target": (0.0, -0.25, 0.95),
+        "location": (1.55, -3.55, 1.38),
+        "target": (0.0, -0.25, 1.08),
         "lens": 50.0,
         "fstop": 2.8,
-        "description": "Medium framing of kneeling fox, armor, katana, kabuto on flat stone, and curled tail.",
+        "description": "Medium framing of kneeling fox, full bare ears, Edo do-maru armor, katana, kabuto on flat stone, and curled white tail.",
     },
     "qa_face_closeup": {
-        "location": (0.46, -1.85, 1.48),
-        "target": (0.0, -0.42, 1.44),
+        "location": (0.42, -1.78, 1.54),
+        "target": (0.0, -0.42, 1.50),
         "lens": 85.0,
         "fstop": 5.6,
-        "description": "Portrait close-up of fox head, full ears with headroom, muzzle, nose pores, whiskers, and chest ruff.",
+        "description": "Portrait close-up of fox head, full bare ears with headroom, muzzle, nose pores, whiskers, amber eyes, and chest ruff + brass mon.",
     },
     "qa_eye_macro": {
-        "location": (0.14, -0.92, 1.46),
-        "target": (0.048, -0.442, 1.435),
+        "location": (0.13, -0.88, 1.54),
+        "target": (0.044, -0.420, 1.525),
         "lens": 100.0,
         "fstop": 4.0,
-        "description": "100 mm macro shot targeting right eye cornea, tear line, iris, lashes, and adjacent muzzle fur.",
+        "description": "100 mm macro shot targeting left eye cornea, tear meniscus, radial amber iris, lashes, and adjacent velvety muzzle fur.",
     },
     "qa_water_edge": {
-        "location": (6.4, -6.1, 1.85),
-        "target": (2.9, -2.5, 0.30),
+        "location": (6.2, -5.9, 1.45),
+        "target": (2.5, -1.9, 0.55),
         "lens": 32.0,
         "fstop": 5.6,
-        "description": "50/50 shoreline framing: shallow jade water shelf, submerged lakebed/pebbles, wet granite shore, and full stone lantern.",
+        "description": "50/50 shoreline framing: shallow jade water shelf, submerged lakebed pebbles, wet mossy granite shore, and full stone lantern.",
     },
     "qa_canopy": {
-        "location": (-6.4, -8.8, 2.05),
-        "target": (0.35, 0.35, 4.45),
-        "lens": 28.0,
+        "location": (-5.8, -8.8, 1.85),
+        "target": (0.40, 0.35, 4.10),
+        "lens": 26.0,
         "fstop": 5.6,
-        "description": "Full arching cherry trunk, branch architecture, complete blossom/leaf canopy, and sky.",
+        "description": "Full arching cherry trunk, branch architecture, complete seasonal blossom/leaf canopy, and sky.",
     },
 }
 

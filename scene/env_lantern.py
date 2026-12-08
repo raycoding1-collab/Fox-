@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Procedural carved hexagonal Japanese stone lantern (Toro) — 1.35 m tall, manifold quad geometry."""
+
+from __future__ import annotations
+
+import math
+import bpy
+import bmesh
+from mathutils import Matrix, Vector
+
+
+def _add_hex_frustum(bm: bmesh.types.BMesh, z0: float, z1: float, r0: float, r1: float, segs: int = 6, rot_z: float = 0.0) -> None:
+    """Create a closed manifold polygonal frustum between z0 and z1."""
+    bmesh.ops.create_cone(
+        bm,
+        cap_ends=True,
+        cap_tris=False,
+        segments=segs,
+        radius1=r0,
+        radius2=r1,
+        depth=max(1e-4, z1 - z0),
+        matrix=Matrix.Translation((0.0, 0.0, 0.5 * (z0 + z1))) @ Matrix.Rotation(rot_z, 4, "Z"),
+    )
+
+
+def _add_lathe_profile(bm: bmesh.types.BMesh, profile: list[tuple[float, float]], segs: int = 6, rot_z: float = 0.0) -> None:
+    """Create a closed manifold solid of revolution from (radius, z) profile points (bottom to top)."""
+    rings = []
+    for r, z in profile:
+        ring = []
+        for i in range(segs):
+            ang = rot_z + 2.0 * math.pi * i / segs
+            v = bm.verts.new((r * math.cos(ang), r * math.sin(ang), z))
+            ring.append(v)
+        rings.append(ring)
+
+    # Bottom cap
+    bm.faces.new(list(reversed(rings[0])))
+    # Side quads
+    for k in range(len(rings) - 1):
+        r_a, r_b = rings[k], rings[k + 1]
+        for i in range(segs):
+            ni = (i + 1) % segs
+            bm.faces.new((r_a[i], r_a[ni], r_b[ni], r_b[i]))
+    # Top cap
+    bm.faces.new(rings[-1])
+
+
+def build_stone_lantern(
+    collection: bpy.types.Collection,
+    mat_stone: bpy.types.Material,
+    mat_flame: bpy.types.Material,
+    location: tuple[float, float, float] = (2.35, -1.65, 0.08),
+) -> bpy.types.Object:
+    """Build a detailed 1.35 m traditional Japanese Kasuga/Yukimi stone toro with firebox & warm winter flame."""
+    bm = bmesh.new()
+
+    # 1. Kiso (hexagonal stepped granite base plinth): z = 0.00 -> 0.19 m
+    _add_lathe_profile(
+        bm,
+        [(0.29, 0.00), (0.28, 0.07), (0.24, 0.11), (0.21, 0.16), (0.14, 0.19)],
+        segs=6,
+    )
+
+    # 2. Sao (tapered cylindrical shaft with carved central ring band): z = 0.18 -> 0.66 m
+    _add_lathe_profile(
+        bm,
+        [
+            (0.125, 0.18), (0.112, 0.24), (0.105, 0.39),
+            (0.122, 0.42), (0.122, 0.45), (0.104, 0.48),
+            (0.110, 0.61), (0.132, 0.66),
+        ],
+        segs=12,
+    )
+
+    # 3. Chudai (flared hexagonal lotus platform): z = 0.65 -> 0.80 m
+    _add_lathe_profile(
+        bm,
+        [(0.135, 0.65), (0.19, 0.69), (0.255, 0.745), (0.262, 0.785), (0.23, 0.805)],
+        segs=6,
+    )
+
+    # 4. Hibukuro (open 6-pillar hexagonal firebox chamber): z = 0.80 -> 1.04 m
+    # Lower rim ring + 6 corner stone pillars + upper lintel ring
+    _add_hex_frustum(bm, 0.80, 0.835, 0.195, 0.195, segs=6)
+    _add_hex_frustum(bm, 1.005, 1.04, 0.198, 0.198, segs=6)
+    for i in range(6):
+        ang = 2.0 * math.pi * i / 6.0
+        px, py = 0.165 * math.cos(ang), 0.165 * math.sin(ang)
+        bmesh.ops.create_cube(
+            bm,
+            size=1.0,
+            matrix=Matrix.Translation((px, py, 0.92))
+            @ Matrix.Rotation(ang, 4, "Z")
+            @ Matrix.Diagonal((0.042, 0.042, 0.18, 1.0)),
+        )
+
+    # 5. Kasa (sweeping curved hexagonal umbrella roof with upturned eaves): z = 1.035 -> 1.24 m
+    _add_lathe_profile(
+        bm,
+        [
+            (0.22, 1.035), (0.37, 1.055), (0.39, 1.085),
+            (0.32, 1.135), (0.21, 1.185), (0.125, 1.225), (0.095, 1.245),
+        ],
+        segs=6,
+    )
+    # 6 upturned warabite corner scrolls on the roof tips
+    for i in range(6):
+        ang = 2.0 * math.pi * i / 6.0
+        rx, ry = 0.375 * math.cos(ang), 0.375 * math.sin(ang)
+        bmesh.ops.create_icosphere(
+            bm,
+            subdivisions=2,
+            radius=0.026,
+            matrix=Matrix.Translation((rx, ry, 1.095)) @ Matrix.Diagonal((1.2, 0.9, 1.1, 1.0)),
+        )
+
+    # 6. Hoju (sacred lotus-bud finial jewel on top): z = 1.24 -> 1.35 m (exact 1.35 m total height!)
+    _add_lathe_profile(
+        bm,
+        [(0.092, 1.24), (0.070, 1.265), (0.076, 1.295), (0.048, 1.325), (0.012, 1.350)],
+        segs=12,
+    )
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("StoneLantern_Hero_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+
+    for poly in mesh.polygons:
+        poly.use_smooth = False
+
+    obj = bpy.data.objects.new("StoneLantern_Hero", mesh)
+    obj.location = location
+    obj.rotation_euler = (0.0, 0.0, math.radians(18.0))
+    obj.data.materials.append(mat_stone)
+    collection.objects.link(obj)
+
+    # Add subtle bevel for realistic stone edges without creating non-manifold geometry
+    bev = obj.modifiers.new(name="StoneBevel", type="BEVEL")
+    bev.width = 0.004
+    bev.segments = 2
+    bev.limit_method = "ANGLE"
+    bev.angle_limit = math.radians(32.0)
+
+    # Glowing candle core inside firebox chamber (z = 0.91 m local)
+    bm_f = bmesh.new()
+    bmesh.ops.create_uvsphere(
+        bm_f,
+        u_segments=12,
+        v_segments=8,
+        radius=0.032,
+        matrix=Matrix.Diagonal((0.75, 0.75, 1.55, 1.0)),
+    )
+    bmesh.ops.recalc_face_normals(bm_f, faces=bm_f.faces)
+    fmesh = bpy.data.meshes.new("Lantern_Flame_Mesh")
+    bm_f.to_mesh(fmesh)
+    bm_f.free()
+    for p in fmesh.polygons:
+        p.use_smooth = True
+
+    flame_obj = bpy.data.objects.new("Lantern_Flame", fmesh)
+    flame_obj.parent = obj
+    flame_obj.location = (0.0, 0.0, 0.90)
+    flame_obj.data.materials.append(mat_flame)
+    collection.objects.link(flame_obj)
+
+    # Warm amber candle Point light keyframed cleanly across seasonal holds (zero script drivers!)
+    lt_data = bpy.data.lights.new(name="Lantern_PointLight", type="POINT")
+    lt_data.color = (1.0, 0.54, 0.18)
+    lt_data.shadow_soft_size = 0.08
+    for f, en in [
+        (1, 0.0), (576, 0.0),
+        (865, 8.0), (1440, 18.0),   # subtle warm summer dusk glow
+        (1729, 0.0), (2304, 0.0),
+        (2593, 185.0), (3168, 185.0),  # luminous warm winter lantern beacon!
+        (3456, 0.0),
+    ]:
+        lt_data.energy = en
+        lt_data.keyframe_insert("energy", frame=f)
+
+    lt_obj = bpy.data.objects.new("Lantern_PointLight", lt_data)
+    lt_obj.parent = obj
+    lt_obj.location = (0.0, 0.0, 0.92)
+    collection.objects.link(lt_obj)
+
+    return obj

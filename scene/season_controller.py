@@ -1,4 +1,12 @@
-"""SeasonController empty and deterministic frame-pure timeline animation (Section 10)."""
+"""SeasonController empty and deterministic frame-pure timeline animation (Section 10).
+
+Single source of truth for:
+  - The 10 canonical A14 SeasonController properties (SeasonFrom, SeasonTo, FrontCenter,
+    FrontRadius, FrontWidth, FrontNoise, SnowAmount, IceAmount, Wetness, WindStrength).
+  - Visual channel evaluators & direct socket keyframers (`keyframe_season_value`) so all
+    shaders, Geometry Nodes canopies, water ice/ripples, and effects evaluate identically
+    under `--factory-startup` with zero Python driver security issues.
+"""
 
 import math
 import bpy
@@ -13,12 +21,20 @@ SEASON_PROFILES = {
     3: (0.88, 0.92, 0.08, 0.26),  # Winter
 }
 
+# Visual per-season target values: (blossom, leaf, autumn_tint, snow, ice, lantern)
+SEASON_VISUALS = {
+    0: (1.00, 0.00, 0.00, 0.00, 0.00, 0.00),  # Spring: full blossom, calm unlit lantern
+    1: (0.00, 1.00, 0.00, 0.00, 0.00, 0.18),  # Summer: dense emerald leaves, soft dusk lantern
+    2: (0.00, 0.90, 1.00, 0.00, 0.00, 0.00),  # Autumn: blazing crimson/orange leaves
+    3: (0.00, 0.00, 1.00, 0.95, 0.92, 1.00),  # Winter: bare snow-lined branches, ice, lit lantern
+}
+
 # Trigger point (FrontCenter X, Y, Z) for each transition event
 TRANSITION_CENTERS = {
-    "trans_hanafubuki": (-3.5, -2.0, 1.5),  # Wind gust entering across island
-    "trans_ink":        (-1.0,  1.2, 6.2),  # Crown of the cherry tree
-    "trans_iai":        ( 0.0, -0.3, 1.1),  # Fox katana sheath / breath origin
-    "trans_thaw":       ( 2.8, -2.2, 0.0),  # Meltwater drop hitting ice near shore
+    "trans_hanafubuki": (-2.05,  1.15, 1.5),  # Gust bursting from cherry trunk across island
+    "trans_ink":        ( 2.35, -1.65, 0.0),  # Single crimson leaf hitting water near lantern
+    "trans_iai":        ( 0.00, -0.30, 1.1),  # Fox katana/breath origin expanding outward
+    "trans_thaw":       ( 0.00, -0.30, 0.5),  # Warm thaw point radiating outward from island heart
 }
 
 
@@ -28,7 +44,7 @@ def _smoothstep(t: float) -> float:
 
 
 def evaluate_season_state(frame: int) -> dict:
-    """Pure function of frame number (1..TOTAL_FRAMES) returning all SeasonController properties."""
+    """Pure function of frame number (1..TOTAL_FRAMES) returning all 10 canonical SeasonController properties."""
     f = ((frame - 1) % TOTAL_FRAMES) + 1
     seg_name, start_f, end_f, s_from, s_to = TIMELINE_SEGMENTS[0]
     for seg in TIMELINE_SEGMENTS:
@@ -53,7 +69,6 @@ def evaluate_season_state(frame: int) -> dict:
     wetness = p0[2] + (p1[2] - p0[2]) * progress
     wind = p0[3] + (p1[3] - p0[3]) * progress
 
-    # Periodic subtle wind pulse that matches exactly across frame TOTAL_FRAMES -> frame 1
     phase = 2.0 * math.pi * (f - 1) / TOTAL_FRAMES
     wind += 0.05 * math.sin(16.0 * phase)
     if seg_name in ("trans_hanafubuki", "trans_iai"):
@@ -73,6 +88,91 @@ def evaluate_season_state(frame: int) -> dict:
     }
 
 
+def evaluate_visual_channels(frame: int) -> dict[str, float]:
+    """Return all scalar visual channels for shaders & Geometry Nodes at a given frame.
+
+    Includes BOTH global seasonal states AND ring-front transition parameters
+    (`front_origin_x/y`, `front_radius`, `from_*` / `to_*`) so shaders and Geometry Nodes
+    render true expanding ring-shaped season fronts during all 4 transitions!
+    """
+    st = evaluate_season_state(frame)
+    s_from = int(round(st["SeasonFrom"]))
+    s_to = int(round(st["SeasonTo"]))
+    in_trans = (s_from != s_to)
+
+    # Smooth global progress for fallback channels
+    v_from = SEASON_VISUALS[s_from]
+    v_to = SEASON_VISUALS[s_to]
+    prog = min(1.0, st["FrontRadius"] / 18.0) if in_trans else 0.0
+
+    def lerp(i: int) -> float:
+        return v_from[i] + (v_to[i] - v_from[i]) * prog
+
+    return {
+        # Global interpolated channels
+        "blossom_amount": round(lerp(0), 5),
+        "leaf_amount": round(lerp(1), 5),
+        "leaf_autumn_tint": round(lerp(2), 5),
+        "snow_coverage": round(lerp(3), 5),
+        "ice_radius": round(lerp(4), 5),
+        "lantern_emission": round(lerp(5), 5),
+        "wind_strength": st["WindStrength"],
+        "wetness": st["Wetness"],
+        # Explicit ring-front transition channels (inside ring = to_*, outside ring = from_*)
+        "front_active": 1.0 if in_trans else 0.0,
+        "front_origin_x": float(st["FrontCenter"][0]),
+        "front_origin_y": float(st["FrontCenter"][1]),
+        "front_radius": float(st["FrontRadius"]) if in_trans else 0.0,
+        "from_blossom": float(v_from[0]),
+        "to_blossom": float(v_to[0]),
+        "from_leaf": float(v_from[1]),
+        "to_leaf": float(v_to[1]),
+        "from_autumn": float(v_from[2]),
+        "to_autumn": float(v_to[2]),
+        "from_snow": float(v_from[3]),
+        "to_snow": float(v_to[3]),
+        "from_ice": float(v_from[4]),
+        "to_ice": float(v_to[4]),
+    }
+
+
+def _sample_keyframe_list() -> list[int]:
+    key_frames = set([1, TOTAL_FRAMES])
+    for _name, start_f, end_f, s_from, s_to in TIMELINE_SEGMENTS:
+        key_frames.add(start_f)
+        key_frames.add(end_f)
+        if s_from != s_to:
+            # Fine 12-frame sampling during transitions (0.5 s steps) + 1 frame before/after boundaries
+            if start_f > 1:
+                key_frames.add(start_f - 1)
+            for kf in range(start_f, end_f + 1, 12):
+                key_frames.add(kf)
+        else:
+            for kf in range(start_f, end_f + 1, 48):
+                key_frames.add(kf)
+    return sorted(key_frames)
+
+
+_CACHED_FRAMES: list[int] | None = None
+_CACHED_VISUALS: dict[int, dict[str, float]] | None = None
+
+
+def keyframe_season_value(sock, channel_name: str) -> None:
+    """Directly keyframe a ShaderNodeValue/input socket across the full 3,456-frame cycle.
+
+    Guaranteed 100% deterministic and sandbox-safe under `--factory-startup` without `-y`.
+    """
+    global _CACHED_FRAMES, _CACHED_VISUALS
+    if _CACHED_FRAMES is None:
+        _CACHED_FRAMES = _sample_keyframe_list()
+        _CACHED_VISUALS = {f: evaluate_visual_channels(f) for f in _CACHED_FRAMES}
+
+    assert _CACHED_VISUALS is not None
+    for f in _CACHED_FRAMES:
+        sock.default_value = _CACHED_VISUALS[f][channel_name]
+        sock.keyframe_insert("default_value", frame=f)
+
+
 def create_season_controller(collection: bpy.types.Collection) -> bpy.types.Object:
     """Create and keyframe the single SeasonController empty across the full 144 s loop."""
     ctrl = bpy.data.objects.new("SeasonController", None)
@@ -85,28 +185,14 @@ def create_season_controller(collection: bpy.types.Collection) -> bpy.types.Obje
     for key, val in init.items():
         ctrl[key] = val
 
-    # Store transition timing metadata for A14 automated verification
     ctrl["TransitionDurationsSec"] = [
         round((end_f - start_f + 1) / 24.0, 3)
-        for name, start_f, end_f, s_from, s_to in TIMELINE_SEGMENTS
+        for _name, start_f, end_f, s_from, s_to in TIMELINE_SEGMENTS
         if s_from != s_to
     ]
     ctrl["TotalFrames"] = TOTAL_FRAMES
 
-    # Keyframe every segment boundary and transition midpoint/samples for exact curve fidelity
-    key_frames = set([1, TOTAL_FRAMES])
-    for name, start_f, end_f, s_from, s_to in TIMELINE_SEGMENTS:
-        key_frames.add(start_f)
-        key_frames.add(end_f)
-        if s_from != s_to:
-            # Sample every 12 frames during transitions for smooth front progression
-            for kf in range(start_f, end_f + 1, 12):
-                key_frames.add(kf)
-        else:
-            for kf in range(start_f, end_f + 1, 48):
-                key_frames.add(kf)
-
-    for frame in sorted(key_frames):
+    for frame in _sample_keyframe_list():
         state = evaluate_season_state(frame)
         for key, val in state.items():
             ctrl[key] = val

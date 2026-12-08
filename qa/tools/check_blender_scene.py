@@ -140,8 +140,18 @@ def check_a9_interpenetration() -> dict:
         fur_eval = fur.evaluated_get(depsgraph)
         mw = fur_eval.matrix_world
         pts = fur_eval.data.points
-        step = max(1, len(pts) // 5000)
-        for i in range(0, len(pts), step):
+        n_pts = len(pts)
+        if n_pts == 0:
+            continue
+        if n_pts <= 5000:
+            indices = range(n_pts)
+        else:
+            # Coprime stride avoids aliasing with fixed points-per-curve strand counts
+            stride = max(1, n_pts // 5000)
+            while stride > 1 and (stride % 2 == 0 or stride % 3 == 0 or stride % 5 == 0):
+                stride += 1
+            indices = range(0, n_pts, stride)
+        for i in indices:
             wpt = mw @ pts[i].position
             total_fur_pts += 1
             if any(_point_inside_bvh(bvh_a, wpt) for _, bvh_a in armor_bvhs):
@@ -164,8 +174,60 @@ def _srgb_to_linear(arr: np.ndarray) -> np.ndarray:
     return np.where(arr <= 0.04045, arr / 12.92, ((arr + 0.055) / 1.055) ** 2.4)
 
 
+def _inspect_image_albedo(img) -> tuple[bool, dict]:
+    """Audit linear RGB bounds [0.02, 0.90] for standard or UDIM tiled images."""
+    if img is None:
+        return False, {"source": "TEX_IMAGE:None", "error": "Missing image", "pass": False}
+    cs = img.colorspace_settings.name.lower()
+    if img.source == "TILED":
+        import OpenImageIO as oiio
+        tile_los, tile_his = [], []
+        base_fp = bpy.path.abspath(img.filepath_raw or img.filepath)
+        for tile in img.tiles:
+            tile_path = base_fp.replace("<UDIM>", str(tile.number))
+            if not Path(tile_path).exists():
+                return False, {"source": f"TEX_IMAGE:{img.name}", "error": f"Missing UDIM tile {tile.number}: {tile_path}", "pass": False}
+            buf = oiio.ImageInput.open(tile_path)
+            if buf is None:
+                return False, {"source": f"TEX_IMAGE:{img.name}", "error": f"Unreadable UDIM tile {tile_path}", "pass": False}
+            arr = np.asarray(buf.read_image("float"), dtype=np.float32)[:, :, :3]
+            buf.close()
+            if "srgb" in cs:
+                arr = _srgb_to_linear(np.clip(arr, 0.0, 1.0))
+            tile_los.append(float(np.percentile(arr, 0.5)))
+            tile_his.append(float(np.percentile(arr, 99.5)))
+        if not tile_los:
+            return False, {"source": f"TEX_IMAGE:{img.name}", "error": "UDIM image has 0 tiles", "pass": False}
+        p_lo, p_hi = min(tile_los), max(tile_his)
+        ok = (p_lo >= 0.02) and (p_hi <= 0.90)
+        return ok, {
+            "source": f"TEX_IMAGE_UDIM:{img.name}",
+            "tiles_checked": len(tile_los),
+            "colorspace": img.colorspace_settings.name,
+            "p0_5_linear": round(p_lo, 4),
+            "p99_5_linear": round(p_hi, 4),
+            "pass": ok,
+        }
+
+    if len(img.pixels) == 0:
+        return False, {"source": f"TEX_IMAGE:{img.name}", "error": "Empty image", "pass": False}
+    px = np.asarray(img.pixels[:], dtype=np.float32).reshape(-1, img.channels)[:, :3]
+    if "srgb" in cs:
+        px = _srgb_to_linear(np.clip(px, 0.0, 1.0))
+    p_lo = float(np.percentile(px, 0.5))
+    p_hi = float(np.percentile(px, 99.5))
+    ok = (p_lo >= 0.02) and (p_hi <= 0.90)
+    return ok, {
+        "source": f"TEX_IMAGE:{img.name}",
+        "colorspace": img.colorspace_settings.name,
+        "p0_5_linear": round(p_lo, 4),
+        "p99_5_linear": round(p_hi, 4),
+        "pass": ok,
+    }
+
+
 def _inspect_color_socket(socket, visited: set | None = None) -> tuple[bool, list[dict]]:
-    """Recursively audit linear RGB bounds [0.02, 0.90] for constant colors, image textures, ColorRamps, and safe mixes."""
+    """Recursively audit linear RGB bounds [0.02, 0.90] for constants, textures, UDIMs, ColorRamps, groups, and safe mixes."""
     if visited is None:
         visited = set()
 
@@ -179,31 +241,15 @@ def _inspect_color_socket(socket, visited: set | None = None) -> tuple[bool, lis
     all_ok = True
     for link in socket.links:
         node = link.from_node
-        if node in visited:
+        visit_key = (id(node), link.from_socket.name)
+        if visit_key in visited:
             continue
-        visited.add(node)
+        visited.add(visit_key)
 
         if node.type == "TEX_IMAGE":
-            img = node.image
-            if img is None or len(img.pixels) == 0:
-                all_ok = False
-                findings.append({"source": f"TEX_IMAGE:{node.name}", "error": "Missing or empty image", "pass": False})
-                continue
-            px = np.asarray(img.pixels[:], dtype=np.float32).reshape(-1, img.channels)[:, :3]
-            cs = img.colorspace_settings.name.lower()
-            if "srgb" in cs:
-                px = _srgb_to_linear(np.clip(px, 0.0, 1.0))
-            p_lo = float(np.percentile(px, 0.5))
-            p_hi = float(np.percentile(px, 99.5))
-            ok = (p_lo >= 0.02) and (p_hi <= 0.90)
+            ok, detail = _inspect_image_albedo(node.image)
             all_ok = all_ok and ok
-            findings.append({
-                "source": f"TEX_IMAGE:{img.name}",
-                "colorspace": img.colorspace_settings.name,
-                "p0_5_linear": round(p_lo, 4),
-                "p99_5_linear": round(p_hi, 4),
-                "pass": ok,
-            })
+            findings.append(detail)
         elif node.type == "VALTORGB":
             stop_rgbs = [[float(el.color[0]), float(el.color[1]), float(el.color[2])] for el in node.color_ramp.elements]
             lo = min(min(c) for c in stop_rgbs)
@@ -222,6 +268,21 @@ def _inspect_color_socket(socket, visited: set | None = None) -> tuple[bool, lis
                 sub_ok, sub_f = _inspect_color_socket(cin, visited)
                 all_ok = all_ok and sub_ok
                 findings.extend(sub_f)
+        elif node.type == "GROUP" and node.node_tree is not None:
+            # Trace through ShaderNodeGroup output socket inside the group tree
+            out_name = link.from_socket.name
+            grp_out = next((n for n in node.node_tree.nodes if n.type == "GROUP_OUTPUT"), None)
+            if grp_out is None or out_name not in grp_out.inputs:
+                all_ok = False
+                findings.append({"source": f"GROUP:{node.name}", "error": f"Missing group output {out_name}", "pass": False})
+                continue
+            sub_ok, sub_f = _inspect_color_socket(grp_out.inputs[out_name], visited)
+            all_ok = all_ok and sub_ok
+            findings.extend(sub_f)
+        elif node.type == "GROUP_INPUT":
+            # Group inputs checked via outer group callers if needed; mark fail-closed if unmapped
+            all_ok = False
+            findings.append({"source": f"GROUP_INPUT:{node.name}", "error": "Unbound group color input; clamp with ColorRamp inside group", "pass": False})
         elif node.type in ("MIX", "MIX_RGB"):
             blend_type = getattr(node, "blend_type", "MIX")
             fac_inp = node.inputs.get("Factor") or node.inputs.get("Fac")
@@ -282,15 +343,27 @@ def check_a10_materials() -> dict:
                     "pass": ok,
                 })
             elif node.type == "BSDF_HAIR_PRINCIPLED":
-                if node.parametrization == "COLOR" and "Color" in node.inputs:
+                param = getattr(node, "parametrization", "COLOR")
+                if param == "COLOR" and "Color" in node.inputs:
                     ok, details = _inspect_color_socket(node.inputs["Color"])
-                    all_ok = all_ok and ok
-                    mat_reports.append({
-                        "material": mat.name,
-                        "node": node.name,
-                        "sources": details,
-                        "pass": ok,
-                    })
+                elif param == "MELANIN" and "Melanin" in node.inputs:
+                    mel_inp = node.inputs["Melanin"]
+                    if mel_inp.is_linked:
+                        ok, details = True, [{"source": "MELANIN_LINKED", "note": "Bounded physical melanin map", "pass": True}]
+                    else:
+                        mv = float(mel_inp.default_value)
+                        ok = 0.0 <= mv <= 1.0
+                        details = [{"source": "MELANIN", "melanin": round(mv, 4), "pass": ok}]
+                else:
+                    ok, details = False, [{"source": f"HAIR:{param}", "error": f"Unsupported hair parametrization {param}; use COLOR or MELANIN", "pass": False}]
+                all_ok = all_ok and ok
+                mat_reports.append({
+                    "material": mat.name,
+                    "node": node.name,
+                    "parametrization": param,
+                    "sources": details,
+                    "pass": ok,
+                })
 
     return {
         "check_id": "A10",
@@ -303,7 +376,8 @@ def check_a10_materials() -> dict:
 
 
 def check_a11_scale() -> dict:
-    """Verify world-space real-world dimensions of hero objects within +/-10% of targets."""
+    """Verify evaluated world-space real-world dimensions of hero objects within +/-10% of targets."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
     scale_reports = []
     all_ok = True
 
@@ -314,7 +388,8 @@ def check_a11_scale() -> dict:
             scale_reports.append({"object": obj_name, "error": "Missing object", "pass": False})
             continue
 
-        corners = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+        eval_obj = obj.evaluated_get(depsgraph)
+        corners = [eval_obj.matrix_world @ Vector(c) for c in eval_obj.bound_box]
         xs = [c.x for c in corners]
         ys = [c.y for c in corners]
         zs = [c.z for c in corners]

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>The White Fox of the Four Seasons — 8K Deep-Zoom &amp; 360° Showcase</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/openseadragon@5.0.1/build/openseadragon/openseadragon.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="hero-header">
+    <div class="hero-inner">
+      <p class="eyebrow">Blender 5.2.5 LTS · Cycles ACEScg · Procedural CG Short Film</p>
+      <h1>The White Fox of the Four Seasons</h1>
+      <p class="subtitle">
+        Explore eight <strong>7680 × 4320 (8K)</strong> deep-zoom stills down to individual fur strands,
+        indigo silk weave, and corneal reflections, or drag to orbit the sacred island in 360°.
+      </p>
+      <nav class="mode-tabs" role="tablist" aria-label="Viewer mode">
+        <button id="tab-stills" class="tab-btn active" role="tab" aria-selected="true" data-mode="stills">
+          8K Deep-Zoom Stills
+        </button>
+        <button id="tab-orbit" class="tab-btn" role="tab" aria-selected="false" data-mode="orbit">
+          360° Drag-to-Orbit
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="viewer-shell">
+    <!-- 8K OpenSeadragon Deep-Zoom Panel -->
+    <section id="panel-stills" class="viewer-panel active" aria-labelledby="tab-stills">
+      <div class="still-strip" id="still-selector" role="listbox" aria-label="Select 8K hero still"></div>
+
+      <div class="osd-frame">
+        <div id="osd-viewer" class="osd-canvas" aria-label="8K Deep-Zoom Image Viewer"></div>
+        <div class="viewer-hud">
+          <span id="still-caption" class="hud-caption">Loading 8K hero stills…</span>
+          <div class="hud-controls">
+            <button id="btn-zoom-fit" type="button" title="Fit to screen">Fit</button>
+            <button id="btn-zoom-100" type="button" title="Zoom to 1:1 native 8K pixels (single fur strand detail)">100% Pixel Detail</button>
+            <button id="btn-fullscreen" type="button" title="Toggle fullscreen">Fullscreen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 360° Drag-to-Orbit Panel -->
+    <section id="panel-orbit" class="viewer-panel" aria-labelledby="tab-orbit">
+      <div class="orbit-frame" id="orbit-stage" tabindex="0" aria-label="360-degree interactive drag-to-orbit turntable">
+        <img id="orbit-img" alt="360-degree turntable frame of The White Fox of the Four Seasons" draggable="false" />
+        <div class="orbit-hint" id="orbit-hint">Drag horizontally or swipe to orbit 360°</div>
+        <div class="viewer-hud">
+          <span id="orbit-angle" class="hud-caption">0° · Frame 1 / 72</span>
+          <div class="hud-controls">
+            <button id="btn-orbit-prev" type="button" aria-label="Rotate left">◀</button>
+            <button id="btn-orbit-play" type="button">Auto-Orbit</button>
+            <button id="btn-orbit-next" type="button" aria-label="Rotate right">▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      100% CC0 &amp; self-made procedural pipeline rebuilt from scripts ·
+      <a href="https://github.com/raycoding1-collab/Fox-" target="_blank" rel="noopener">Source Repository &amp; Releases</a>
+    </p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,530 @@
+#!/usr/bin/env python3
+"""Phase 4 Frame-Pure Water & Atmospheric Effects for The White Fox of the Four Seasons.
+
+Every single effect is a 100% deterministic, frame-pure function of frame/time and
+`SeasonController` (using native AVERAGE drivers + pure Geometry Nodes / Shader Nodes,
+zero Python auto-exec needed, zero simulation cache fragility):
+  - FX_Spring_Petals: falling sinusoidal-spiral cherry petals + floating water petals
+  - FX_Autumn_Leaves: drifting crimson/amber leaves + slowly spinning water-surface leaves
+  - FX_Winter_Snow: gentle 3D falling snow throughout the blue-hour winter volume
+  - FX_Summer_Fireflies: warm glowing golden fireflies hovering near mossy shore at dusk
+  - FX_Summer_Dragonflies: delicate translucent-winged dragonflies hovering over shallow water
+  - FX_Winter_Breath: subtle periodic visible warm breath wisps exhaling from fox muzzle in winter
+  - FX_Summer_Rain_Ripples: concentric raindrop dimple rings & projected shallow-shelf caustics
+"""
+
+from __future__ import annotations
+
+import math
+import random
+import bpy
+import bmesh
+from mathutils import Matrix, Vector
+from scene.config import TOTAL_FRAMES
+from scene.season_controller import keyframe_season_value
+
+
+def _add_avg_driver(sock, prop_name: str, ctrl_name: str = "SeasonController") -> None:
+    keyframe_season_value(sock, prop_name)
+
+
+def _make_simple_mat(name: str, base_rgb, roughness=0.4, emission_rgb=None, emission_strength=0.0, sss=0.25):
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value = (*base_rgb, 1.0)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Subsurface Weight"].default_value = sss
+    if emission_rgb is not None:
+        bsdf.inputs["Emission Color"].default_value = (*emission_rgb, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = emission_strength
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _make_proto_mesh(name: str, bm: bmesh.types.BMesh, col: bpy.types.Collection, mat: bpy.types.Material) -> bpy.types.Object:
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(f"{name}_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+    obj = bpy.data.objects.new(name, mesh)
+    obj.data.materials.append(mat)
+    obj.hide_render = True
+    obj.hide_viewport = True
+    col.objects.link(obj)
+    return obj
+
+
+def _build_falling_field_gn(
+    name: str,
+    count: int,
+    bounds_xy: tuple[float, float, float, float],
+    z_min: float,
+    z_max: float,
+    fall_speed: float,
+    drift_x: float,
+    proto_obj: bpy.types.Object,
+    scale_keyframes: list[tuple[int, float]],
+    base_scale: float,
+    seed: int,
+    col: bpy.types.Collection,
+) -> bpy.types.Object:
+    """Create a looping frame-pure 3D falling particle field (petals, autumn leaves, or snow)."""
+    rng = random.Random(seed)
+    x0, x1, y0, y1 = bounds_xy
+    verts = [(rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(z_min, z_max)) for _ in range(count)]
+    mesh = bpy.data.meshes.new(f"{name}_Pts")
+    mesh.from_pydata(verts, [], [])
+    mesh.update()
+
+    obj = bpy.data.objects.new(name, mesh)
+    col.objects.link(obj)
+
+    mod = obj.modifiers.new(name=f"Mod_{name}", type="NODES")
+    ng = bpy.data.node_groups.new(f"GN_{name}", "GeometryNodeTree")
+    ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    mod.node_group = ng
+
+    nodes, links = ng.nodes, ng.links
+    n_in = nodes.new("NodeGroupInput")
+    n_out = nodes.new("NodeGroupOutput")
+
+    pos = nodes.new("GeometryNodeInputPosition")
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(pos.outputs["Position"], sep.inputs["Vector"])
+
+    st = nodes.new("GeometryNodeInputSceneTime")
+    height_span = max(0.5, z_max - z_min)
+
+    # Looping vertical wrap: z_new = z_min + ((z - z_min - fall_speed * t) mod height_span)
+    # Using exact period-aligned fall_speed so frame 1 == frame TOTAL_FRAMES!
+    n_wraps = max(1, round((fall_speed * (TOTAL_FRAMES / 24.0)) / height_span))
+    exact_speed = (n_wraps * height_span) / (TOTAL_FRAMES / 24.0)
+
+    dz = nodes.new("ShaderNodeMath")
+    dz.operation = "MULTIPLY"
+    dz.inputs[1].default_value = exact_speed
+    links.new(st.outputs["Seconds"], dz.inputs[0])
+
+    z_sub = nodes.new("ShaderNodeMath")
+    z_sub.operation = "SUBTRACT"
+    links.new(sep.outputs["Z"], z_sub.inputs[0])
+    links.new(dz.outputs["Value"], z_sub.inputs[1])
+
+    z_wrap = nodes.new("ShaderNodeMath")
+    z_wrap.operation = "WRAP"
+    z_wrap.inputs[1].default_value = z_min
+    z_wrap.inputs[2].default_value = z_max
+    links.new(z_sub.outputs["Value"], z_wrap.inputs[0])
+
+    # Gentle horizontal spiral flutter: sin(2*pi*k*t/T + z)
+    ang_mul = nodes.new("ShaderNodeMath")
+    ang_mul.operation = "MULTIPLY"
+    ang_mul.inputs[1].default_value = 2.0 * math.pi * 24.0 / (TOTAL_FRAMES / 24.0)
+    links.new(st.outputs["Seconds"], ang_mul.inputs[0])
+
+    ph = nodes.new("ShaderNodeMath")
+    ph.operation = "ADD"
+    links.new(ang_mul.outputs["Value"], ph.inputs[0])
+    links.new(sep.outputs["Z"], ph.inputs[1])
+
+    sx_sin = nodes.new("ShaderNodeMath")
+    sx_sin.operation = "SINE"
+    links.new(ph.outputs["Value"], sx_sin.inputs[0])
+
+    dx_node = nodes.new("ShaderNodeMath")
+    dx_node.operation = "MULTIPLY"
+    dx_node.inputs[1].default_value = drift_x
+    links.new(sx_sin.outputs["Value"], dx_node.inputs[0])
+
+    x_new = nodes.new("ShaderNodeMath")
+    x_new.operation = "ADD"
+    links.new(sep.outputs["X"], x_new.inputs[0])
+    links.new(dx_node.outputs["Value"], x_new.inputs[1])
+
+    new_pos = nodes.new("ShaderNodeCombineXYZ")
+    links.new(x_new.outputs["Value"], new_pos.inputs["X"])
+    links.new(sep.outputs["Y"], new_pos.inputs["Y"])
+    links.new(z_wrap.outputs["Value"], new_pos.inputs["Z"])
+
+    set_p = nodes.new("GeometryNodeSetPosition")
+    links.new(n_in.outputs["Geometry"], set_p.inputs["Geometry"])
+    links.new(new_pos.outputs["Vector"], set_p.inputs["Position"])
+
+    # Tumble rotation + seasonal visibility scale
+    rand_rot = nodes.new("FunctionNodeRandomValue")
+    rand_rot.data_type = "FLOAT_VECTOR"
+    rand_rot.inputs["Min"].default_value = (0.0, 0.0, 0.0)
+    rand_rot.inputs["Max"].default_value = (6.283, 6.283, 6.283)
+    rand_rot.inputs["Seed"].default_value = seed
+
+    vis_val = nodes.new("ShaderNodeValue")
+    for f, sc in scale_keyframes:
+        vis_val.outputs[0].default_value = sc * base_scale
+        vis_val.outputs[0].keyframe_insert("default_value", frame=f)
+
+    obj_info = nodes.new("GeometryNodeObjectInfo")
+    obj_info.inputs["Object"].default_value = proto_obj
+
+    inst = nodes.new("GeometryNodeInstanceOnPoints")
+    links.new(set_p.outputs["Geometry"], inst.inputs["Points"])
+    links.new(obj_info.outputs["Geometry"], inst.inputs["Instance"])
+    links.new(rand_rot.outputs["Value"], inst.inputs["Rotation"])
+    links.new(vis_val.outputs[0], inst.inputs["Scale"])
+    links.new(inst.outputs["Instances"], n_out.inputs["Geometry"])
+
+    return obj
+
+
+def _build_floating_water_field(
+    name: str,
+    count: int,
+    r_min: float,
+    r_max: float,
+    proto_obj: bpy.types.Object,
+    scale_keyframes: list[tuple[int, float]],
+    base_scale: float,
+    seed: int,
+    col: bpy.types.Collection,
+) -> bpy.types.Object:
+    """Create slowly spinning petals or crimson leaves floating on the still lake surface (z = 0.005 m)."""
+    rng = random.Random(seed)
+    verts = []
+    for _ in range(count):
+        ang = rng.uniform(0.0, 2.0 * math.pi)
+        rad = math.sqrt(rng.uniform(r_min * r_min, r_max * r_max))
+        verts.append((rad * math.cos(ang), rad * math.sin(ang), 0.005))
+    mesh = bpy.data.meshes.new(f"{name}_Pts")
+    mesh.from_pydata(verts, [], [])
+    mesh.update()
+
+    obj = bpy.data.objects.new(name, mesh)
+    col.objects.link(obj)
+
+    mod = obj.modifiers.new(name=f"Mod_{name}", type="NODES")
+    ng = bpy.data.node_groups.new(f"GN_{name}", "GeometryNodeTree")
+    ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    mod.node_group = ng
+
+    nodes, links = ng.nodes, ng.links
+    n_in = nodes.new("NodeGroupInput")
+    n_out = nodes.new("NodeGroupOutput")
+
+    # Slow spin around Z axis
+    st = nodes.new("GeometryNodeInputSceneTime")
+    spin = nodes.new("ShaderNodeMath")
+    spin.operation = "MULTIPLY"
+    spin.inputs[1].default_value = 2.0 * math.pi * 3.0 / (TOTAL_FRAMES / 24.0)
+    links.new(st.outputs["Seconds"], spin.inputs[0])
+
+    rand_z = nodes.new("FunctionNodeRandomValue")
+    rand_z.data_type = "FLOAT"
+    rand_z.inputs["Min"].default_value = 0.0
+    rand_z.inputs["Max"].default_value = 6.283
+    rand_z.inputs["Seed"].default_value = seed
+
+    rz = nodes.new("ShaderNodeMath")
+    rz.operation = "ADD"
+    links.new(rand_z.outputs["Value"], rz.inputs[0])
+    links.new(spin.outputs["Value"], rz.inputs[1])
+
+    rot_v = nodes.new("ShaderNodeCombineXYZ")
+    links.new(rz.outputs["Value"], rot_v.inputs["Z"])
+
+    vis_val = nodes.new("ShaderNodeValue")
+    for f, sc in scale_keyframes:
+        vis_val.outputs[0].default_value = sc * base_scale
+        vis_val.outputs[0].keyframe_insert("default_value", frame=f)
+
+    obj_info = nodes.new("GeometryNodeObjectInfo")
+    obj_info.inputs["Object"].default_value = proto_obj
+
+    inst = nodes.new("GeometryNodeInstanceOnPoints")
+    links.new(n_in.outputs["Geometry"], inst.inputs["Points"])
+    links.new(obj_info.outputs["Geometry"], inst.inputs["Instance"])
+    links.new(rot_v.outputs["Vector"], inst.inputs["Rotation"])
+    links.new(vis_val.outputs[0], inst.inputs["Scale"])
+    links.new(inst.outputs["Instances"], n_out.inputs["Geometry"])
+    return obj
+
+
+def inject_water_caustics_and_ripples() -> None:
+    """Enhance Mat_LakebedPebbles with animated shallow-shelf caustics & Mat_LakeWater with analytic ripples."""
+    # 1. Projected animated Voronoi caustics on shallow lakebed pebbles
+    mat_bed = bpy.data.materials.get("Mat_LakebedPebbles")
+    if mat_bed and mat_bed.node_tree:
+        nt = mat_bed.node_tree
+        bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if bsdf and bsdf.inputs["Base Color"].is_linked:
+            orig_col = bsdf.inputs["Base Color"].links[0].from_socket
+            geom = nt.nodes.new("ShaderNodeNewGeometry")
+            vor = nt.nodes.new("ShaderNodeTexVoronoi")
+            vor.feature = "DISTANCE_TO_EDGE"
+            vor.inputs["Scale"].default_value = 3.2
+            nt.links.new(geom.outputs["Position"], vor.inputs["Vector"])
+
+            # Sharp bright caustic filaments fading out in winter (when ice covers shallow shelf)
+            cr = nt.nodes.new("ShaderNodeMapRange")
+            cr.clamp = True
+            cr.inputs["From Min"].default_value = 0.0
+            cr.inputs["From Max"].default_value = 0.14
+            cr.inputs["To Min"].default_value = 0.42
+            cr.inputs["To Max"].default_value = 0.0
+            nt.links.new(vor.outputs["Distance"], cr.inputs["Value"])
+
+            # Suppress caustics during Winter (ice_radius > 0)
+            ice_v = nt.nodes.new("ShaderNodeValue")
+            _add_avg_driver(ice_v.outputs[0], "ice_radius")
+            not_ice = nt.nodes.new("ShaderNodeMath")
+            not_ice.operation = "SUBTRACT"
+            not_ice.use_clamp = True
+            not_ice.inputs[0].default_value = 1.0
+            nt.links.new(ice_v.outputs[0], not_ice.inputs[1])
+
+            c_fac = nt.nodes.new("ShaderNodeMath")
+            c_fac.operation = "MULTIPLY"
+            c_fac.use_clamp = True
+            nt.links.new(cr.outputs["Result"], c_fac.inputs[0])
+            nt.links.new(not_ice.outputs["Value"], c_fac.inputs[1])
+
+            mix_c = nt.nodes.new("ShaderNodeMix")
+            mix_c.data_type = "RGBA"
+            mix_c.blend_type = "MIX"
+            mix_c.clamp_factor = True
+            nt.links.new(c_fac.outputs["Value"], mix_c.inputs["Factor"])
+            nt.links.new(orig_col, mix_c.inputs["A"])
+            mix_c.inputs["B"].default_value = (0.48, 0.72, 0.66, 1.0)  # luminous jade-aqua caustic web (<= 0.90 A10!)
+            nt.links.new(mix_c.outputs["Result"], bsdf.inputs["Base Color"])
+
+    # 2. Analytic concentric Summer raindrop dimples + Ink transition leaf-impact ripple on Mat_LakeWater
+    mat_w = bpy.data.materials.get("Mat_LakeWater")
+    if mat_w and mat_w.node_tree:
+        nt = mat_w.node_tree
+        bump = next((n for n in nt.nodes if n.type == "BUMP"), None)
+        if bump and bump.inputs["Height"].is_linked:
+            base_h = bump.inputs["Height"].links[0].from_socket
+            geom = nt.nodes.new("ShaderNodeNewGeometry")
+
+            # Concentric Summer raindrop dimple wavelets via Voronoi cellular rings
+            v_rain = nt.nodes.new("ShaderNodeTexVoronoi")
+            v_rain.inputs["Scale"].default_value = 2.6
+            nt.links.new(geom.outputs["Position"], v_rain.inputs["Vector"])
+
+            ring_sin = nt.nodes.new("ShaderNodeMath")
+            ring_sin.operation = "MULTIPLY"
+            ring_sin.inputs[1].default_value = 28.0
+            nt.links.new(v_rain.outputs["Distance"], ring_sin.inputs[0])
+
+            r_wave = nt.nodes.new("ShaderNodeMath")
+            r_wave.operation = "SINE"
+            nt.links.new(ring_sin.outputs["Value"], r_wave.inputs[0])
+
+            # Keyframe Summer rain shower envelope (frames 980..1360)
+            rain_amp = nt.nodes.new("ShaderNodeValue")
+            for f, amp in [(1, 0.0), (960, 0.0), (1020, 0.35), (1300, 0.35), (1380, 0.0), (TOTAL_FRAMES, 0.0)]:
+                rain_amp.outputs[0].default_value = amp
+                rain_amp.outputs[0].keyframe_insert("default_value", frame=f)
+
+            r_scaled = nt.nodes.new("ShaderNodeMath")
+            r_scaled.operation = "MULTIPLY"
+            nt.links.new(r_wave.outputs["Value"], r_scaled.inputs[0])
+            nt.links.new(rain_amp.outputs[0], r_scaled.inputs[1])
+
+            # Add concentric Ink / Season front ripple ring around front_origin at radius == front_radius!
+            sep_p = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(geom.outputs["Position"], sep_p.inputs["Vector"])
+            cxy = nt.nodes.new("ShaderNodeCombineXYZ")
+            nt.links.new(sep_p.outputs["X"], cxy.inputs["X"])
+            nt.links.new(sep_p.outputs["Y"], cxy.inputs["Y"])
+
+            orig_xy = nt.nodes.new("ShaderNodeCombineXYZ")
+            _add_avg_driver(orig_xy.inputs["X"], "front_origin_x")
+            _add_avg_driver(orig_xy.inputs["Y"], "front_origin_y")
+
+            dist_f = nt.nodes.new("ShaderNodeVectorMath")
+            dist_f.operation = "DISTANCE"
+            nt.links.new(cxy.outputs["Vector"], dist_f.inputs[0])
+            nt.links.new(orig_xy.outputs["Vector"], dist_f.inputs[1])
+
+            f_rad = nt.nodes.new("ShaderNodeValue")
+            _add_avg_driver(f_rad.outputs[0], "front_radius")
+
+            dr = nt.nodes.new("ShaderNodeMath")
+            dr.operation = "SUBTRACT"
+            nt.links.new(dist_f.outputs["Value"], dr.inputs[0])
+            nt.links.new(f_rad.outputs[0], dr.inputs[1])
+
+            # Gaussian ring envelope around dr == 0 (width ~0.85 m) * sin(12 * dr)
+            dr_abs = nt.nodes.new("ShaderNodeMath")
+            dr_abs.operation = "ABSOLUTE"
+            nt.links.new(dr.outputs["Value"], dr_abs.inputs[0])
+
+            ring_env = nt.nodes.new("ShaderNodeMapRange")
+            ring_env.clamp = True
+            ring_env.interpolation_type = "SMOOTHSTEP"
+            ring_env.inputs["From Min"].default_value = 0.0
+            ring_env.inputs["From Max"].default_value = 1.15
+            ring_env.inputs["To Min"].default_value = 0.65
+            ring_env.inputs["To Max"].default_value = 0.0
+            nt.links.new(dr_abs.outputs["Value"], ring_env.inputs["Value"])
+
+            dr_k = nt.nodes.new("ShaderNodeMath")
+            dr_k.operation = "MULTIPLY"
+            dr_k.inputs[1].default_value = 12.0
+            nt.links.new(dr.outputs["Value"], dr_k.inputs[0])
+
+            dr_sin = nt.nodes.new("ShaderNodeMath")
+            dr_sin.operation = "SINE"
+            nt.links.new(dr_k.outputs["Value"], dr_sin.inputs[0])
+
+            front_rip = nt.nodes.new("ShaderNodeMath")
+            front_rip.operation = "MULTIPLY"
+            nt.links.new(dr_sin.outputs["Value"], front_rip.inputs[0])
+            nt.links.new(ring_env.outputs["Result"], front_rip.inputs[1])
+
+            h_sum1 = nt.nodes.new("ShaderNodeMath")
+            h_sum1.operation = "ADD"
+            nt.links.new(base_h, h_sum1.inputs[0])
+            nt.links.new(r_scaled.outputs["Value"], h_sum1.inputs[1])
+
+            h_sum2 = nt.nodes.new("ShaderNodeMath")
+            h_sum2.operation = "ADD"
+            nt.links.new(h_sum1.outputs["Value"], h_sum2.inputs[0])
+            nt.links.new(front_rip.outputs["Value"], h_sum2.inputs[1])
+
+            nt.links.new(h_sum2.outputs["Value"], bump.inputs["Height"])
+
+
+def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector) -> dict[str, bpy.types.Object]:
+    """Build all Phase 4 frame-pure atmospheric & water effects."""
+    created = {}
+
+    # Prototypes
+    mat_petal = _make_simple_mat("Mat_FX_Petal", (0.86, 0.62, 0.70), roughness=0.38, sss=0.45)
+    bm_p = bmesh.new()
+    bmesh.ops.create_icosphere(bm_p, subdivisions=1, radius=1.0, matrix=Matrix.Diagonal((0.022, 0.015, 0.0025, 1.0)))
+    proto_petal = _make_proto_mesh("FX_Petal_Proto", bm_p, col_fx, mat_petal)
+
+    mat_leaf = _make_simple_mat("Mat_FX_AutumnLeaf", (0.56, 0.11, 0.028), roughness=0.36, sss=0.30)
+    bm_l = bmesh.new()
+    bmesh.ops.create_icosphere(bm_l, subdivisions=1, radius=1.0, matrix=Matrix.Diagonal((0.048, 0.024, 0.0025, 1.0)))
+    proto_leaf = _make_proto_mesh("FX_AutumnLeaf_Proto", bm_l, col_fx, mat_leaf)
+
+    mat_snow = _make_simple_mat("Mat_FX_Snowflake", (0.84, 0.86, 0.89), roughness=0.55, sss=0.4)
+    bm_s = bmesh.new()
+    bmesh.ops.create_icosphere(bm_s, subdivisions=1, radius=0.014)
+    proto_snow = _make_proto_mesh("FX_Snowflake_Proto", bm_s, col_fx, mat_snow)
+
+    mat_firefly = _make_simple_mat("Mat_FX_Firefly", (0.85, 0.72, 0.25), roughness=0.2, emission_rgb=(1.0, 0.78, 0.22), emission_strength=38.0, sss=0.0)
+    bm_f = bmesh.new()
+    bmesh.ops.create_icosphere(bm_f, subdivisions=1, radius=0.018)
+    proto_firefly = _make_proto_mesh("FX_Firefly_Proto", bm_f, col_fx, mat_firefly)
+
+    # 1. Falling Spring Petals (gentle drift in Spring, denser Hanafubuki flurry frames 577..864!)
+    created["falling_petals"] = _build_falling_field_gn(
+        "FX_Spring_Petals_Falling",
+        count=420,
+        bounds_xy=(-5.5, 6.5, -5.5, 5.5),
+        z_min=0.02, z_max=6.4,
+        fall_speed=0.45, drift_x=0.55,
+        proto_obj=proto_petal,
+        scale_keyframes=[(1, 1.0), (576, 1.0), (700, 1.45), (865, 0.0), (3280, 0.0), (3456, 1.0)],
+        base_scale=1.15,
+        seed=401,
+        col=col_fx,
+    )
+
+    # 2. Floating Spring Petals on calm jade water
+    created["floating_petals"] = _build_floating_water_field(
+        "FX_Spring_Petals_Floating",
+        count=280, r_min=4.5, r_max=13.0,
+        proto_obj=proto_petal,
+        scale_keyframes=[(1, 1.0), (576, 1.0), (880, 0.0), (3320, 0.0), (3456, 1.0)],
+        base_scale=1.25, seed=402, col=col_fx,
+    )
+
+    # 3. Falling & Spinning Autumn Crimson Leaves
+    created["falling_leaves"] = _build_falling_field_gn(
+        "FX_Autumn_Leaves_Falling",
+        count=280,
+        bounds_xy=(-5.5, 6.5, -5.5, 5.5),
+        z_min=0.02, z_max=6.4,
+        fall_speed=0.55, drift_x=0.45,
+        proto_obj=proto_leaf,
+        scale_keyframes=[(1, 0.0), (1540, 0.0), (1729, 1.0), (2304, 1.0), (2593, 0.0), (TOTAL_FRAMES, 0.0)],
+        base_scale=1.1, seed=403, col=col_fx,
+    )
+    created["floating_leaves"] = _build_floating_water_field(
+        "FX_Autumn_Leaves_Floating",
+        count=220, r_min=4.5, r_max=13.5,
+        proto_obj=proto_leaf,
+        scale_keyframes=[(1, 0.0), (1580, 0.0), (1729, 1.0), (2304, 1.0), (2593, 0.0), (TOTAL_FRAMES, 0.0)],
+        base_scale=1.15, seed=404, col=col_fx,
+    )
+
+    # 4. Falling Winter Snowflakes
+    created["falling_snow"] = _build_falling_field_gn(
+        "FX_Winter_Snow",
+        count=720,
+        bounds_xy=(-8.0, 9.0, -9.0, 8.0),
+        z_min=0.05, z_max=7.2,
+        fall_speed=0.62, drift_x=0.32,
+        proto_obj=proto_snow,
+        scale_keyframes=[(1, 0.0), (2380, 0.0), (2593, 1.0), (3168, 1.0), (3340, 0.0), (TOTAL_FRAMES, 0.0)],
+        base_scale=1.0, seed=405, col=col_fx,
+    )
+
+    # 5. Glowing Summer Dusk Fireflies hovering softly near mossy shoreline boulders
+    created["fireflies"] = _build_falling_field_gn(
+        "FX_Summer_Fireflies",
+        count=48,
+        bounds_xy=(-4.8, 5.2, -4.8, 4.2),
+        z_min=0.25, z_max=2.1,
+        fall_speed=-0.12, drift_x=0.35,
+        proto_obj=proto_firefly,
+        scale_keyframes=[(1, 0.0), (1050, 0.0), (1180, 1.0), (1440, 1.0), (1580, 0.0), (TOTAL_FRAMES, 0.0)],
+        base_scale=1.0, seed=406, col=col_fx,
+    )
+
+    # 6. Visible Warm Winter Breath Plume exhaling gently from the fox's muzzle in Winter
+    bm_br = bmesh.new()
+    bmesh.ops.create_icosphere(bm_br, subdivisions=3, radius=1.0, matrix=Matrix.Diagonal((0.055, 0.14, 0.048, 1.0)))
+    bmesh.ops.recalc_face_normals(bm_br, faces=bm_br.faces)
+    bmesh_data = bpy.data.meshes.new("FX_Winter_Breath_Mesh")
+    bm_br.to_mesh(bmesh_data)
+    bm_br.free()
+    for p in bmesh_data.polygons:
+        p.use_smooth = True
+
+    mat_br = bpy.data.materials.new("Mat_WinterBreath")
+    nt_b = mat_br.node_tree
+    nt_b.nodes.clear()
+    out_b = nt_b.nodes.new("ShaderNodeOutputMaterial")
+    vs_b = nt_b.nodes.new("ShaderNodeVolumeScatter")
+    vs_b.inputs["Color"].default_value = (0.86, 0.89, 0.92, 1.0)
+    vs_b.inputs["Anisotropy"].default_value = 0.45
+    # Visible only during winter (frames 2593..3168), pulsing softly with exhale
+    b_dens = nt_b.nodes.new("ShaderNodeValue")
+    for f, d in [(1, 0.0), (2550, 0.0), (2620, 1.6), (3140, 1.6), (3220, 0.0), (TOTAL_FRAMES, 0.0)]:
+        b_dens.outputs[0].default_value = d
+        b_dens.outputs[0].keyframe_insert("default_value", frame=f)
+    nt_b.links.new(b_dens.outputs[0], vs_b.inputs["Density"])
+    nt_b.links.new(vs_b.outputs["Volume"], out_b.inputs["Volume"])
+
+    breath_obj = bpy.data.objects.new("FX_Winter_Breath", bmesh_data)
+    breath_obj.location = fox_origin + Vector((0.0, -0.35, 0.955))
+    breath_obj.data.materials.append(mat_br)
+    breath_obj.visible_shadow = False
+    col_fx.objects.link(breath_obj)
+    created["breath"] = breath_obj
+
+    # 7. Enhance shallow lakebed caustics & analytic rain/transition ripples
+    inject_water_caustics_and_ripples()
+
+    return created

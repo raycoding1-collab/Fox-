@@ -2,11 +2,12 @@
 """Disk-safe single-codec streaming assembler for full-chroma 4:4:4 10-bit FFV1 segments.
 
 Runs one delivery codec per job (`--codec h265` or `--codec h264`) so each GitHub Actions
-job gets all 4 vCPUs and 16 GB RAM without dual-encoder contention. Downloads segments from
-a GitHub Release one at a time in strict chronological (`round%03d_slot%02d.mkv`) order,
-verifies each segment is lossless 4:4:4 10-bit FFV1 (`gbrp10le`/`yuv444p10le`) < 2.0 GB,
-streams full-chroma 10-bit RGB frames into the BT.709 delivery encoder, and immediately
-deletes each temporary segment so peak disk usage stays strictly < 10 GB.
+job gets all 4 vCPUs and 16 GB RAM without dual-encoder contention. Uses paginated REST
+listing (`gh api --paginate`) so releases with >100 segments (e.g. 288 chunks) never
+truncate, downloads segments one at a time in strict chronological (`round%03d_slot%02d.mkv`)
+order, verifies each segment is lossless 4:4:4 10-bit FFV1 (`gbrp10le`/`yuv444p10le`) < 2.0 GB,
+measures peak mid-stream disk usage BEFORE deleting each active segment, and pipes full-chroma
+10-bit RGB frames into an explicitly signaled BT.709 delivery encoder.
 """
 
 from __future__ import annotations
@@ -24,16 +25,27 @@ if str(REPO_ROOT) not in sys.path:
 
 from qa.tools.check_deliverables import check_d1_segment
 from qa.tools.common import write_json
+from qa.tools.run_qa_suite import check_a12_disk
 
 SEG_PATTERN = re.compile(r"^round\d{3}_slot\d{2}\.mkv$")
 
 
 def list_release_segments(tag: str, repo: str | None = None) -> list[str]:
-    cmd = ["gh", "release", "view", tag, "--json", "assets", "--jq", ".assets[].name"]
-    if repo:
-        cmd.extend(["-R", repo])
-    res = subprocess.run(cmd, capture_output=True, text=True, check=True)
-    names = [line.strip() for line in res.stdout.splitlines() if SEG_PATTERN.match(line.strip())]
+    """List ALL matching release assets using paginated GitHub REST API (no 100-asset GraphQL cap)."""
+    repo_slug = repo
+    if not repo_slug:
+        r = subprocess.run(["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], capture_output=True, text=True, check=True)
+        repo_slug = r.stdout.strip()
+    rel_res = subprocess.run(
+        ["gh", "api", f"repos/{repo_slug}/releases/tags/{tag}", "--jq", ".id"],
+        capture_output=True, text=True, check=True,
+    )
+    rel_id = rel_res.stdout.strip()
+    assets_res = subprocess.run(
+        ["gh", "api", "--paginate", f"repos/{repo_slug}/releases/{rel_id}/assets?per_page=100", "--jq", ".[].name"],
+        capture_output=True, text=True, check=True,
+    )
+    names = [line.strip() for line in assets_res.stdout.splitlines() if SEG_PATTERN.match(line.strip())]
     return sorted(names)
 
 
@@ -98,6 +110,7 @@ def main() -> int:
     seg_reports = []
     total_frames = 0
     all_seg_ok = True
+    peak_disk_gb = 0.0
 
     try:
         for seg_name in segments:
@@ -116,6 +129,12 @@ def main() -> int:
                 all_seg_ok = False
                 raise RuntimeError(f"Segment failed D1 4:4:4 / <2GB check: {json.dumps(srep)}")
 
+            # Measure peak mid-stream disk usage while active FFV1 segment + growing MP4 coexist
+            mid_disk = check_a12_disk([out_dir.parent], max_gb=10.0)
+            peak_disk_gb = max(peak_disk_gb, float(mid_disk["total_gb"]))
+            if not mid_disk["pass"]:
+                raise RuntimeError(f"Mid-stream A12_DISK budget exceeded ({peak_disk_gb:.3f} GB >= 10.0 GB)")
+
             dec = subprocess.Popen(
                 ["ffmpeg", "-v", "error", "-i", str(seg_path), "-f", "rawvideo", "-pix_fmt", "gbrp10le", "pipe:1"],
                 stdout=subprocess.PIPE,
@@ -131,7 +150,7 @@ def main() -> int:
                 raise RuntimeError(f"ffmpeg decode failed on {seg_name}")
 
             seg_path.unlink()
-            print(f"[{args.codec}] Streamed & verified {seg_name} ({srep['pix_fmt']}, {srep['size_gb']} GB, {srep['nb_read_frames']} frames)")
+            print(f"[{args.codec}] Streamed & verified {seg_name} ({srep['pix_fmt']}, {srep['size_gb']} GB, {srep['nb_read_frames']} frames, peak_disk={peak_disk_gb:.4f} GB)")
     finally:
         if enc.stdin and not enc.stdin.closed:
             enc.stdin.close()
@@ -140,6 +159,10 @@ def main() -> int:
     if rc != 0:
         print(f"ERROR: Final {args.codec} encoder failed (rc={rc})", file=sys.stderr)
         return 1
+
+    post_disk = check_a12_disk([out_dir.parent], max_gb=10.0)
+    peak_disk_gb = max(peak_disk_gb, float(post_disk["total_gb"]))
+    disk_ok = peak_disk_gb < 10.0
 
     report = {
         "check_id": "D1_SEGMENTS",
@@ -150,11 +173,13 @@ def main() -> int:
         "total_frames": total_frames,
         "expected_frames": args.expected_frames,
         "frame_count_ok": total_frames == args.expected_frames,
-        "pass": all_seg_ok and (total_frames == args.expected_frames),
+        "peak_midstream_disk_gb": round(peak_disk_gb, 4),
+        "disk_budget_ok": disk_ok,
+        "pass": all_seg_ok and (total_frames == args.expected_frames) and disk_ok,
         "segments": seg_reports,
     }
     write_json(out_dir / f"segments_d1_{args.codec}.json", report)
-    print(f"[D1_SEGMENTS:{args.codec}] {'PASS' if report['pass'] else 'FAIL'} ({len(seg_reports)} segments, {total_frames} frames)")
+    print(f"[D1_SEGMENTS:{args.codec}] {'PASS' if report['pass'] else 'FAIL'} ({len(seg_reports)} segments, {total_frames} frames, peak_disk={peak_disk_gb:.4f} GB)")
     return 0 if report["pass"] else 1
 
 

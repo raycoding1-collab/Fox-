@@ -1,8 +1,9 @@
-"""Fixed QA cameras used across every gate (Section 8.3)."""
+"""Fixed QA cameras + continuous 360-degree film orbit camera (Section 8.3 & Phase 2/6)."""
 
+import math
 import bpy
 from mathutils import Vector
-from scene.config import QA_CAMERAS
+from scene.config import QA_CAMERAS, TOTAL_FRAMES
 
 
 def _aim_camera_at(cam_obj: bpy.types.Object, target_pos: tuple[float, float, float]) -> None:
@@ -12,7 +13,7 @@ def _aim_camera_at(cam_obj: bpy.types.Object, target_pos: tuple[float, float, fl
 
 
 def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.Object]:
-    """Create the six fixed QA cameras with physical lens and DoF settings."""
+    """Create the six fixed QA cameras plus the continuous 360-degree orbit film camera."""
     created = {}
     for name, spec in QA_CAMERAS.items():
         cam_data = bpy.data.cameras.new(name)
@@ -31,4 +32,42 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
         collection.objects.link(cam_obj)
         created[name] = cam_obj
 
+    # Continuous 1-take 360-degree film orbit camera (`cam_orbit_main`)
+    # Seamless loop: frame 1 == frame TOTAL_FRAMES + 1 (exact periodic trig path around the island)
+    target_empty = bpy.data.objects.new("Orbit_Focus_Target", None)
+    target_empty.empty_display_type = "PLAIN_AXES"
+    target_empty.location = Vector((0.0, -0.25, 1.38))
+    collection.objects.link(target_empty)
+
+    orb_data = bpy.data.cameras.new("cam_orbit_main")
+    orb_data.lens = 38.0
+    orb_data.sensor_width = 36.0
+    orb_data.clip_start = 0.05
+    orb_data.clip_end = 500.0
+    orb_data.dof.use_dof = True
+    orb_data.dof.focus_object = target_empty
+    orb_data.dof.aperture_fstop = 3.2
+
+    orb_obj = bpy.data.objects.new("cam_orbit_main", orb_data)
+    collection.objects.link(orb_obj)
+
+    # Track-to constraint keeps camera smoothly aimed at the fox/tree focal heart
+    trk = orb_obj.constraints.new(type="TRACK_TO")
+    trk.target = target_empty
+    trk.track_axis = "TRACK_NEGATIVE_Z"
+    trk.up_axis = "UP_Y"
+
+    # Frame-pure periodic orbital trajectory (starting at front-3/4 angle -68 deg, sweeping 360 deg cleanly)
+    n_keys = 72
+    for ki in range(n_keys + 1):
+        u = ki / n_keys
+        frame = 1 + int(round(u * (TOTAL_FRAMES - 1)))
+        ang = math.radians(-68.0) + 2.0 * math.pi * u
+        # Gentle breathing radius: wide vista in holds, subtle push-in during seasonal beats
+        radius = 8.4 - 1.6 * math.sin(4.0 * math.pi * u)
+        height = 2.05 + 0.55 * math.cos(2.0 * math.pi * u)
+        orb_obj.location = Vector((radius * math.cos(ang), radius * math.sin(ang), height))
+        orb_obj.keyframe_insert("location", frame=frame)
+
+    created["cam_orbit_main"] = orb_obj
     return created

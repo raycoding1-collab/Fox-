@@ -38,6 +38,15 @@ jobs:
       - name: Install pinned Blender 5.2.5 LTS
         run: bash scripts/install_blender.sh
 
+      - name: Cache CC0 Poly Haven assets
+        uses: actions/cache@v4
+        with:
+          path: build/assets/polyhaven
+          key: polyhaven-cc0-v1-${{ hashFiles('scripts/fetch_assets.py') }}
+
+      - name: Fetch CC0 Poly Haven assets (MD5-verified)
+        run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
+
       - name: Build scene & run bake script (enforcing < 10 GB disk budget)
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
@@ -49,8 +58,8 @@ jobs:
             echo "No non-frame-pure bake script present ($BAKE_SCRIPT); scene is 100% frame-pure." > bakes/README.txt
           fi
           tar -czf build/bakes.tar.gz bakes/
-          du -sh "$HOME/.local/blender-5.2.5" build/ bakes/
-          TOTAL_KB=$(du -sk "$HOME/.local/blender-5.2.5" build bakes | awk '{s+=$1} END {print s}')
+          du -sh "$HOME/.local/blender-5.2.5" "$HOME/.cache/blender-downloads" build/ bakes/
+          TOTAL_KB=$(du -sk "$HOME/.local/blender-5.2.5" "$HOME/.cache/blender-downloads" build bakes | awk '{s+=$1} END {print s}')
           test "$TOTAL_KB" -lt 10485760
 
       - name: Upload baked cache artifact

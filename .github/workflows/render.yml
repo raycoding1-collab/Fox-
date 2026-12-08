@@ -159,13 +159,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check if chunk is already completed on Release (resumable skip)
+      - name: Check if chunk is already completed on Release (resumable skip, paginated)
         id: resume_check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           SEG_NAME="round${ROUND_PAD}_slot${SLOT}.mkv"
-          if gh release view "$CHUNKS_TAG" -R "$GH_REPO" --json assets --jq '.assets[].name' | grep -qx "$SEG_NAME"; then
+          REL_ID=$(gh api "repos/${GH_REPO}/releases/tags/${CHUNKS_TAG}" --jq '.id' 2>/dev/null || true)
+          if [ -n "$REL_ID" ] && gh api --paginate "repos/${GH_REPO}/releases/${REL_ID}/assets?per_page=100" --jq '.[].name' | grep -qx "$SEG_NAME"; then
             echo "Chunk $SEG_NAME already uploaded to $CHUNKS_TAG; skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
@@ -206,6 +207,17 @@ jobs:
           mkdir -p build/bakes_dl
           gh release download "$BAKES_RELEASE_TAG" -R "$GH_REPO" -p 'bakes.tar.gz' -D build/bakes_dl
           tar -xzf build/bakes_dl/bakes.tar.gz -C .
+
+      - name: Cache CC0 Poly Haven assets
+        if: steps.resume_check.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: build/assets/polyhaven
+          key: polyhaven-cc0-v1-${{ hashFiles('scripts/fetch_assets.py') }}
+
+      - name: Fetch CC0 Poly Haven assets (MD5-verified)
+        if: steps.resume_check.outputs.skip != 'true'
+        run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
 
       - name: Build scene deterministically
         if: steps.resume_check.outputs.skip != 'true'
@@ -324,7 +336,11 @@ jobs:
           elif [ "$RENDER_RESULT" != "success" ]; then
             FAIL_REASON="One or more render_chunk jobs failed (result=${RENDER_RESULT}); all chunk Layer A & D1 gates must pass before advancing."
           else
-            UPLOADED=$(gh release view "$CHUNKS_TAG" -R "$GH_REPO" --json assets --jq '.assets[].name' 2>/dev/null || true)
+            REL_ID=$(gh api "repos/${GH_REPO}/releases/tags/${CHUNKS_TAG}" --jq '.id' 2>/dev/null || true)
+            UPLOADED=""
+            if [ -n "$REL_ID" ]; then
+              UPLOADED=$(gh api --paginate "repos/${GH_REPO}/releases/${REL_ID}/assets?per_page=100" --jq '.[].name' 2>/dev/null || true)
+            fi
             MISSING=$(python3 - "$EXPECTED_SEGMENTS" "$UPLOADED" <<'PY'
           import json, sys
           expected = json.loads(sys.argv[1]) if sys.argv[1] else []

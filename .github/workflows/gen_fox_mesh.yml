@@ -1,0 +1,86 @@
+name: Generate Multi-View 3D Hero Fox Base Mesh (Hunyuan3D-2mv CPU)
+
+on:
+  workflow_dispatch:
+    inputs:
+      modes:
+        description: "Comma-separated modes (full_character,head_hires)"
+        required: true
+        default: "full_character,head_hires"
+      octree_res:
+        description: "Marching cubes octree resolution (256..384)"
+        required: true
+        default: "320"
+      steps:
+        description: "Turbo diffusion inference steps (5..10)"
+        required: true
+        default: "6"
+      release_tag:
+        description: "GitHub Release tag to publish generated .glb base meshes"
+        required: true
+        default: "assets-fox-base-v1"
+
+permissions:
+  contents: write
+
+jobs:
+  generate_fox_mesh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      MODES: ${{ inputs.modes }}
+      OCTREE_RES: ${{ inputs.octree_res }}
+      STEPS: ${{ inputs.steps }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Free runner disk space for 5.3 GB open-weight fp16 model
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost || true
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CPU PyTorch & Hunyuan3D-2 shape pipeline dependencies
+        run: |
+          pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install --no-cache-dir diffusers transformers accelerate einops timm omegaconf safetensors \
+            huggingface_hub trimesh scikit-image scipy pillow rembg onnxruntime opencv-python-headless
+          git clone --depth 1 https://github.com/Tencent-Hunyuan/Hunyuan3D-2.git /tmp/Hunyuan3D-2
+          echo "/tmp/Hunyuan3D-2" > "$(python3 -c 'import site; print(site.getsitepackages()[0])')/hy3dgen.pth"
+
+      - name: Run multi-view Hunyuan3D-2mv-turbo on Gate 1 Option A turnaround
+        run: |
+          python3 scripts/generate_fox_mesh_cpu.py \
+            --turnaround-dir qa/evidence/gate-1 \
+            --out-dir build/fox_meshes \
+            --modes "$MODES" \
+            --octree-res "$OCTREE_RES" \
+            --steps "$STEPS"
+          ls -lh build/fox_meshes/
+
+      - name: Publish generated .glb base meshes to GitHub Release (keeping git < 500 MB)
+        run: |
+          gh release view "$RELEASE_TAG" -R "$GH_REPO" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" -R "$GH_REPO" --prerelease \
+              --title "Hero Fox 3D Base Meshes ($RELEASE_TAG)" \
+              --notes "Multi-view Hunyuan3D-2mv-turbo base meshes generated deterministically from Gate 1 Option A orthographic turnaround views."
+          gh release upload "$RELEASE_TAG" -R "$GH_REPO" \
+            build/fox_meshes/*.glb \
+            build/fox_meshes/generation_report.json \
+            --clobber
+
+      - name: Upload generation report & RGBA inputs artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fox-base-mesh-report
+          path: |
+            build/fox_meshes/generation_report.json
+            build/fox_meshes/inputs_*/*.png
+          retention-days: 14

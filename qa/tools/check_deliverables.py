@@ -94,7 +94,12 @@ def check_d1_film(
     s_h264 = _ffprobe_video(h264_path)
 
     def _bt709_ok(s: dict) -> bool:
-        return s.get("color_space") == "bt709" and s.get("color_primaries") == "bt709" and s.get("color_transfer") == "bt709"
+        return (
+            s.get("color_space") == "bt709"
+            and s.get("color_primaries") == "bt709"
+            and s.get("color_transfer") == "bt709"
+            and s.get("color_range") == "tv"
+        )
 
     hevc_ok = (
         s_hevc.get("codec_name") == "hevc"
@@ -116,16 +121,20 @@ def check_d1_film(
     return {
         "check_id": "D1",
         "name": "Master film deliverables (H.265 10-bit + H.264, BT.709)",
-        "threshold": f"{expected_width}x{expected_height} @ 24 fps, {expected_frames} frames, HEVC 10-bit + H.264, BT.709 color signaling",
+        "threshold": f"{expected_width}x{expected_height} @ 24 fps, {expected_frames} frames, HEVC 10-bit + H.264, BT.709 tv-range color signaling",
         "h265": s_hevc,
         "h264": s_h264,
         "pass": hevc_ok and h264_ok,
     }
 
 
-def check_d2_stills(still_paths: list[Path]) -> dict:
+def check_d2_stills(
+    still_paths: list[Path],
+    allowlist_map: dict | None = None,
+    crop_dir: Path | None = None,
+) -> dict:
     a1 = check_frames(still_paths, expected_count=8, expected_width=7680, expected_height=4320)
-    a2 = check_fireflies(still_paths)
+    a2 = check_fireflies(still_paths, crop_dir=crop_dir, allowlist_map=allowlist_map)
     a7 = check_exposure(still_paths)
     return {
         "check_id": "D2",
@@ -149,6 +158,8 @@ def main() -> int:
     parser.add_argument("--film-height", type=int, default=2160)
     parser.add_argument("--expected-frames", type=int, default=3456)
     parser.add_argument("--stills", nargs="*", default=[])
+    parser.add_argument("--firefly-allowlist", default=None)
+    parser.add_argument("--crop-dir", default=None)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
 
@@ -168,7 +179,12 @@ def main() -> int:
             expected_height=args.film_height,
         )
     if args.stills:
-        checks["D2"] = check_d2_stills([Path(s) for s in args.stills])
+        allow_map = json.loads(Path(args.firefly_allowlist).read_text(encoding="utf-8")) if args.firefly_allowlist else None
+        checks["D2"] = check_d2_stills(
+            [Path(s) for s in args.stills],
+            allowlist_map=allow_map,
+            crop_dir=Path(args.crop_dir) if args.crop_dir else None,
+        )
 
     overall = bool(checks) and all(c["pass"] for c in checks.values())
     report = {"pass": overall, "checks": checks}

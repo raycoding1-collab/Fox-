@@ -21,5 +21,17 @@ This repository is public and ships **only** CC0, self-made, or freely redistrib
 | Asset ID | Category | License | Author / Source URL | Phase Added | Notes |
 |---|---|---|---|---|---|
 | `phase0-calibration-scene` | Scene scripts & geometric calibration blockout | CC0 / Self-made | This repository (`scene/build_scene.py`) | Phase 0 | Procedural scale-calibrated island, lake volume, stand-in fox, armor/katana/kabuto proxies, tree stand-in, stone lantern, `SeasonController`, and 6 fixed QA cameras |
-
-*(Poly Haven CC0 rocks, moss, bark, HDRIs, and self-made procedural armor/props/foliage will be logged here as each asset is introduced in Phases 1–7.)*
+| `phase1-concept-art` | Mood board, Option A 5-view turnaround, Option B sketch, 4 season key frames, 4 mid-transition frames | Self-made (project generated) | This repository (`qa/evidence/gate-1/`) | Phase 1 | Generated via built-in image generator per owner directive |
+| `mossy_rock` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/mossy_rock | Phase 2 | Island terrain & mossy shoreline granite (downloaded at build time via `scripts/fetch_assets.py`) |
+| `rock_boulder_cracked` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/rock_boulder_cracked | Phase 2 | Weathered granite boulders & stone *toro* lantern |
+| `ganges_river_pebbles` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/ganges_river_pebbles | Phase 2 | Shallow lakebed shelf & shoreline pebbles |
+| `sakura_bark` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/sakura_bark | Phase 2 | Ancient Yoshino cherry trunk, roots & gnarled branches |
+| `snow_02` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/snow_02 | Phase 2 | Winter snow blanket & branch snow lining |
+| `rock_moss_set_01` | 3D Model (2K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/rock_moss_set_01 | Phase 2 | Scanned mossy granite shoreline boulders |
+| `rock_moss_set_02` | 3D Model (2K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/rock_moss_set_02 | Phase 2 | Scanned mossy granite hero island boulders |
+| `kloofendal_misty_morning_puresky` | HDRI (4K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/kloofendal_misty_morning_puresky | Phase 1–2 | Spring morning haze environment lighting |
+| `kloofendal_48d_partly_cloudy_puresky` | HDRI (4K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Phase 1–2 | Summer daylight/dusk environment lighting |
+| `belfast_sunset_puresky` | HDRI (4K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/belfast_sunset_puresky | Phase 1–2 | Autumn low golden sunset lighting |
+| `kloppenheim_02_puresky` | HDRI (4K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/kloppenheim_02_puresky | Phase 1–2 | Winter blue-hour / night sky lighting |
+| `studio_small_09` | HDRI (2K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/studio_small_09 | Phase 3 | Neutral studio lookdev turntable lighting |
+| `kloofendal_overcast_puresky` | HDRI (2K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/kloofendal_overcast_puresky | Phase 3 | Neutral overcast lookdev turntable lighting |

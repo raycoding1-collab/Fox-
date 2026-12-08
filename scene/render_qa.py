@@ -34,6 +34,9 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     scene = bpy.context.scene
+    tx_dir = (REPO_ROOT / "build" / "tx_cache").resolve()
+    tx_dir.mkdir(parents=True, exist_ok=True)
+    bpy.context.preferences.filepaths.texture_cache_directory = str(tx_dir)
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.render.resolution_x = args.width

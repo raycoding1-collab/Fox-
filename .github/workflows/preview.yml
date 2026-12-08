@@ -96,6 +96,15 @@ jobs:
           gh release download "$BAKES_RELEASE_TAG" -p 'bakes.tar.gz' -D build/bakes_dl
           tar -xzf build/bakes_dl/bakes.tar.gz -C .
 
+      - name: Cache CC0 Poly Haven assets
+        uses: actions/cache@v4
+        with:
+          path: build/assets/polyhaven
+          key: polyhaven-cc0-v1-${{ hashFiles('scripts/fetch_assets.py') }}
+
+      - name: Fetch CC0 Poly Haven assets (MD5-verified)
+        run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
+
       - name: Build scene deterministically
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"

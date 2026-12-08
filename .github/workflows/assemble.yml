@@ -33,6 +33,10 @@ on:
         type: boolean
         required: false
         default: false
+      planned_events:
+        description: "Optional comma-separated 1-indexed planned transition trigger frames excluded from A5 pop alerts (e.g. 577,1441,2305,3169)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -230,23 +234,27 @@ jobs:
 
           N="$EXPECTED_FRAMES"
           if [ "$N" -ge 4 ] || [ "$DRY_RUN" != "true" ]; then
-            # A6: Extract seam frames (1, 2, N-1, N) and verify SSIM >= 0.98 + motion continuity
-            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,0)'" -vframes 1 build/seam_check/f0001.png
-            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,1)'" -vframes 1 build/seam_check/f0002.png
-            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,$((N-2)))'" -vframes 1 build/seam_check/f_prev.png
-            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 -vf "select='eq(n,$((N-1)))'" -vframes 1 build/seam_check/f_last.png
+            # A6: Single-pass extraction of seam frames (0, 1, N-2, N-1) -> verify SSIM >= 0.98 + motion continuity
+            ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
+              -vf "select='eq(n,0)+eq(n,1)+eq(n,$((N-2)))+eq(n,$((N-1)))'" \
+              -vsync 0 build/seam_check/seam_%02d.png
 
             python3 qa/tools/check_loop.py \
-              --first build/seam_check/f0001.png \
-              --last build/seam_check/f_last.png \
-              --second build/seam_check/f0002.png \
-              --penultimate build/seam_check/f_prev.png \
+              --first build/seam_check/seam_01.png \
+              --second build/seam_check/seam_02.png \
+              --penultimate build/seam_check/seam_03.png \
+              --last build/seam_check/seam_04.png \
               --output build/deliverables/loop_check_a6.json
 
             # A5: Popping check across downscaled proxy sequence of the full film
             ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
               -vf "scale=480:270" build/a5_sample/f_%05d.png
+            PE_ARG=""
+            if [ -n "${{ inputs.planned_events }}" ]; then
+              PE_ARG="--planned-events $(echo '${{ inputs.planned_events }}' | tr ',' ' ')"
+            fi
             python3 qa/tools/check_temporal.py build/a5_sample/f_*.png \
+              $PE_ARG \
               --output build/deliverables/popping_check_a5.json || true
             python3 - <<'PY'
           import json
