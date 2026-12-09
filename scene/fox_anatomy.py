@@ -203,10 +203,35 @@ def _make_fox_materials() -> dict[str, bpy.types.Material]:
     nt_i.links.new(iris_ramp.outputs["Color"], mix_pup.inputs["B"])
 
     nt_i.links.new(mix_pup.outputs["Result"], bsdf_i.inputs["Base Color"])
-    bsdf_i.inputs["Roughness"].default_value = 0.06
+
+    # Deep velvety pitch-black optical pupil (ZERO inner specular streaks or radial cone bump inside pupil!)
+    pup_rough = nt_i.nodes.new("ShaderNodeMapRange")
+    pup_rough.clamp = True
+    pup_rough.inputs["From Min"].default_value = 0.0
+    pup_rough.inputs["From Max"].default_value = 1.0
+    pup_rough.inputs["To Min"].default_value = 0.94  # velvety optical void inside pupil
+    pup_rough.inputs["To Max"].default_value = 0.24  # satin textured amber iris stroma
+    nt_i.links.new(pup_m.outputs["Result"], pup_rough.inputs["Value"])
+    nt_i.links.new(pup_rough.outputs["Result"], bsdf_i.inputs["Roughness"])
+
+    if "Specular IOR Level" in bsdf_i.inputs:
+        pup_spec = nt_i.nodes.new("ShaderNodeMapRange")
+        pup_spec.clamp = True
+        pup_spec.inputs["From Min"].default_value = 0.0
+        pup_spec.inputs["From Max"].default_value = 1.0
+        pup_spec.inputs["To Min"].default_value = 0.00
+        pup_spec.inputs["To Max"].default_value = 0.22
+        nt_i.links.new(pup_m.outputs["Result"], pup_spec.inputs["Value"])
+        nt_i.links.new(pup_spec.outputs["Result"], bsdf_i.inputs["Specular IOR Level"])
+
+    bump_str = nt_i.nodes.new("ShaderNodeMath")
+    bump_str.operation = "MULTIPLY"
+    bump_str.inputs[1].default_value = 0.34
+    nt_i.links.new(pup_m.outputs["Result"], bump_str.inputs[0])
+
     ibump = nt_i.nodes.new("ShaderNodeBump")
-    ibump.inputs["Strength"].default_value = 0.34
     ibump.inputs["Distance"].default_value = 0.0008
+    nt_i.links.new(bump_str.outputs["Value"], ibump.inputs["Strength"])
     nt_i.links.new(fib_radial.outputs["Fac"], ibump.inputs["Height"])
     nt_i.links.new(ibump.outputs["Normal"], bsdf_i.inputs["Normal"])
     mats["iris"] = mat_iris
@@ -717,17 +742,17 @@ def build_hero_fox_anatomy(
 
         bm_tm = bmesh.new()
         tm_pts = [
-            Vector((sx * -0.016, -0.016, -0.0090)),
-            Vector((0.0,         -0.0248, -0.0115)),
-            Vector((sx *  0.016, -0.016, -0.0090)),
+            Vector((sx * -0.017, -0.0172, -0.0094)),
+            Vector((0.0,         -0.0258, -0.0118)),
+            Vector((sx *  0.017, -0.0172, -0.0094)),
         ]
-        _add_tail_tube(bm_tm, tm_pts, [0.0010, 0.0016, 0.0010], segs=8)
+        _add_tail_tube(bm_tm, tm_pts, [0.0010, 0.0018, 0.0010], segs=10)
         tm_obj = _finalize(f"Fox_TearLine_{side}", bm_tm, col_hero, mats["cornea"], loc=eye_center, rot=eye_rot)
         tm_obj["qa_hero"] = True
 
-        # Crisp expressive dark almond eyeliner rim with pointed fox inner tear corner & serene open aperture!
+        # Crisp expressive dark almond eyeliner rim with pointed fox inner tear corner & visible lower waterline!
         bm_ul = bmesh.new()
-        n_rim = 30
+        n_rim = 36
         rim_pts = []
         rim_rads = []
         ca, sa = math.cos(sx * math.radians(11.0)), math.sin(sx * math.radians(11.0))
@@ -735,33 +760,34 @@ def build_hero_fox_anatomy(
             a = 2.0 * math.pi * ri / n_rim
             ex = 0.0240 * math.cos(a)
             # Open, soulful almond aperture (gentle ~14% serene upper drape — NEVER sleepy/squinted!)
-            ez = (0.0148 if math.sin(a) >= 0 else 0.0142) * math.sin(a)
+            ez = (0.0148 if math.sin(a) >= 0 else 0.0138) * math.sin(a)
             # Pointed downward-inward fox caruncle tear corner at inner edge (cos(a)*sx < -0.75)
             inner_k = max(0.0, -(math.cos(a) * sx) - 0.65) / 0.35
             ez -= 0.0042 * (inner_k ** 1.5)
             rx = ex * ca - ez * sa
             rz = ex * sa + ez * ca
-            ry = -math.sqrt(max(0.00001, 0.0260 ** 2 - rx * rx - rz * rz)) - 0.0006
+            y_push = 0.0010 + 0.0025 * max(0.0, -math.sin(a))
+            ry = -math.sqrt(max(0.00001, 0.0260 ** 2 - rx * rx - rz * rz)) - y_push
             rim_pts.append(Vector((rx, ry, rz)))
-            rim_rads.append(0.0022 if math.sin(a) >= 0 else 0.0013)
-        _add_tail_tube(bm_ul, rim_pts, rim_rads, segs=8, closed_loop=True)
+            rim_rads.append(0.00155 if math.sin(a) >= 0 else 0.00130)
+        _add_tail_tube(bm_ul, rim_pts, rim_rads, segs=10, closed_loop=True)
         ul_obj = _finalize(f"Fox_UpperLid_{side}", bm_ul, col_hero, mats["lip"], loc=eye_center, rot=eye_rot)
         ul_obj["qa_hero"] = True
 
-        # Subtle snow-white upper eyelid crease resting ABOVE the open lashline (frames eye without covering iris!)
+        # Subtle recessed upper eyelid fold seated cleanly beneath plush peri-ocular brow fur (no hairless plastic brow ridge!)
         bm_hood = bmesh.new()
         hood_pts = []
         hood_rads = []
         for hi in range(15):
             u = hi / 14.0
             a = math.radians(12.0 + 156.0 * u)
-            ex = 0.0244 * math.cos(a)
-            ez = 0.0168 * math.sin(a) + 0.0022
+            ex = 0.0242 * math.cos(a)
+            ez = 0.0156 * math.sin(a) + 0.0014
             rx = ex * ca - ez * sa
             rz = ex * sa + ez * ca
-            ry = -math.sqrt(max(0.00001, 0.0262 ** 2 - rx * rx - rz * rz)) - 0.0004
+            ry = -math.sqrt(max(0.00001, 0.0260 ** 2 - rx * rx - rz * rz)) + 0.0012
             hood_pts.append(Vector((rx, ry, rz)))
-            hood_rads.append(0.0030 * math.sin(math.pi * u) + 0.0012)
+            hood_rads.append(0.0016 * math.sin(math.pi * u) + 0.0008)
         _add_tail_tube(bm_hood, hood_pts, hood_rads, segs=10)
         hood_obj = _finalize(f"Fox_UpperHood_{side}", bm_hood, col_hero, mats["undercoat"], loc=eye_center, rot=eye_rot)
         hood_obj["qa_hero"] = True

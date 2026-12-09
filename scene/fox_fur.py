@@ -277,16 +277,16 @@ def _sample_surface_clumped_fur(
             is_inner_ear = (c_loc.y < 0.028 and n.y < -0.18 and abs(c_loc.x) > 0.058)
             zone = "ear_tuft" if is_inner_ear else "ear"
             w_mult = 16.0 if zone == "ear_tuft" else 12.0
-        elif min_eye_dist < 0.044:
+        elif min_eye_dist < 0.062:
             zone = "eye_margin"
-            w_mult = 16.0
+            w_mult = 92.0
         elif c_loc.z >= 0.005 and c_loc.y < -0.095:
             zone = "muzzle"
-            w_mult = 22.0
+            w_mult = 28.0
         elif c_loc.z >= -0.015:
             is_cheek_flare = abs(c_loc.x) > 0.072 and c_loc.z < 0.105
             zone = "cheek_flare" if is_cheek_flare else "head_cheek"
-            w_mult = 15.0 if is_cheek_flare else 14.0
+            w_mult = 15.0 if is_cheek_flare else 16.0
         elif c.z >= 0.806:
             zone = "ruff"
             w_mult = 19.0
@@ -310,7 +310,7 @@ def _sample_surface_clumped_fur(
         z: [] for z in ("ear", "ear_tuft", "eye_margin", "muzzle", "head_cheek", "cheek_flare", "ruff", "paw", "tail")
     }
     guide_counts = {
-        "ear": 56, "ear_tuft": 44, "eye_margin": 36, "muzzle": 80,
+        "ear": 56, "ear_tuft": 44, "eye_margin": 110, "muzzle": 90,
         "head_cheek": 160, "cheek_flare": 110, "ruff": 320, "paw": 24, "tail": 115,
     }
 
@@ -320,10 +320,10 @@ def _sample_surface_clumped_fur(
             ec = eye_l if (pos - eye_l).length < (pos - eye_r).length else eye_r
             rad_v = (pos - ec)
             de = max(0.0226, rad_v.length)
-            t_eye = min(1.0, (de - 0.0226) / 0.022)
-            comb = (rad_v.normalized() * 0.85 + Vector((0.0, 0.45, 0.25))).normalized()
-            d = _tangent_comb(n, comb, lift=0.38)
-            return d, (0.0055 + 0.0115 * t_eye) * rng.uniform(0.85, 1.15), 0.00028
+            t_eye = min(1.0, (de - 0.0226) / 0.040)
+            comb = (rad_v.normalized() * 0.82 + Vector((0.0, 0.50, 0.22))).normalized()
+            d = _tangent_comb(n, comb, lift=0.22)
+            return d, (0.0068 + 0.0125 * t_eye) * rng.uniform(0.84, 1.16), 0.00033
         elif zone == "muzzle":
             comb = Vector((pos.x * 2.2, 0.92, 0.18)).normalized()
             d = _tangent_comb(n, comb, lift=0.36)
@@ -571,23 +571,23 @@ def _build_whiskers_and_lashes(fox_origin: Vector, col_hero: bpy.types.Collectio
         eye_wrap = Matrix.Rotation(math.radians(sx * 10.0), 3, "Z")
         eye_mat = HEAD_ATTITUDE_MAT3 @ eye_wrap
         ca, sa = math.cos(sx * math.radians(11.0)), math.sin(sx * math.radians(11.0))
-        for li in range(26):
-            u = li / 25.0
-            a = math.radians(12.0 + 156.0 * u)
+        for li in range(38):
+            u = li / 37.0
+            a = math.radians(10.0 + 160.0 * u)
             ex = 0.0240 * math.cos(a)
             ez = 0.0148 * math.sin(a)
             rx = ex * ca - ez * sa
             rz = ex * sa + ez * ca
-            ry = -math.sqrt(max(0.00001, 0.0260 ** 2 - rx * rx - rz * rz)) - 0.0004
+            ry = -math.sqrt(max(0.00001, 0.0260 ** 2 - rx * rx - rz * rz)) - 0.0007
             p0_eye = Vector((rx, ry, rz))
             outer_w = u if sx < 0 else (1.0 - u)
-            length = 0.0054 + 0.0034 * math.sin(math.pi * u) + 0.0030 * (outer_w ** 2.2)
+            length = 0.0046 + 0.0030 * math.sin(math.pi * u) + 0.0026 * (outer_w ** 2.2)
             pts, rads = [], []
-            for k in range(4):
-                t = k / 3.0
-                p_eye = p0_eye + Vector((sx * (0.0018 + 0.0036 * outer_w) * t, -length * 0.80 * t, length * (0.34 * t + 0.24 * t * t)))
+            for k in range(5):
+                t = k / 4.0
+                p_eye = p0_eye + Vector((sx * (0.0014 + 0.0032 * outer_w) * t, -length * 0.78 * t, length * (0.28 * t + 0.34 * t * t)))
                 pts.append(ec_local + (eye_mat @ p_eye))
-                rads.append(max(0.00006, 0.00024 * (1.0 - 0.84 * t)))
+                rads.append(max(0.00004, 0.00017 * (1.0 - 0.86 * t)))
             l_strands.append((pts, rads))
 
     lash_obj = _build_curves_object("Fox_Eyelashes", l_strands, col_hero, mat_lash, fox_origin, add_wind_gn=False)
@@ -597,9 +597,9 @@ def _build_whiskers_and_lashes(fox_origin: Vector, col_hero: bpy.types.Collectio
 def build_hero_fox_fur(
     fox_obj: bpy.types.Object,
     col_hero: bpy.types.Collection,
-    strand_count: int = 66000,
+    strand_count: int = 82000,
 ) -> dict[str, bpy.types.Object]:
-    """Generate full 66,000+ silky outward-lifted Huang-model 3D Hair Curves fur groom + frosted ear tips, whiskers & lashes."""
+    """Generate full 82,000+ silky outward-lifted Huang-model 3D Hair Curves fur groom + ultra-dense peri-ocular velvet, frosted ear tips, whiskers & lashes."""
     mat_fur = _make_huang_fur_material(
         "Mat_WhiteFoxFur_Huang",
         root_rgb=(0.64, 0.59, 0.50),  # faint warm cream undercoat

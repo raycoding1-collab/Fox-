@@ -1,9 +1,10 @@
 # Production Progress Log
 
 ## Next action
-1. Implement **Gate 2 Escalation Option 2 of 2 (Environment v3.0 Photorealism Overhaul)** across `scene/env_lantern.py`, `scene/env_island.py`, `scene/env_tree.py`, `scene/materials.py`, `scene/lighting.py`, `scene/env_fx.py`, `scene/config.py`, and `scripts/render_gate_job.py`, verify all 4 seasons + `detail_lantern_winter` (`A7 <= 0.1%`) + `qa_uv_checker_env` locally, then dispatch Gate 2 CI (`gate2_seasons` + `gate2_orbit`) and run Fresh Independent Critic (`>= 9/10` to tag `gate-2`, or clean Rule 5 HARD STOP if failed).
-2. As soon as running Gate 3 CI (`48296880831` `gate3_lookdev`, 8/9 jobs complete) finishes, audit Layer A/EXR checks, package `qa/evidence/gate-3/`, and run Fresh Independent Gate 3 Critic to tag **`gate-3`**.
-3. Continue autonomously through **Gate 4** (`gate4_effects` `step=1` @ 48 spp + static mask `A4 >= 0.99`), **Gate 5** (`gate5_transitions`), **Gate 6** (`bench.yml` + full preview), and **Gate 7** (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
+1. Active GitHub Actions burst (Environment v3.2 on `0358266` + Hero Fox 4K Gate 3 on `7e07fbc`):
+   - **`48315431642`** (`gate3_lookdev` 8 shards @ `3840x2160` macros + 24 three-light turntables, `8/9` done) -> download, package `qa/evidence/gate-3/`, inspect 4K eye/face/armor/fur macros, run Fresh Independent Gate 3 Critic (`>= 9/10` -> tag **`gate-3`**).
+   - **`48324410425`** (`gate2_seasons` v3.2, 8 shards @ `1920x1080`, 64 spp, `AgX`) + **`48324416908`** (`gate2_orbit` v3.2, 4 shards @ `960x540`, 28 spp) -> download, package `qa/evidence/gate-2/` (with continuous branch snow, rounded sakura blossoms, muted 3D Kyoto moss, uncropped crown headroom, diffuse winter bounce), run Fresh Independent Gate 2 Escalation Option 2 Critic (`>= 9/10` -> tag **`gate-2`**; otherwise clean Rule 5 HARD STOP).
+2. Immediately continue autonomously through **Gate 4** (`gate4_effects` + static-masked `A4 >= 0.99`), **Gate 5** (`gate5_transitions`), **Gate 6** (`bench.yml` + full `960x540` preview), and **Gate 7** (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
 
 Chronological log of completed tasks, commits, and gate outcomes.
 
