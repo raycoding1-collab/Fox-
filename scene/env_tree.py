@@ -715,21 +715,32 @@ def build_cherry_tree(
 
     rem = tmp_h.modifiers.new("WeldTrunkVoxel", "REMESH")
     rem.mode = "VOXEL"
-    rem.voxel_size = 0.024
+    rem.voxel_size = 0.019  # crisp high-resolution trunk & root relief!
     rem.use_smooth_shade = True
     sm = tmp_h.modifiers.new("SmoothOrganic", "SMOOTH")
-    sm.factor = 0.42
+    sm.factor = 0.38
     sm.iterations = 2
 
-    # Subtle 3D gnarled ancient bark surface displacement (keeps trunk 100% manifold & catches grazing light!)
+    # Layer 1: Broad ancient gnarled bough/trunk organic twist displacement
     tex_bk = bpy.data.textures.new("AncientBarkDispTex", type="CLOUDS")
-    tex_bk.noise_scale = 0.16
-    tex_bk.noise_depth = 4
+    tex_bk.noise_scale = 0.14
+    tex_bk.noise_depth = 5
     disp = tmp_h.modifiers.new("BarkGnarlDisp", "DISPLACE")
     disp.texture = tex_bk
     disp.texture_coords = "OBJECT"
-    disp.strength = 0.028
+    disp.strength = 0.032
     disp.mid_level = 0.5
+
+    # Layer 2: Fine deep vertical bark fissure displacement (real 3D shadow-casting bark plates!)
+    tex_fiss = bpy.data.textures.new("BarkFissureDispTex", type="WOOD")
+    tex_fiss.wood_type = "RINGNOISE"
+    tex_fiss.noise_scale = 0.09
+    tex_fiss.turbulence = 6.5
+    disp2 = tmp_h.modifiers.new("BarkFissureDisp", "DISPLACE")
+    disp2.texture = tex_fiss
+    disp2.texture_coords = "OBJECT"
+    disp2.strength = 0.018
+    disp2.mid_level = 0.5
 
     deps = bpy.context.evaluated_depsgraph_get()
     eval_h = tmp_h.evaluated_get(deps)
@@ -737,6 +748,7 @@ def build_cherry_tree(
     bpy.data.objects.remove(tmp_h, do_unlink=True)
     bpy.data.meshes.remove(raw_heavy)
     bpy.data.textures.remove(tex_bk)
+    bpy.data.textures.remove(tex_fiss)
 
     # Combine welded organic trunk/boughs + crisp 3rd/4th-order twigs into final `CherryTree_Hero`
     bm_final = bmesh.new()
@@ -750,7 +762,7 @@ def build_cherry_tree(
     bpy.data.meshes.remove(tmp_tw)
     bmesh.ops.recalc_face_normals(bm_final, faces=bm_final.faces)
 
-    # Generate box-projected UV layer cleanly so A8 UV checker has zero stretch!
+    # Generate clean distortion-free cubic box-projected UV layer (scale = 0.85 -> crisp 4K bark photo with ZERO stretch!)
     uv_layer = bm_final.loops.layers.uv.verify()
     for f in bm_final.faces:
         n = f.normal
@@ -758,11 +770,11 @@ def build_cherry_tree(
         for loop in f.loops:
             p = loop.vert.co
             if az >= ax and az >= ay:
-                loop[uv_layer].uv = (p.x * 0.65, p.y * 0.65)
+                loop[uv_layer].uv = (p.x * 0.85, p.y * 0.85)
             elif ax >= ay:
-                loop[uv_layer].uv = (p.y * 0.65, p.z * 0.65)
+                loop[uv_layer].uv = (p.y * 0.85, p.z * 0.85)
             else:
-                loop[uv_layer].uv = (p.x * 0.65, p.z * 0.65)
+                loop[uv_layer].uv = (p.x * 0.85, p.z * 0.85)
 
     mesh = bpy.data.meshes.new("CherryTree_Hero_Mesh")
     bm_final.to_mesh(mesh)

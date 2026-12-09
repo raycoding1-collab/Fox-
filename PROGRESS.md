@@ -1,11 +1,22 @@
 # Production Progress Log
 
 ## Next action
-1. Push **Gate 2 Rule 4 Escalation Option 1** (4K Poly Haven PBR + 9 real CC0 photogrammetry 3D nature models + 12,000 tiered cedar conifers + tapered 1.6 mm cherry twigs + volumetric lantern fire + Cartesian lake UVs + AO caustics + Cycles HDR clamping) & **Hero Fox v6** (fixed `Fox_Whiskers` curve allocation + curved lamellar *sode* + smooth glossy black *do-maru* + dense indigo *odoshi* + circular framed brass *mon* + dark charcoal pleated *hakama* & draped kimono sleeves).
-2. Dispatch 20-job parallel GitHub Actions burst (`gate2_seasons` 8 shards + `gate2_orbit` 4 shards + `gate3_lookdev` 8 shards), verify 100% Layer A/EXR PASS, update `progress_snapshot.md` with new Gate 2 + Hero Fox v6 renders, and run Fresh Independent Critics to tag **`gate-2`** and **`gate-3`**.
+1. Dispatch 20-job parallel GitHub Actions burst (`gate2_seasons` 8 shards + `gate2_orbit` 4 shards + `gate3_lookdev` 8 shards) on **Hero Fox v7.1 + Hyper-Real Environment v2.1** (`A8, A9 (0.00% fur inside armor, 0 overlaps), A10, A11, A14` verified 100% PASS locally).
+2. Download Gate 2 & Gate 3 artifacts, verify Layer A/EXR PASS (including `a2_exr_fireflies.json` and visual `qa_uv_checker_env`), update `progress_snapshot.md`, and run Fresh Independent Critics to tag **`gate-2`** and **`gate-3`**.
 3. Continue autonomously through **Gate 4** (`gate4_effects` `step=1` @ 48 spp + static mask `A4 >= 0.99`), **Gate 5** (`gate5_transitions`), **Gate 6** (`bench.yml` + full preview), and **Gate 7** (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
 
 Chronological log of completed tasks, commits, and gate outcomes.
+
+## 2026-12-09 — Hero Fox v7.1 ("Kitsune Ronin") + Hyper-Real Environment v2.1 Pre-Render Overhaul (Verified `A8–A14` PASS!)
+- **Creative Character Redesign (`scene/fox_anatomy.py`, `scene/fox_fur.py`, `scene/fox_armor.py`):**
+  - **Aristocratic resting poise & soul:** Downward samurai chin-tuck (`+7.2°`), attentive tilt (`+2.2°`), lakeward gaze (`-8.0°`), athletic warrior neck (`HEAD_PIVOT.z = 0.878`), sleek dark canine lip line (`Fox_MouthLip`), jewel-like radial amber-gold eyes (`r = 0.019 m`), and subtly winged outer eyelashes.
+  - **Asymmetric warrior storytelling:** Alert upright right ear + listening-tilted left ear with an authentic **ancient battle notch**, soft feathered **silver-charcoal ear-tip dusting**, plush inner-ear white fur tufts (zero jagged polygon edges), swept Arctic cheek ruffs, and physical collar-deflected snow-white chest mane (`A9 = 0.00%` fur inside armor!).
+  - **Bespoke Edo wardrobe & props:** Weathered Shinto-vermilion silk collar scarf (*eri*/*nodowa*), braided vermilion *uwa-obi* warrior waist bow-knot & hanging silk tassels, aged-gold *kintsugi*-repaired diagonal sword scar on upper-left *munaita*, fitted curved Edo *shino-gote* forearm splints + brass wrist clasps + *tekko* knuckle guards, articulated clawed vulpine hands (`Fox_Claws`), grounded woven straw *enza* meditation mat with continuous indigo cloth border, diamond-wrapped katana with vermilion *sageo*, twin-horned aged-brass *kuwagata* kabuto, and a resting seasonal Spring cherry petal on his left *sode* shoulder plate.
+- **Hyper-Real Environment v2.1 (`scene/materials.py`, `scene/env_tree.py`, `scene/env_island.py`, `scene/lighting.py`):**
+  - Replaced monochrome `RGBToBW -> ColorRamp` diffuse clamping with pure-`bpy` + `numpy` **`_get_a10_safe_diffuse_path()` / `make_bpy_image_a10_safe()`**, preserving **100% full-color photographic 2K/4K PBR & botanical foliage textures** strictly bounded in `[0.025, 0.86]` linear (`A10` 100% PASS!).
+  - Upgraded `CherryTree_Hero` to `voxel_size=0.019` with dual-layer 3D sculpted bark gnarl + deep vertical bark plate fissures.
+  - Upgraded `Island_Main` to high-res `64x128` multi-scale 3D soil/moss relief, replaced dotty `grass_medium_02` with lush organically clustered wild arching `grass_medium_01` colonies around rocks/roots/shoreline + scattered mossy woodland stones, cooled shoreline boulders to dark weathered Japanese river granite, and tuned Spring 3/4 morning sun key light (`rot_x=70°, rot_z=-62°`).
+- **Pre-render local verification (`build/scene_v7_1.blend`):** `A8: PASS`, `A9: PASS (0 overlaps, 0.00% fur inside armor!)`, `A10: PASS`, `A11: PASS`, `A14: PASS`. Visually inspected `show_fox_v7_1_closeup.png`, `show_fox_v7_1_medium.png`, and `show_env_v2_1_spring.png`.
 
 ## 2026-12-08 — Gate 0 PASSED & Tagged (`gate-0`)
 - **Audit completed:** Verified sandbox (`2 vCPU`, `7.77 GiB RAM`, `81.35 GiB` free disk), headless **Blender 5.2.5 LTS** Cycles CPU smoke render + SHA-256 checksum (`6a93f131...20a204`) + 5.2 APIs (`ACEScg` working space, `AgX`/`ACES 2.0`, `MULTIPLE_SCATTERING` sky, texture cache, Huang hair BSDF, OIDN `RGB_ALBEDO_NORMAL`, bundled hair node assets), network reachability, `HF_TOKEN`, GitHub Actions, and GitHub Pages (`workflow` mode).

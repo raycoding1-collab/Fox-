@@ -12,7 +12,7 @@ from scene.materials import load_asset_index
 
 
 def _island_surface_z(x: float, y: float) -> float:
-    """Deterministic sculpted elevation of the 9 m granite & moss island."""
+    """Deterministic sculpted elevation of the 9 m granite & moss island with rich 3D micro-relief."""
     r = math.hypot(x, y)
     ang = math.atan2(y, x)
     # Organic scalloped shoreline radius around ~4.45 m (diameter ~8.9 m -> A11 target 9.0 m)
@@ -21,17 +21,18 @@ def _island_surface_z(x: float, y: float) -> float:
     if u >= 1.0:
         return -0.35
 
-    # Smooth plateau around the center (fox seating clearing r < 1.35 m stays level at z ~ 0.50 m)
+    # Smooth plateau around the center (fox shrine clearing r < 0.75 m stays level at z ~ 0.50 m)
     dome = 0.52 * (1.0 - u * u) ** 0.75
-    # Slight rise under tree roots (-2.0, 1.15)
+    # Root mound rising organically under the ancient cherry tree (-2.0, 1.15)
     d_tree = math.hypot(x + 2.0, y - 1.15)
-    tree_mound = 0.26 * math.exp(-(d_tree * d_tree) / 3.4)
+    tree_mound = 0.28 * math.exp(-(d_tree * d_tree) / 3.2)
 
-    # Organic rocky micro-relief attenuated at the flat fox clearing
-    clear_w = min(1.0, max(0.0, (r - 0.85) / 1.1))
-    n1 = noise.noise(Vector((x * 0.42 + 3.1, y * 0.42 - 1.7, 0.5)))
-    n2 = noise.noise(Vector((x * 1.15 - 2.3, y * 1.15 + 4.2, 1.2)))
-    relief = clear_w * (0.14 * n1 + 0.055 * n2)
+    # Multi-scale rocky hummocks, mossy undulations & fine woodland earth relief (flat at fox shrine mat)
+    clear_w = min(1.0, max(0.0, (r - 0.68) / 0.85))
+    n1 = noise.noise(Vector((x * 0.46 + 3.1, y * 0.46 - 1.7, 0.5)))
+    n2 = noise.noise(Vector((x * 1.25 - 2.3, y * 1.25 + 4.2, 1.2)))
+    n3 = noise.noise(Vector((x * 3.10 + 1.9, y * 3.10 - 3.4, 2.7)))
+    relief = clear_w * (0.16 * n1 + 0.072 * n2 + 0.026 * n3)
 
     # Taper sharply at outer shoreline edge below waterline so no floating rim ever appears
     edge_drop = -0.35 * max(0.0, (u - 0.80) / 0.20) ** 1.6
@@ -55,10 +56,10 @@ def _apply_world_box_uvs(bm: bmesh.types.BMesh, scale: float = 0.65) -> None:
 
 
 def build_island_mesh(collection: bpy.types.Collection, mat_island: bpy.types.Material) -> bpy.types.Object:
-    """Build closed, manifold ~9.0 m diameter sculpted granite & moss island (`Island_Main`)."""
+    """Build closed, manifold high-res ~9.0 m diameter sculpted granite & moss island (`Island_Main`)."""
     bm = bmesh.new()
-    rings = 32
-    segs = 72
+    rings = 64
+    segs = 128
     center_top = bm.verts.new((0.0, 0.0, _island_surface_z(0.0, 0.0)))
     center_bot = bm.verts.new((0.0, 0.0, -0.85))
 
@@ -360,8 +361,8 @@ def build_shoreline_boulders(collection: bpy.types.Collection, mat_boulder: bpy.
 
 
 def _clamp_foliage_material_a10(mat: bpy.types.Material, season_autumn_tint: bool = True) -> None:
-    """Wrap an imported CC0 Poly Haven foliage glTF material so its Base Color stays strictly in [0.02, 0.90] linear (A10 PASS!) while preserving photographic alpha cutouts & normal maps."""
-    from scene.materials import _add_ring_front_channel, _make_mix_color
+    """Wrap an imported CC0 Poly Haven foliage glTF material with FULL-COLOR A10-safe photographic textures (ZERO grayscale washing!) while preserving alpha cutouts & normal maps."""
+    from scene.materials import _add_ring_front_channel, _make_mix_color, make_bpy_image_a10_safe
 
     if not mat.node_tree:
         return
@@ -370,47 +371,40 @@ def _clamp_foliage_material_a10(mat: bpy.types.Material, season_autumn_tint: boo
     if bsdf is None:
         return
 
-    # Find linked Base Color texture socket (or fallback)
-    orig_sock = bsdf.inputs["Base Color"].links[0].from_socket if bsdf.inputs["Base Color"].is_linked else None
+    orig_link = bsdf.inputs["Base Color"].links[0] if bsdf.inputs["Base Color"].is_linked else None
+    orig_node = orig_link.from_node if orig_link is not None else None
     for lk in list(bsdf.inputs["Base Color"].links):
         nt.links.remove(lk)
 
-    if orig_sock is not None:
-        bw = nt.nodes.new("ShaderNodeRGBToBW")
-        nt.links.new(orig_sock, bw.inputs["Color"])
-        r_sp = nt.nodes.new("ShaderNodeValToRGB")
-        r_sp.color_ramp.elements[0].position = 0.05
-        r_sp.color_ramp.elements[0].color = (0.028, 0.068, 0.022, 1.0)
-        e_mid = r_sp.color_ramp.elements.new(0.55)
-        e_mid.color = (0.078, 0.165, 0.036, 1.0)
-        r_sp.color_ramp.elements[2].position = 0.95
-        r_sp.color_ramp.elements[2].color = (0.145, 0.255, 0.055, 1.0)
-        nt.links.new(bw.outputs["Val"], r_sp.inputs["Fac"])
+    if orig_node is not None and orig_node.type == "TEX_IMAGE" and orig_node.image is not None:
+        # Preserve 100% real full-color botanical photograph strictly bounded in [0.025, 0.86] linear!
+        safe_img = make_bpy_image_a10_safe(orig_node.image, tag="fol_sp", tint_rgb=(0.94, 1.00, 0.90))
+        orig_node.image = safe_img
+        orig_node.image.colorspace_settings.name = "sRGB"
 
         if season_autumn_tint:
-            r_au = nt.nodes.new("ShaderNodeValToRGB")
-            r_au.color_ramp.elements[0].position = 0.05
-            r_au.color_ramp.elements[0].color = (0.065, 0.042, 0.022, 1.0)
-            e_am = r_au.color_ramp.elements.new(0.55)
-            e_am.color = (0.21, 0.115, 0.032, 1.0)
-            r_au.color_ramp.elements[2].position = 0.95
-            r_au.color_ramp.elements[2].color = (0.34, 0.175, 0.045, 1.0)
-            nt.links.new(bw.outputs["Val"], r_au.inputs["Fac"])
-
+            aut_img = make_bpy_image_a10_safe(orig_node.image, tag="fol_au", tint_rgb=(1.42, 0.72, 0.26))
+            tex_au = nt.nodes.new("ShaderNodeTexImage")
+            tex_au.image = aut_img
+            if orig_node.inputs["Vector"].is_linked:
+                nt.links.new(orig_node.inputs["Vector"].links[0].from_socket, tex_au.inputs["Vector"])
             aut_f = _add_ring_front_channel(nt, "from_autumn", "to_autumn", loc=(-260, -240))
             mix_s = _make_mix_color(nt, loc=(0, 120))
             nt.links.new(aut_f, mix_s.inputs["Factor"])
-            nt.links.new(r_sp.outputs["Color"], mix_s.inputs["A"])
-            nt.links.new(r_au.outputs["Color"], mix_s.inputs["B"])
+            nt.links.new(orig_node.outputs["Color"], mix_s.inputs["A"])
+            nt.links.new(tex_au.outputs["Color"], mix_s.inputs["B"])
             nt.links.new(mix_s.outputs["Result"], bsdf.inputs["Base Color"])
         else:
-            nt.links.new(r_sp.outputs["Color"], bsdf.inputs["Base Color"])
+            nt.links.new(orig_node.outputs["Color"], bsdf.inputs["Base Color"])
     else:
         bsdf.inputs["Base Color"].default_value = (0.065, 0.145, 0.034, 1.0)
 
-    bsdf.inputs["Roughness"].default_value = 0.52
+    bsdf.inputs["Roughness"].default_value = 0.48
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.35
+        bsdf.inputs["Specular IOR Level"].default_value = 0.38
+    if "Subsurface Weight" in bsdf.inputs:
+        bsdf.inputs["Subsurface Weight"].default_value = 0.16
+        bsdf.inputs["Subsurface Scale"].default_value = 0.008
 
 
 def _load_polyhaven_foliage_proto(
@@ -442,22 +436,20 @@ def _load_polyhaven_foliage_proto(
             bpy.data.objects.remove(o, do_unlink=True)
         return None
 
-    # Pick first material (or unique mats), clamp strictly for A10 while keeping photographic alpha & normal maps!
+    # Keep 100% real full-color photographic leaf textures & alpha cutouts strictly A10 safe!
     new_mats = [m for m in bpy.data.materials if m not in before_mats]
     for m in new_mats:
         _clamp_foliage_material_a10(m, season_autumn_tint=season_autumn_tint)
 
-    # Merge the first up to 3 clumps into one balanced prototype mesh preserving UVs!
+    # Merge up to 3 clumps into one rich botanical prototype mesh preserving UVs!
     bm = bmesh.new()
     chosen_mat = None
     for o in mesh_objs[:3]:
         if chosen_mat is None and len(o.data.materials) > 0:
             chosen_mat = o.data.materials[0]
-        # Bake object transform into local mesh before merging
         bm_sub = bmesh.new()
         bm_sub.from_mesh(o.data)
         bmesh.ops.transform(bm_sub, matrix=o.matrix_world, verts=bm_sub.verts)
-        # Center each sub-clump slightly near origin so prototype stays compact
         if len(bm_sub.verts) > 0:
             xs = [v.co.x for v in bm_sub.verts]
             ys = [v.co.y for v in bm_sub.verts]
@@ -506,23 +498,23 @@ def _load_polyhaven_foliage_proto(
 
 
 def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.types.Material) -> bpy.types.Object:
-    """Scatter ~3,600 real CC0 photogrammetry grass tufts (`grass_medium_02`) + plush 3D `moss_01` cushions (including lantern roof moss!)."""
+    """Scatter organically clustered wild arching `grass_medium_01` colonies (around rocks, roots & shoreline — ZERO sparse dots on bare moss!) + plush 3D `moss_01` cushions & mossy woodland stones."""
     import random
     from scene.season_controller import keyframe_season_value
 
-    proto = _load_polyhaven_foliage_proto("grass_medium_02", "GrassTuft_Proto", target_height=0.145, collection=collection, season_autumn_tint=True)
+    proto = _load_polyhaven_foliage_proto("grass_medium_01", "GrassTuft_Proto", target_height=0.24, collection=collection, season_autumn_tint=True)
     if proto is None:
         bm = bmesh.new()
         rng_p = random.Random(311)
-        for bi in range(5):
-            ang = 2.0 * math.pi * bi / 5.0 + rng_p.uniform(-0.3, 0.3)
-            lean = rng_p.uniform(0.18, 0.42)
-            h = rng_p.uniform(0.065, 0.125)
-            w = 0.0075
+        for bi in range(7):
+            ang = 2.0 * math.pi * bi / 7.0 + rng_p.uniform(-0.3, 0.3)
+            lean = rng_p.uniform(0.28, 0.58)
+            h = rng_p.uniform(0.14, 0.24)
+            w = 0.0085
             dx, dy = math.cos(ang), math.sin(ang)
             px, py = -dy * w, dx * w
-            base = Vector((dx * 0.014, dy * 0.014, 0.0))
-            mid = base + Vector((dx * h * lean * 0.45, dy * h * lean * 0.45, h * 0.55))
+            base = Vector((dx * 0.016, dy * 0.016, 0.0))
+            mid = base + Vector((dx * h * lean * 0.45, dy * h * lean * 0.45, h * 0.62))
             tip = base + Vector((dx * h * lean, dy * h * lean, h))
             v0 = bm.verts.new(base + Vector((px, py, 0.0)))
             v1 = bm.verts.new(base - Vector((px, py, 0.0)))
@@ -551,25 +543,45 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
         proto.hide_viewport = True
         collection.objects.link(proto)
 
-    # Scatter ~2,200 lush real scanned woodland grass clumps organically across the island (keeps fox clearing tidy)
+    # Organic botanical colonies hugging boulders, exposed roots, lantern & shoreline (NEVER evenly-spaced dots on open moss!)
     rng = random.Random(312)
+    colony_anchors = [
+        (-2.35,  0.55, 0.95, 58),  # Tree root west
+        (-1.65, -0.35, 0.72, 42),  # Tree root front-left
+        (-1.35,  1.95, 0.85, 54),  # Tree root north
+        (-2.65,  1.75, 0.90, 52),  # Tree root back
+        (-2.15, -2.35, 0.95, 65),  # Front-left shore boulders
+        (-1.15, -3.15, 0.88, 56),  # Front-center shore rim
+        ( 0.85, -3.25, 0.85, 52),  # Front-right shore rim
+        ( 1.95, -2.35, 0.90, 62),  # Lantern shore approach
+        ( 2.65, -1.45, 0.90, 64),  # Around stone lantern base
+        ( 3.25, -0.55, 0.88, 55),  # East shore
+        ( 3.05,  1.25, 0.92, 58),  # North-east shore
+        ( 1.85,  2.45, 0.95, 60),  # North-east boulders
+        ( 0.15,  3.15, 0.92, 55),  # North shore
+        (-1.45,  3.15, 0.90, 52),  # North-west shore
+        (-3.35,  0.75, 0.85, 50),  # West shore
+        (-3.15, -1.25, 0.90, 56),  # South-west shore
+        ( 1.32,  0.88, 0.65, 36),  # Clearing edge boulder
+        (-0.82, -1.18, 0.36, 18),  # Soft natural tuft beside kabuto stone
+    ]
     pts = []
-    attempts = 0
-    while len(pts) < 2200 and attempts < 14000:
-        attempts += 1
-        ang = rng.uniform(0.0, 2.0 * math.pi)
-        rad = math.sqrt(rng.uniform(0.16, 1.0)) * 4.18
-        x, y = rad * math.cos(ang), rad * math.sin(ang)
-        if math.hypot(x - 0.0, y + 0.30) < 0.80:
-            continue
-        if math.hypot(x + 0.64, y + 0.06) < 0.34:
-            continue
-        z = _island_surface_z(x, y)
-        if z < 0.14:
-            continue
-        if noise.noise(Vector((x * 0.85, y * 0.85, 1.3))) < -0.25:
-            continue
-        pts.append((x, y, z - 0.012))
+    for ax, ay, spread, count in colony_anchors:
+        for _ in range(count):
+            # Gaussian radial clustering -> dense lush core fading organically at edges!
+            r_loc = abs(rng.gauss(0.0, spread * 0.48))
+            ang_loc = rng.uniform(0.0, 2.0 * math.pi)
+            x = ax + r_loc * math.cos(ang_loc)
+            y = ay + r_loc * math.sin(ang_loc)
+            # Keep fox meditation clearing & immediate kabuto stone crisp and unobstructed!
+            if math.hypot(x - 0.0, y + 0.30) < 0.92:
+                continue
+            if math.hypot(x + 0.64, y + 0.06) < 0.32:
+                continue
+            z = _island_surface_z(x, y)
+            if z < 0.12:
+                continue
+            pts.append((x, y, z - 0.016))
 
     pts_mesh = bpy.data.meshes.new("Island_Grass_Tufts_Pts")
     pts_mesh.from_pydata(pts, [], [])
@@ -599,8 +611,8 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
 
     rand_sc = nodes.new("FunctionNodeRandomValue")
     rand_sc.data_type = "FLOAT"
-    rand_sc.inputs["Min"].default_value = 0.65
-    rand_sc.inputs["Max"].default_value = 1.48
+    rand_sc.inputs["Min"].default_value = 0.68
+    rand_sc.inputs["Max"].default_value = 1.55
     rand_sc.inputs["Seed"].default_value = 313
 
     sc_mul = nodes.new("ShaderNodeMath")
@@ -610,8 +622,8 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
 
     rand_rot = nodes.new("FunctionNodeRandomValue")
     rand_rot.data_type = "FLOAT_VECTOR"
-    rand_rot.inputs["Min"].default_value = (-0.12, -0.12, 0.0)
-    rand_rot.inputs["Max"].default_value = (0.12, 0.12, 6.283)
+    rand_rot.inputs["Min"].default_value = (-0.16, -0.16, 0.0)
+    rand_rot.inputs["Max"].default_value = (0.16, 0.16, 6.283)
     rand_rot.inputs["Seed"].default_value = 314
 
     oi = nodes.new("GeometryNodeObjectInfo")
@@ -624,22 +636,24 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
     links.new(sc_mul.outputs["Value"], inst.inputs["Scale"])
     links.new(inst.outputs["Instances"], n_out.inputs["Geometry"])
 
-    # Also scatter plush 3D scanned CC0 `moss_01` tufts on boulders, tree roots, AND StoneLantern_Hero roof!
-    moss_proto = _load_polyhaven_foliage_proto("moss_01", "MossTuft_Proto", target_height=0.055, collection=collection, season_autumn_tint=False)
+    # Also scatter plush 3D scanned CC0 `moss_01` cushions organically across island clearing, roots & StoneLantern_Hero roof!
+    moss_proto = _load_polyhaven_foliage_proto("moss_01", "MossTuft_Proto", target_height=0.052, collection=collection, season_autumn_tint=False)
     if moss_proto is not None:
         m_pts = []
         rng_m = random.Random(319)
-        for _ in range(900):
+        for _ in range(1100):
             ang = rng_m.uniform(0.0, 2.0 * math.pi)
-            rad = math.sqrt(rng_m.uniform(0.06, 1.0)) * 4.05
+            rad = math.sqrt(rng_m.uniform(0.05, 1.0)) * 4.05
             x, y = rad * math.cos(ang), rad * math.sin(ang)
-            if math.hypot(x, y + 0.30) < 0.65:
+            if math.hypot(x, y + 0.30) < 0.72:
                 continue
             z = _island_surface_z(x, y)
             if z < 0.15:
                 continue
-            m_pts.append((x, y, z - 0.008))
-        # Physical 3D moss tufts nestled on StoneLantern_Hero umbrella roof (2.35, -1.65, base_z+1.16) & base plinth!
+            if noise.noise(Vector((x * 1.15, y * 1.15, 2.1))) < -0.18:
+                continue
+            m_pts.append((x, y, z - 0.010))
+        # Physical 3D moss cushions nestled on StoneLantern_Hero umbrella roof & plinth
         lt_obj = bpy.data.objects.get("StoneLantern_Hero")
         if lt_obj is not None:
             lx, ly, lz = lt_obj.location
@@ -676,8 +690,8 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
         ml.new(m_sn.outputs[0], m_inv.inputs["Value"])
         m_rsc = mn.new("FunctionNodeRandomValue")
         m_rsc.data_type = "FLOAT"
-        m_rsc.inputs["Min"].default_value = 0.75
-        m_rsc.inputs["Max"].default_value = 1.65
+        m_rsc.inputs["Min"].default_value = 0.85
+        m_rsc.inputs["Max"].default_value = 1.75
         m_rsc.inputs["Seed"].default_value = 321
         m_sm = mn.new("ShaderNodeMath")
         m_sm.operation = "MULTIPLY"
@@ -696,6 +710,58 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
         ml.new(m_rot.outputs["Value"], m_inst.inputs["Rotation"])
         ml.new(m_sm.outputs["Value"], m_inst.inputs["Scale"])
         ml.new(m_inst.outputs["Instances"], mi_out.inputs["Geometry"])
+
+    # Scatter ~260 small weathered mossy stones & pebbles across the island soil/roots for crisp hyper-real micro-detail!
+    mat_boulder = bpy.data.materials.get("Mat_GraniteBoulder")
+    if mat_boulder is not None:
+        st_proto = _make_procedural_boulder("IslandStone_Proto", seed=8.3, scale_xyz=(0.068, 0.052, 0.032), mat=mat_boulder)
+        st_proto_obj = bpy.data.objects.new("IslandStone_Proto", st_proto)
+        st_proto_obj.hide_render = True
+        st_proto_obj.hide_viewport = True
+        collection.objects.link(st_proto_obj)
+
+        st_pts = []
+        rng_s = random.Random(328)
+        for _ in range(280):
+            ang = rng_s.uniform(0.0, 2.0 * math.pi)
+            rad = math.sqrt(rng_s.uniform(0.10, 1.0)) * 4.10
+            x, y = rad * math.cos(ang), rad * math.sin(ang)
+            if math.hypot(x, y + 0.30) < 0.72:
+                continue
+            z = _island_surface_z(x, y)
+            if z < 0.06:
+                continue
+            st_pts.append((x, y, z - 0.004))
+        stp_m = bpy.data.meshes.new("Island_Stones_Pts")
+        stp_m.from_pydata(st_pts, [], [])
+        stp_m.update()
+        st_obj = bpy.data.objects.new("Island_Ground_Stones", stp_m)
+        collection.objects.link(st_obj)
+        st_mod = st_obj.modifiers.new("GN_GroundStones", "NODES")
+        st_ng = bpy.data.node_groups.new("GN_Island_Ground_Stones", "GeometryNodeTree")
+        st_ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+        st_ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+        st_mod.node_group = st_ng
+        sn2, sl2 = st_ng.nodes, st_ng.links
+        si2, so2 = sn2.new("NodeGroupInput"), sn2.new("NodeGroupOutput")
+        sr_sc = sn2.new("FunctionNodeRandomValue")
+        sr_sc.data_type = "FLOAT"
+        sr_sc.inputs["Min"].default_value = 0.45
+        sr_sc.inputs["Max"].default_value = 1.65
+        sr_sc.inputs["Seed"].default_value = 329
+        sr_rot = sn2.new("FunctionNodeRandomValue")
+        sr_rot.data_type = "FLOAT_VECTOR"
+        sr_rot.inputs["Min"].default_value = (-0.35, -0.35, 0.0)
+        sr_rot.inputs["Max"].default_value = (0.35, 0.35, 6.283)
+        sr_rot.inputs["Seed"].default_value = 330
+        s_oi2 = sn2.new("GeometryNodeObjectInfo")
+        s_oi2.inputs["Object"].default_value = st_proto_obj
+        s_inst2 = sn2.new("GeometryNodeInstanceOnPoints")
+        sl2.new(si2.outputs["Geometry"], s_inst2.inputs["Points"])
+        sl2.new(s_oi2.outputs["Geometry"], s_inst2.inputs["Instance"])
+        sl2.new(sr_rot.outputs["Value"], s_inst2.inputs["Rotation"])
+        sl2.new(sr_sc.outputs["Value"], s_inst2.inputs["Scale"])
+        sl2.new(s_inst2.outputs["Instances"], so2.inputs["Geometry"])
 
     return obj
 

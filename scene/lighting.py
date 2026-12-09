@@ -132,16 +132,16 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
 
     # (frame, energy, color_rgb, rot_x_deg, rot_z_deg, angle_deg)
     sun_keys = [
-        (1,     9.5, (1.00, 0.90, 0.78), 74.0,  -42.0, 1.6),  # Spring luminous sunlit backlit morning illuminating translucent blossoms!
-        (576,   9.5, (1.00, 0.90, 0.78), 74.0,  -42.0, 1.6),
-        (865,   8.8, (1.00, 0.94, 0.80), 56.0,  -72.0, 1.4),  # Summer crisp sun -> dramatic golden late-afternoon storm-break dusk
+        (1,     9.6, (1.00, 0.91, 0.79), 70.0,  -62.0, 2.0),  # Spring luminous 3/4 morning key sculpting face, ruff, amber eyes & 3D bark!
+        (576,   9.6, (1.00, 0.91, 0.79), 70.0,  -62.0, 2.0),
+        (865,   8.8, (1.00, 0.94, 0.80), 56.0,  -72.0, 1.5),  # Summer crisp sun -> dramatic golden late-afternoon storm-break dusk
         (1152,  8.5, (1.00, 0.80, 0.48), 72.0,  -60.0, 1.7),
         (1440,  7.2, (1.00, 0.74, 0.40), 76.0,  -54.0, 1.9),
-        (1729, 14.0, (1.00, 0.68, 0.28), 79.0,  -20.0, 1.4),  # Autumn blazing low golden backlighting carving crepuscular god rays!
-        (2304, 14.0, (1.00, 0.68, 0.28), 79.0,  -20.0, 1.4),
-        (2593,  1.65,(0.50, 0.74, 1.00), 64.0, -138.0, 2.8),  # Winter crisp silver-blue moonlight rimming snow & bare twigs
-        (3168,  1.65,(0.50, 0.74, 1.00), 64.0, -138.0, 2.8),
-        (3456,  9.5, (1.00, 0.90, 0.78), 74.0,  -42.0, 1.6),  # Seamless loop back to Spring
+        (1729, 14.0, (1.00, 0.68, 0.28), 78.0,  -26.0, 1.5),  # Autumn blazing low golden backlighting carving crepuscular god rays!
+        (2304, 14.0, (1.00, 0.68, 0.28), 78.0,  -26.0, 1.5),
+        (2593,  1.75,(0.52, 0.76, 1.00), 64.0, -138.0, 2.8),  # Winter crisp silver-blue moonlight rimming snow & bare twigs
+        (3168,  1.75,(0.52, 0.76, 1.00), 64.0, -138.0, 2.8),
+        (3456,  9.6, (1.00, 0.91, 0.79), 70.0,  -62.0, 2.0),  # Seamless loop back to Spring
     ]
     for f, energy, col, rx, rz, ang in sun_keys:
         sun_data.energy = energy
