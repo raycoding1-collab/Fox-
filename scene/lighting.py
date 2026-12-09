@@ -28,16 +28,16 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
     out.location = (920, 0)
 
     # (season_idx, name, hdri_id, peak_strength, tint_rgb, z_rot_rad)
-    # Distinct cinematic palettes per season (calibrated to measured EXR horizon azimuths):
+    # Distinct feature-film seasonal lighting moods matching Gate 1 approved keys:
     #   Spring: luminous sunlit misty pastel morning sky (kloofendal_misty_morning_puresky)
-    #   Summer: dramatic golden storm-break dusk clouds directly in vista (belfast_sunset_puresky) motivating fireflies!
-    #   Autumn: cool slate-blue upper sky contrast vs blazing low golden backlighting sun (ZERO sepia wash!)
-    #   Winter: crisp serene sapphire blue hour (kloppenheim_02_puresky solar glare rotated fully off-camera!)
+    #   Summer: dramatic golden storm-break dusk clouds aligned over right-hand vista (belfast_sunset_puresky) + crepuscular sunbreak!
+    #   Autumn: cool slate-blue upper sky contrast vs blazing low golden backlighting sun
+    #   Winter: dramatic overcast snowy blue-hour twilight clouds (kloofendal_overcast_puresky — ZERO flat cobalt starfield!)
     season_specs = [
-        (0, "spring", "kloofendal_48d_partly_cloudy_puresky", 0.86, (1.05, 0.99, 0.96), math.radians(136)),
-        (1, "summer", "belfast_sunset_puresky",               0.60, (0.94, 0.88, 0.96), math.radians(24)),
-        (2, "autumn", "belfast_sunset_puresky",               0.66, (0.84, 0.92, 1.12), math.radians(62)),
-        (3, "winter", "kloppenheim_02_puresky",               0.40, (0.44, 0.68, 1.24), math.radians(-68)),
+        (0, "spring", "kloofendal_misty_morning_puresky", 1.12, (1.10, 1.03, 0.96), math.radians(125)),
+        (1, "summer", "belfast_sunset_puresky",           1.15, (1.12, 0.96, 0.80), math.radians(95)),
+        (2, "autumn", "belfast_sunset_puresky",           0.76, (0.86, 0.94, 1.14), math.radians(62)),
+        (3, "winter", "kloofendal_overcast_puresky",      0.72, (0.20, 0.34, 0.62), math.radians(-42)),
     ]
 
     # Exact seasonal keyframe envelope matching SeasonController holds (1..576 Spring, 865..1440 Summer, 1729..2304 Autumn, 2593..3168 Winter)
@@ -123,25 +123,25 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
 def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     """Create directional seasonal key Sun lamp + 1,080 m layered alpine valley mist volume for true aerial depth & god rays."""
     sun_data = bpy.data.lights.new(name="Key_Sun_Seasonal", type="SUN")
-    sun_data.energy = 8.8
+    sun_data.energy = 10.5
     sun_data.angle = math.radians(2.2)
-    sun_data.color = (1.0, 0.91, 0.79)
+    sun_data.color = (1.0, 0.93, 0.82)
     sun_obj = bpy.data.objects.new("Key_Sun_Seasonal", sun_data)
     collection.objects.link(sun_obj)
     sun_obj.location = (0.0, 0.0, 25.0)
 
     # (frame, energy, color_rgb, rot_x_deg, rot_z_deg, angle_deg)
     sun_keys = [
-        (1,     8.8, (1.00, 0.92, 0.81), 73.0,  -56.0, 2.4),  # Spring soft warm morning sun sculpting fox, blossoms & caustics!
-        (576,   8.8, (1.00, 0.92, 0.81), 73.0,  -56.0, 2.4),
-        (865,   9.2, (1.00, 0.94, 0.82), 54.0,  -72.0, 1.5),  # Summer crisp sun -> dramatic low golden storm-break dusk
-        (1152,  9.8, (1.00, 0.72, 0.36), 75.0,  -48.0, 1.6),  # Warm golden late-dusk beam contrasting cool dusk shadows & fireflies!
-        (1440,  7.5, (1.00, 0.66, 0.30), 78.0,  -42.0, 1.8),
-        (1729, 15.5, (1.00, 0.68, 0.28), 78.0,  -42.0, 1.5),  # Autumn 3/4 golden backlighting kissing fox, crimson canopy & mist god rays!
-        (2304, 15.5, (1.00, 0.68, 0.28), 78.0,  -42.0, 1.5),
-        (2593,  2.15,(0.66, 0.83, 1.00), 62.0,  -62.0, 6.2),  # Winter crisp 3/4 moonlight rimming white fox, continuous branch snow & sastrugi drifts!
-        (3168,  2.15,(0.66, 0.83, 1.00), 62.0,  -62.0, 6.2),
-        (3456,  8.8, (1.00, 0.92, 0.81), 73.0,  -56.0, 2.4),  # Seamless loop back to Spring
+        (1,    10.5, (1.00, 0.93, 0.82), 74.0,  -54.0, 2.2),  # Spring radiant warm pastel morning sun sculpting blossoms, fox & caustics!
+        (576,  10.5, (1.00, 0.93, 0.82), 74.0,  -54.0, 2.2),
+        (865,  11.5, (1.00, 0.95, 0.84), 52.0,  -68.0, 1.5),  # Summer crisp sun -> blazing golden storm-break dusk
+        (1152, 14.8, (1.00, 0.78, 0.42), 74.0,  -50.0, 1.5),  # Dramatic golden storm-break sunbeam carving crepuscular valley rays!
+        (1440, 10.5, (1.00, 0.70, 0.34), 77.0,  -44.0, 1.7),
+        (1729, 15.8, (1.00, 0.68, 0.28), 78.0,  -42.0, 1.5),  # Autumn 3/4 golden backlighting kissing fox, crimson canopy & mist god rays!
+        (2304, 15.8, (1.00, 0.68, 0.28), 78.0,  -42.0, 1.5),
+        (2593,  2.65,(0.74, 0.86, 1.00), 63.0,  -58.0, 6.0),  # Winter crisp blue-hour moonlight rimming fresh white snowdrifts & branch snow!
+        (3168,  2.65,(0.74, 0.86, 1.00), 63.0,  -58.0, 6.0),
+        (3456, 10.5, (1.00, 0.93, 0.82), 74.0,  -54.0, 2.2),  # Seamless loop back to Spring
     ]
     for f, energy, col, rx, rz, ang in sun_keys:
         sun_data.energy = energy
@@ -238,11 +238,11 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     m_dens = nt.nodes.new("ShaderNodeValue")
     # Calibrated for 1 km alpine valley scale (creates silky multi-range mountain separation + golden Autumn god rays without milky wash!)
     for f, dens in [
-        (1,    0.0018), (576,  0.0018),  # Spring delicate sunlit pastel morning valley haze
-        (865,  0.0011), (1152, 0.0017), (1440, 0.0021),  # Summer rain-freshened golden dusk mist
+        (1,    0.0024), (576,  0.0024),  # Spring luminous pastel morning valley mist
+        (865,  0.0014), (1152, 0.0028), (1440, 0.0030),  # Summer golden storm-break crepuscular god rays!
         (1729, 0.0038), (2304, 0.0038),  # Autumn golden crepuscular mist catching blazing low sun shafts!
-        (2593, 0.0010), (3168, 0.0010),  # Winter crisp translucent alpine blue-hour air
-        (3456, 0.0018),
+        (2593, 0.0020), (3168, 0.0020),  # Winter soft snowy blue-hour alpine haze
+        (3456, 0.0024),
     ]:
         m_dens.outputs[0].default_value = dens
         m_dens.outputs[0].keyframe_insert("default_value", frame=f)

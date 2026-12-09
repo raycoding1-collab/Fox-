@@ -102,8 +102,9 @@ def _make_fox_materials() -> dict[str, bpy.types.Material]:
     bsdf_l = nt_l.nodes.new("ShaderNodeBsdfPrincipled")
     nt_l.links.new(bsdf_l.outputs["BSDF"], out_l.inputs["Surface"])
     bsdf_l.inputs["Base Color"].default_value = (0.024, 0.021, 0.022, 1.0)
-    bsdf_l.inputs["Roughness"].default_value = 0.34
-    bsdf_l.inputs["Coat Weight"].default_value = 0.38
+    bsdf_l.inputs["Roughness"].default_value = 0.42
+    bsdf_l.inputs["Coat Weight"].default_value = 0.22
+    bsdf_l.inputs["Coat Roughness"].default_value = 0.18
     mats["lip"] = mat_lip
 
     # 4b. Dark Keratin Curved Samurai Claws
@@ -750,53 +751,33 @@ def build_hero_fox_anatomy(
         tm_obj = _finalize(f"Fox_TearLine_{side}", bm_tm, col_hero, mats["cornea"], loc=eye_center, rot=eye_rot)
         tm_obj["qa_hero"] = True
 
-        # Crisp expressive dark almond eyeliner rim with pointed fox inner tear corner & visible lower waterline!
+        # Sleek continuous 360-deg dark canine mucosal eyelid margin seated flush onto the cornea contour (ZERO floating tail or bare white plastic band!)
         bm_ul = bmesh.new()
-        n_rim = 36
+        n_rim = 40
         rim_pts = []
         rim_rads = []
         ca, sa = math.cos(sx * math.radians(11.0)), math.sin(sx * math.radians(11.0))
         for ri in range(n_rim):
             a = 2.0 * math.pi * ri / n_rim
-            ex = 0.0240 * math.cos(a)
-            # Open, soulful almond aperture (gentle ~14% serene upper drape — NEVER sleepy/squinted!)
-            ez = (0.0148 if math.sin(a) >= 0 else 0.0138) * math.sin(a)
-            # Pointed downward-inward fox caruncle tear corner at inner edge (cos(a)*sx < -0.75)
+            ex = 0.0226 * math.cos(a)
+            ez = (0.0144 if math.sin(a) >= 0 else 0.0136) * math.sin(a)
+            # Pointed downward-inward fox caruncle tear corner at inner edge (cos(a)*sx < -0.65)
             inner_k = max(0.0, -(math.cos(a) * sx) - 0.65) / 0.35
-            ez -= 0.0042 * (inner_k ** 1.5)
+            ez -= 0.0036 * (inner_k ** 1.5)
             rx = ex * ca - ez * sa
             rz = ex * sa + ez * ca
-            y_push = 0.0010 + 0.0025 * max(0.0, -math.sin(a))
-            ry = -math.sqrt(max(0.00001, 0.0260 ** 2 - rx * rx - rz * rz)) - y_push
+            ry = -math.sqrt(max(0.00001, 0.0250 ** 2 - rx * rx - rz * rz)) - 0.0003
             rim_pts.append(Vector((rx, ry, rz)))
-            rim_rads.append(0.00155 if math.sin(a) >= 0 else 0.00130)
-        _add_tail_tube(bm_ul, rim_pts, rim_rads, segs=10, closed_loop=True)
+            rim_rads.append(0.00145 if math.sin(a) >= 0 else 0.00120)
+        _add_tail_tube(bm_ul, rim_pts, rim_rads, segs=12, closed_loop=True)
         ul_obj = _finalize(f"Fox_UpperLid_{side}", bm_ul, col_hero, mats["lip"], loc=eye_center, rot=eye_rot)
         ul_obj["qa_hero"] = True
-
-        # Subtle recessed upper eyelid fold seated cleanly beneath plush peri-ocular brow fur (no hairless plastic brow ridge!)
-        bm_hood = bmesh.new()
-        hood_pts = []
-        hood_rads = []
-        for hi in range(15):
-            u = hi / 14.0
-            a = math.radians(12.0 + 156.0 * u)
-            ex = 0.0242 * math.cos(a)
-            ez = 0.0156 * math.sin(a) + 0.0014
-            rx = ex * ca - ez * sa
-            rz = ex * sa + ez * ca
-            ry = -math.sqrt(max(0.00001, 0.0260 ** 2 - rx * rx - rz * rz)) + 0.0012
-            hood_pts.append(Vector((rx, ry, rz)))
-            hood_rads.append(0.0016 * math.sin(math.pi * u) + 0.0008)
-        _add_tail_tube(bm_hood, hood_pts, hood_rads, segs=10)
-        hood_obj = _finalize(f"Fox_UpperHood_{side}", bm_hood, col_hero, mats["undercoat"], loc=eye_center, rot=eye_rot)
-        hood_obj["qa_hero"] = True
 
         # Natural periodic blinks offset away from canonical seasonal hold keyframes (288, 1152, 2016, 2880)!
         for bf in range(120, TOTAL_FRAMES - 48, 108):
             if any(abs(bf - kf) <= 6 for kf in (288, 1152, 2016, 2880)):
                 continue
-            for lid_o in (ul_obj, hood_obj):
+            for lid_o in (ul_obj,):
                 lid_o.scale = (1.0, 1.0, 1.0)
                 lid_o.keyframe_insert("scale", frame=bf - 2)
                 lid_o.scale = (1.0, 1.0, 0.15)

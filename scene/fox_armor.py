@@ -23,7 +23,7 @@ from mathutils import Matrix, Vector
 def _make_armor_materials() -> dict[str, bpy.types.Material]:
     mats = {}
 
-    # 1. Weathered Black Urushi Lacquer (glossy-satin black with worn bronze-brown edges & micro-scratches)
+    # 1. Weathered Black Urushi Lacquer (museum-grade Edo black lacquer with worn bronze-brown edges & fine directional hairline scratches!)
     mat_lac = bpy.data.materials.get("Mat_UrushiLacquer") or bpy.data.materials.new("Mat_UrushiLacquer")
     nt = mat_lac.node_tree
     nt.nodes.clear()
@@ -33,36 +33,64 @@ def _make_armor_materials() -> dict[str, bpy.types.Material]:
 
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     noise_wear = nt.nodes.new("ShaderNodeTexNoise")
-    noise_wear.inputs["Scale"].default_value = 38.0
+    noise_wear.inputs["Scale"].default_value = 34.0
     noise_wear.inputs["Detail"].default_value = 8.0
     nt.links.new(geom.outputs["Position"], noise_wear.inputs["Vector"])
+
+    # True geometric edge wear strictly on sharpest kozane plate bevels (Pointiness > 0.565 -> subtle worn chestnut-brown urushi edge, keeping plate faces jet-black!)
+    edge_mr = nt.nodes.new("ShaderNodeMapRange")
+    edge_mr.clamp = True
+    edge_mr.inputs["From Min"].default_value = 0.565
+    edge_mr.inputs["From Max"].default_value = 0.640
+    edge_mr.inputs["To Min"].default_value = 0.0
+    edge_mr.inputs["To Max"].default_value = 0.55
+    nt.links.new(geom.outputs["Pointiness"], edge_mr.inputs["Value"])
+
+    edge_mod = nt.nodes.new("ShaderNodeMath")
+    edge_mod.operation = "MULTIPLY"
+    edge_mod.use_clamp = True
+    nt.links.new(edge_mr.outputs["Result"], edge_mod.inputs[0])
+    nt.links.new(noise_wear.outputs["Fac"], edge_mod.inputs[1])
 
     wear_ramp = nt.nodes.new("ShaderNodeValToRGB")
     wear_ramp.color_ramp.elements[0].position = 0.0
     wear_ramp.color_ramp.elements[0].color = (0.022, 0.022, 0.023, 1.0)
-    e_mid = wear_ramp.color_ramp.elements.new(0.80)
+    e_mid = wear_ramp.color_ramp.elements.new(0.84)
     e_mid.color = (0.023, 0.022, 0.023, 1.0)
-    wear_ramp.color_ramp.elements[2].position = 0.94
-    wear_ramp.color_ramp.elements[2].color = (0.068, 0.042, 0.024, 1.0)
+    wear_ramp.color_ramp.elements[2].position = 0.96
+    wear_ramp.color_ramp.elements[2].color = (0.056, 0.036, 0.022, 1.0)
     nt.links.new(noise_wear.outputs["Fac"], wear_ramp.inputs["Fac"])
-    nt.links.new(wear_ramp.outputs["Color"], bsdf.inputs["Base Color"])
+
+    mix_edge = nt.nodes.new("ShaderNodeMix")
+    mix_edge.data_type = "RGBA"
+    mix_edge.clamp_factor = True
+    nt.links.new(edge_mod.outputs["Value"], mix_edge.inputs["Factor"])
+    nt.links.new(wear_ramp.outputs["Color"], mix_edge.inputs["A"])
+    mix_edge.inputs["B"].default_value = (0.072, 0.042, 0.023, 1.0)
+    nt.links.new(mix_edge.outputs["Result"], bsdf.inputs["Base Color"])
 
     r_map = nt.nodes.new("ShaderNodeMapRange")
-    r_map.inputs["From Min"].default_value = 0.2
-    r_map.inputs["From Max"].default_value = 0.8
-    r_map.inputs["To Min"].default_value = 0.14
-    r_map.inputs["To Max"].default_value = 0.28
+    r_map.clamp = True
+    r_map.inputs["From Min"].default_value = 0.22
+    r_map.inputs["From Max"].default_value = 0.80
+    r_map.inputs["To Min"].default_value = 0.13
+    r_map.inputs["To Max"].default_value = 0.30
     nt.links.new(noise_wear.outputs["Fac"], r_map.inputs["Value"])
     nt.links.new(r_map.outputs["Result"], bsdf.inputs["Roughness"])
-    bsdf.inputs["Coat Weight"].default_value = 0.85
-    bsdf.inputs["Coat Roughness"].default_value = 0.08
+    bsdf.inputs["Coat Weight"].default_value = 0.86
+    bsdf.inputs["Coat Roughness"].default_value = 0.075
 
+    # Fine anisotropic battle micro-scratches + aged hand-brushed urushi grain
+    mp_sc = nt.nodes.new("ShaderNodeMapping")
+    mp_sc.inputs["Scale"].default_value = (8.0, 1.4, 2.2)
+    nt.links.new(geom.outputs["Position"], mp_sc.inputs["Vector"])
     scratch = nt.nodes.new("ShaderNodeTexNoise")
-    scratch.inputs["Scale"].default_value = 140.0
+    scratch.inputs["Scale"].default_value = 115.0
     scratch.inputs["Detail"].default_value = 10.0
-    nt.links.new(geom.outputs["Position"], scratch.inputs["Vector"])
+    scratch.inputs["Roughness"].default_value = 0.72
+    nt.links.new(mp_sc.outputs["Vector"], scratch.inputs["Vector"])
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.05
+    bump.inputs["Strength"].default_value = 0.085
     bump.inputs["Distance"].default_value = 0.0018
     nt.links.new(scratch.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])

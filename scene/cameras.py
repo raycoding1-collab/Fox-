@@ -39,9 +39,9 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
     arm_data.clip_start = 0.05
     arm_data.clip_end = 2500.0
     arm_data.dof.use_dof = True
-    arm_data.dof.aperture_fstop = 4.5
-    arm_loc = Vector((0.38, -1.46, 1.08))
-    arm_tgt = Vector((0.0, -0.34, 1.04))
+    arm_data.dof.aperture_fstop = 7.1
+    arm_loc = Vector((0.36, -1.44, 1.09))
+    arm_tgt = Vector((0.0, -0.465, 1.07))
     arm_data.dof.focus_distance = (arm_tgt - arm_loc).length
     arm_obj = bpy.data.objects.new("qa_armor_macro", arm_data)
     arm_obj.location = arm_loc
@@ -54,11 +54,11 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
     # Seamless loop: frame 1 == frame TOTAL_FRAMES + 1 (exact periodic trig path around the island)
     target_empty = bpy.data.objects.new("Orbit_Focus_Target", None)
     target_empty.empty_display_type = "PLAIN_AXES"
-    target_empty.location = Vector((0.0, -0.10, 1.82))
+    target_empty.location = Vector((0.0, -0.10, 2.55))
     collection.objects.link(target_empty)
 
     orb_data = bpy.data.cameras.new("cam_orbit_main")
-    orb_data.lens = 30.0
+    orb_data.lens = 24.5
     orb_data.sensor_width = 36.0
     orb_data.clip_start = 0.05
     orb_data.clip_end = 2500.0
@@ -75,8 +75,7 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
     trk.track_axis = "TRACK_NEGATIVE_Z"
     trk.up_axis = "UP_Y"
 
-    # Frame-pure periodic orbital trajectory (starting at front-3/4 angle -68 deg, sweeping 360 deg cleanly)
-    # Smoothly lifts & widens around the NW cherry trunk azimuth (~150 deg) so trunk NEVER occludes fox & crown stays uncropped!
+    # Frame-pure periodic orbital trajectory (starting at front-3/4 angle -68 deg, sweeping 360 deg cleanly with 100% uncropped crown headroom!)
     n_keys = 72
     trunk_az = math.radians(150.0)
     for ki in range(n_keys + 1):
@@ -85,8 +84,8 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
         ang = math.radians(-68.0) + 2.0 * math.pi * u
         d_ang = math.atan2(math.sin(ang - trunk_az), math.cos(ang - trunk_az))
         trunk_clear = math.exp(-((d_ang / 0.65) ** 2))
-        radius = 9.4 - 0.9 * math.sin(4.0 * math.pi * u) + 3.6 * trunk_clear
-        height = 2.08 + 0.42 * math.cos(2.0 * math.pi * u) + 3.15 * trunk_clear
+        radius = 12.8 - 0.8 * math.sin(4.0 * math.pi * u) + 2.6 * trunk_clear
+        height = 2.18 + 0.40 * math.cos(2.0 * math.pi * u) + 2.45 * trunk_clear
         orb_obj.location = Vector((radius * math.cos(ang), radius * math.sin(ang), height))
         orb_obj.keyframe_insert("location", frame=frame)
 

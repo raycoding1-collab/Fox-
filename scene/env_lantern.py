@@ -210,14 +210,14 @@ def build_stone_lantern(
     wick_obj.data.materials.append(mat_wk)
     collection.objects.link(wick_obj)
 
-    # True 3D Volumetric Fire Bounding Domain inside firebox chamber (z = 0.874..0.952 m local — NO solid plastic teardrop!)
+    # True 3D Volumetric Teardrop Candle Flame anchored directly onto the charred wick tip (z = 0.864..0.954 m — ZERO floating gap!)
     bm_f = bmesh.new()
-    bmesh.ops.create_uvsphere(bm_f, u_segments=20, v_segments=14, radius=1.0)
+    bmesh.ops.create_uvsphere(bm_f, u_segments=22, v_segments=16, radius=1.0)
     for v in bm_f.verts:
-        z = v.co.z
-        t_up = max(0.0, (z + 1.0) * 0.5)
-        rad_xy = 0.024 * ((1.0 - t_up * 0.65) ** 0.55) * (0.45 + 0.95 * math.sin(math.pi * t_up))
-        v.co = Vector((v.co.x * rad_xy + 0.004 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.078))
+        t_up = max(0.0, (v.co.z + 1.0) * 0.5)
+        # Authentic candle teardrop: full rounded bulb wrapping wick at t=0.22 -> graceful tapered point at t=1.0!
+        teardrop_r = 0.020 * (math.sin(math.pi * (t_up ** 0.68)) ** 0.82) * (1.0 - 0.52 * (t_up ** 1.4))
+        v.co = Vector((v.co.x * teardrop_r + 0.0025 * (t_up ** 2.2), v.co.y * teardrop_r, t_up * 0.090))
     bmesh.ops.recalc_face_normals(bm_f, faces=bm_f.faces)
     uv_f = bm_f.loops.layers.uv.verify()
     for f in bm_f.faces:
@@ -231,7 +231,7 @@ def build_stone_lantern(
 
     flame_obj = bpy.data.objects.new("Lantern_Flame", fmesh)
     flame_obj.parent = obj
-    flame_obj.location = (0.0, 0.0, 0.872)
+    flame_obj.location = (0.0, 0.0, 0.864)  # seated directly around wick tip (0.864..0.880 m)!
     flame_obj.data.materials.append(mat_flame)
     flame_obj.visible_shadow = False
     collection.objects.link(flame_obj)

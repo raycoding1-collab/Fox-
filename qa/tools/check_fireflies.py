@@ -73,7 +73,7 @@ def check_fireflies_file(
             verified_highlights.append(entry)
             continue
 
-        if crop_dir is not None and len(flagged) < 12:
+        if crop_dir is not None and len(flagged) < 100:
             crop_dir.mkdir(parents=True, exist_ok=True)
             r = 24
             y0, y1 = max(0, cy - r), min(h, cy + r)

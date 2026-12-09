@@ -161,22 +161,50 @@ def _write_box_uvs(bm: bmesh.types.BMesh, scale: float = 4.0) -> None:
 
 
 def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: bpy.types.Material) -> bpy.types.Object:
-    """Create a lush 12-flower cupped rounded 5-petal Yoshino sakura umbel bouquet (~0.24 m across, cloud-like canopy)."""
+    """Create a botanical 12-flower cupped 5-petal Yoshino sakura umbel with rosy-crimson centers, radiating golden-pollen stamens, slender brown pedicel stems & unopened buds."""
+    # Dedicated A10-safe botanical accent materials (Slot 0: petals, Slot 1: rosy-crimson calyx & golden stamens, Slot 2: brown pedicel stems & blush buds)
+    mat_stamen = bpy.data.materials.get("Mat_SakuraStamen") or bpy.data.materials.new("Mat_SakuraStamen")
+    nt_st = mat_stamen.node_tree
+    nt_st.nodes.clear()
+    out_st = nt_st.nodes.new("ShaderNodeOutputMaterial")
+    bsdf_st = nt_st.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf_st.inputs["Base Color"].default_value = (0.86, 0.72, 0.24, 1.0)  # luminous golden-pollen anthers
+    bsdf_st.inputs["Roughness"].default_value = 0.56
+    nt_st.links.new(bsdf_st.outputs["BSDF"], out_st.inputs["Surface"])
+
+    mat_calyx = bpy.data.materials.get("Mat_SakuraCalyx") or bpy.data.materials.new("Mat_SakuraCalyx")
+    nt_cx = mat_calyx.node_tree
+    nt_cx.nodes.clear()
+    out_cx = nt_cx.nodes.new("ShaderNodeOutputMaterial")
+    bsdf_cx = nt_cx.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf_cx.inputs["Base Color"].default_value = (0.48, 0.12, 0.18, 1.0)  # delicate rosy-crimson sakura heart & calyx
+    bsdf_cx.inputs["Roughness"].default_value = 0.54
+    nt_cx.links.new(bsdf_cx.outputs["BSDF"], out_cx.inputs["Surface"])
+
+    mat_stem = bpy.data.materials.get("Mat_SakuraPedicel") or bpy.data.materials.new("Mat_SakuraPedicel")
+    nt_sm = mat_stem.node_tree
+    nt_sm.nodes.clear()
+    out_sm = nt_sm.nodes.new("ShaderNodeOutputMaterial")
+    bsdf_sm = nt_sm.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf_sm.inputs["Base Color"].default_value = (0.24, 0.28, 0.16, 1.0)  # delicate sage-green botanical pedicel
+    bsdf_sm.inputs["Roughness"].default_value = 0.72
+    nt_sm.links.new(bsdf_sm.outputs["BSDF"], out_sm.inputs["Surface"])
+
     bm = bmesh.new()
     rng = random.Random(101)
     flower_centers = [
-        (0.000,  0.000,  0.036),
-        (0.056,  0.032,  0.020),
-        (-0.054, 0.038,  0.024),
-        (0.030, -0.058,  0.014),
-        (-0.048,-0.044,  0.022),
-        (0.088, -0.014, -0.004),
-        (-0.082,-0.008,  0.006),
-        (-0.018, 0.078,  0.030),
-        (0.018,  0.024, -0.026),
-        (0.068,  0.064,  0.008),
-        (-0.062, 0.062, -0.006),
-        (0.012, -0.082, -0.010),
+        (0.000,  0.000,  0.038),
+        (0.056,  0.032,  0.022),
+        (-0.054, 0.038,  0.026),
+        (0.030, -0.058,  0.016),
+        (-0.048,-0.044,  0.024),
+        (0.088, -0.014, -0.002),
+        (-0.082,-0.008,  0.008),
+        (-0.018, 0.078,  0.032),
+        (0.018,  0.024, -0.022),
+        (0.068,  0.064,  0.010),
+        (-0.062, 0.062, -0.004),
+        (0.012, -0.082, -0.008),
     ]
     for fx, fy, fz in flower_centers:
         c = Vector((fx, fy, fz))
@@ -185,14 +213,52 @@ def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: 
             @ Matrix.Rotation(rng.uniform(-0.55, 0.55), 4, "Y")
             @ Matrix.Rotation(rng.uniform(0.0, 6.28), 4, "Z")
         )
-        sc = rng.uniform(0.88, 1.28)
+        sc = rng.uniform(0.90, 1.30)
+        # Slot 0: 5 cupped rounded obovate sakura petals
         for p_idx in range(5):
             ang = 2.0 * math.pi * p_idx / 5.0 + rng.uniform(-0.06, 0.06)
             pm = Matrix.Translation(c) @ rot_tilt @ Matrix.Rotation(ang, 4, "Z")
-            _add_thin_petal_quad(bm, pm, length=0.029 * sc, width=0.024 * sc, cup=0.0068 * sc)
-        # Tiny cupped stamen crown in center of each sakura flower for macro realism
-        st_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation((0.0, 0.0, 0.0045 * sc)) @ Matrix.Diagonal((0.0042 * sc, 0.0042 * sc, 0.0032 * sc, 1.0))
-        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=st_m)
+            _add_thin_petal_quad(bm, pm, length=0.030 * sc, width=0.025 * sc, cup=0.0072 * sc)
+
+        # Slot 1: Deep rosy-crimson inner calyx cup (material_index = 1)
+        cx_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation((0.0, 0.0, 0.0018 * sc)) @ Matrix.Diagonal((0.0052 * sc, 0.0052 * sc, 0.0024 * sc, 1.0))
+        ret_cx = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=cx_m)
+        for v in ret_cx["verts"]:
+            for lf in v.link_faces:
+                lf.material_index = 1
+
+        # Slot 2: 7 delicate golden-pollen stamen anthers clustered inside the blossom throat (material_index = 2)
+        for si in range(7):
+            sa = 2.0 * math.pi * si / 7.0 + rng.uniform(-0.15, 0.15)
+            sr = 0.0046 * sc
+            sh = 0.0062 * sc
+            anther_pos = Vector((sr * math.cos(sa), sr * math.sin(sa), sh))
+            an_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation(anther_pos) @ Matrix.Diagonal((0.0013 * sc, 0.0010 * sc, 0.0020 * sc, 1.0))
+            ret_an = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=an_m)
+            for v in ret_an["verts"]:
+                for lf in v.link_faces:
+                    lf.material_index = 2
+
+        # Slot 3: Short delicate 1.6 cm sage-green calyx pedicel tucked cleanly behind each flower cup (ZERO dark radial spokes!)
+        ped_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation((0.0, 0.0, -0.0085 * sc))
+        ret_sm = bmesh.ops.create_cone(
+            bm, cap_ends=True, cap_tris=False, segments=4,
+            radius1=0.00045 * sc, radius2=0.00075 * sc, depth=0.016 * sc,
+            matrix=ped_m,
+        )
+        for v in ret_sm["verts"]:
+            for lf in v.link_faces:
+                lf.material_index = 3
+
+    # Add 4 plump unopened deep-rose sakura teardrop buds perched on outer tips of the umbel
+    for bi in range(4):
+        ba = 2.0 * math.pi * bi / 4.0 + 0.4
+        bp = Vector((0.068 * math.cos(ba), 0.068 * math.sin(ba), 0.024 + (bi % 2) * 0.014))
+        bm_bud = Matrix.Translation(bp) @ Matrix.Rotation(ba, 4, "Z") @ Matrix.Diagonal((0.0065, 0.0050, 0.0095, 1.0))
+        ret_bd = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=bm_bud)
+        for v in ret_bd["verts"]:
+            for lf in v.link_faces:
+                lf.material_index = 1
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     _write_box_uvs(bm, scale=4.5)
@@ -202,7 +268,10 @@ def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: 
     for poly in mesh.polygons:
         poly.use_smooth = True
     obj = bpy.data.objects.new("Blossom_Cluster_Proto", mesh)
-    obj.data.materials.append(mat_blossom)
+    obj.data.materials.append(mat_blossom)  # Slot 0
+    obj.data.materials.append(mat_calyx)    # Slot 1
+    obj.data.materials.append(mat_stamen)   # Slot 2
+    obj.data.materials.append(mat_stem)     # Slot 3
     obj.hide_render = True
     obj.hide_viewport = True
     collection.objects.link(obj)
@@ -751,45 +820,62 @@ def build_cherry_tree(
             # Extend secondary limb tip seamlessly into pointed tapered shoots (ZERO blunt stubs!)
             _add_tapering_terminal_fan(s_pts[-1], (s_pts[-1] - s_pts[-2]).normalized(), s_rads[-1], seed_base=700.0 + b_idx * 31 + s_i * 5, n_forks=3)
 
-            # 3rd-order gnarled twigs + 4th-order ultra-fine Japanese weeping filigree (graceful S-arcs — ZERO spiky straight sticks!)
-            for tw_i in range(4):
-                tk = min(len(s_pts) - 2, 2 + tw_i * 2)
+            # 3rd-order gnarled twigs + 4th-order & 5th-order lacy Japanese ink-painting filigree!
+            for tw_i in range(6):
+                tk = min(len(s_pts) - 2, max(1, int((0.18 + 0.78 * (tw_i / 5.0)) * (len(s_pts) - 1))))
                 tp_base = s_pts[tk]
                 t_base_dir = (s_pts[min(len(s_pts) - 1, tk + 1)] - tp_base).normalized()
                 tp0 = tp_base - t_base_dir * 0.06
                 tside = 1.0 if (tw_i % 2 == 0) else -1.0
                 tlat = Vector((-t_base_dir.y * tside, t_base_dir.x * tside, 0.0)).normalized()
-                t_dir = (t_base_dir * 0.56 + tlat * rng.uniform(0.42, 0.86) + Vector((0.0, 0.0, rng.uniform(0.06, 0.42)))).normalized()
-                t_len = rng.uniform(0.58, 1.08)
-                tp3 = tp_base + t_dir * t_len + Vector((0.0, 0.0, -rng.uniform(0.06, 0.18)))
+                t_dir = (t_base_dir * 0.54 + tlat * rng.uniform(0.45, 0.90) + Vector((0.0, 0.0, rng.uniform(0.05, 0.44)))).normalized()
+                t_len = rng.uniform(0.56, 1.08)
+                tp3 = tp_base + t_dir * t_len + Vector((0.0, 0.0, -rng.uniform(0.04, 0.16)))
                 if tp3.z > 6.62:
                     tp3.z = 6.62 - rng.uniform(0.0, 0.24)
-                tp1 = tp_base + t_dir * (t_len * 0.36) + tlat * (0.09 * tside) + Vector((0.0, 0.0, 0.14))
-                tp2 = tp_base + t_dir * (t_len * 0.74) - tlat * (0.07 * tside) + Vector((0.0, 0.0, 0.03))
+                tp1 = tp_base + t_dir * (t_len * 0.36) + tlat * (0.11 * tside) + Vector((0.0, 0.0, 0.14))
+                tp2 = tp_base + t_dir * (t_len * 0.74) - tlat * (0.09 * tside) + Vector((0.0, 0.0, 0.02))
                 t_pts = _sample_cubic(tp0, tp1, tp2, tp3, steps=7)
-                tr0 = max(0.012, s_rads[min(len(s_rads) - 1, tk)] * 0.56)
-                t_rads = [max(0.0018, tr0 * ((1.0 - i / 7.0) ** 1.35)) for i in range(8)]
-                _add_tube_spline(bm_twigs, t_pts, t_rads, segs=6, flute_amp=0.0, gnarl_amp=0.07, seed=100.0 + tw_i)
+                tr0 = max(0.011, s_rads[min(len(s_rads) - 1, tk)] * 0.56)
+                t_rads = [max(0.0022, tr0 * ((1.0 - i / 7.0) ** 1.25)) for i in range(8)]
+                _add_tube_spline(bm_twigs, t_pts, t_rads, segs=6, flute_amp=0.0, gnarl_amp=0.09, seed=100.0 + tw_i)
                 twig_tips.append((t_pts[-1], t_dir))
                 twig_tips.append((t_pts[-3], t_dir))
 
-                # 4th-order ultra-fine weeping cherry twiglets (1.6 mm lacy curving winter silhouette!)
-                for f_i in range(3):
-                    fk = min(len(t_pts) - 2, 2 + f_i * 2)
+                # 4th-order gnarled cherry branches + 5th-order ultra-fine terminal shoot forks (1.4 mm winter lacework!)
+                for f_i in range(4):
+                    fk = min(len(t_pts) - 2, max(1, int((0.22 + 0.72 * (f_i / 3.0)) * (len(t_pts) - 1))))
                     fp0 = t_pts[fk]
                     fside = 1.0 if ((tw_i + f_i) % 2 == 0) else -1.0
                     flat = Vector((-t_dir.y * fside, t_dir.x * fside, 0.0)).normalized()
-                    f_dir = (t_dir * 0.58 + flat * rng.uniform(0.42, 0.85) + Vector((0.0, 0.0, rng.uniform(-0.18, 0.24)))).normalized()
-                    f_len = rng.uniform(0.32, 0.62)
-                    fp3 = fp0 + f_dir * f_len + Vector((0.0, 0.0, -rng.uniform(0.08, 0.20)))
+                    f_dir = (t_dir * 0.56 + flat * rng.uniform(0.46, 0.90) + Vector((0.0, 0.0, rng.uniform(-0.16, 0.28)))).normalized()
+                    f_len = rng.uniform(0.32, 0.60)
+                    fp3 = fp0 + f_dir * f_len + Vector((0.0, 0.0, -rng.uniform(0.05, 0.16)))
                     if fp3.z > 6.70:
                         fp3.z = 6.70 - rng.uniform(0.0, 0.18)
-                    fp1 = fp0 + f_dir * (f_len * 0.38) + flat * (0.05 * fside) + Vector((0.0, 0.0, 0.08))
-                    fp2 = fp0 + f_dir * (f_len * 0.74) - flat * (0.04 * fside) + Vector((0.0, 0.0, -0.02))
-                    f_pts = _sample_cubic(fp0, fp1, fp2, fp3, steps=7)
-                    f_rads = [max(0.0016, 0.0062 * ((1.0 - i / 7.0) ** 1.35)) for i in range(8)]
-                    _add_tube_spline(bm_twigs, f_pts, f_rads, segs=5, flute_amp=0.0, gnarl_amp=0.05, seed=300.0 + f_i)
+                    fp1 = fp0 + f_dir * (f_len * 0.36) + flat * (0.06 * fside) + Vector((0.0, 0.0, 0.08))
+                    fp2 = fp0 + f_dir * (f_len * 0.72) - flat * (0.05 * fside) + Vector((0.0, 0.0, -0.02))
+                    f_pts = _sample_cubic(fp0, fp1, fp2, fp3, steps=6)
+                    f_rads = [max(0.0017, 0.0064 * ((1.0 - i / 6.0) ** 1.25)) for i in range(7)]
+                    _add_tube_spline(bm_twigs, f_pts, f_rads, segs=5, flute_amp=0.0, gnarl_amp=0.08, seed=300.0 + f_i)
                     twig_tips.append((f_pts[-1], f_dir))
+
+                    # 5th-order delicate gnarled winter terminal forks (2 per 4th-order branch!)
+                    for g_i in range(2):
+                        gk = 3 if g_i == 0 else 5
+                        gp0 = f_pts[min(len(f_pts) - 1, gk)]
+                        gside = 1.0 if (g_i == 0) else -1.0
+                        glat = Vector((-f_dir.y * gside, f_dir.x * gside, 0.0)).normalized()
+                        g_dir = (f_dir * 0.55 + glat * rng.uniform(0.50, 0.92) + Vector((0.0, 0.0, rng.uniform(-0.14, 0.30)))).normalized()
+                        g_len = rng.uniform(0.14, 0.30)
+                        gp3 = gp0 + g_dir * g_len
+                        if gp3.z > 6.76:
+                            gp3.z = 6.76 - rng.uniform(0.0, 0.12)
+                        gp1 = gp0 + g_dir * (g_len * 0.45) + glat * (0.025 * gside) + Vector((0.0, 0.0, 0.03))
+                        gp2 = gp0 + g_dir * (g_len * 0.80) - glat * (0.018 * gside)
+                        g_pts = _sample_cubic(gp0, gp1, gp2, gp3, steps=4)
+                        g_rads = [max(0.0014, 0.0032 * ((1.0 - i / 4.0) ** 1.15)) for i in range(5)]
+                        _add_tube_spline(bm_twigs, g_pts, g_rads, segs=4, flute_amp=0.0, gnarl_amp=0.06, seed=600.0 + g_i)
 
         twig_tips.append((b_pts[-1], (b_pts[-1] - b_pts[-2]).normalized()))
 
@@ -838,7 +924,7 @@ def build_cherry_tree(
     bpy.data.textures.remove(tex_bk)
     bpy.data.textures.remove(tex_fiss)
 
-    # Combine welded organic trunk/boughs + crisp 3rd/4th-order twigs into final `CherryTree_Hero`
+    # Combine welded organic trunk/boughs + crisp 3rd/4th/5th-order twigs into final `CherryTree_Hero`
     bm_final = bmesh.new()
     bm_final.from_mesh(welded_mesh)
     bpy.data.meshes.remove(welded_mesh)
@@ -850,19 +936,19 @@ def build_cherry_tree(
     bpy.data.meshes.remove(tmp_tw)
     bmesh.ops.recalc_face_normals(bm_final, faces=bm_final.faces)
 
-    # Generate clean distortion-free cubic box-projected UV layer (scale = 0.85 -> crisp 4K bark photo with ZERO stretch!)
+    # Conformal face-tangent UV projection (mathematically 1.0x isotropic on EVERY angled limb — ZERO diagonal stretch!)
     uv_layer = bm_final.loops.layers.uv.verify()
+    uv_scale = 0.90
     for f in bm_final.faces:
         n = f.normal
-        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        if n.length < 1e-6:
+            n = Vector((0.0, 0.0, 1.0))
+        ref = Vector((0.0, 0.0, 1.0)) if abs(n.z) < 0.85 else Vector((1.0, 0.0, 0.0))
+        t1 = n.cross(ref).normalized()
+        t2 = n.cross(t1).normalized()
         for loop in f.loops:
             p = loop.vert.co
-            if az >= ax and az >= ay:
-                loop[uv_layer].uv = (p.x * 0.85, p.y * 0.85)
-            elif ax >= ay:
-                loop[uv_layer].uv = (p.y * 0.85, p.z * 0.85)
-            else:
-                loop[uv_layer].uv = (p.x * 0.85, p.z * 0.85)
+            loop[uv_layer].uv = (p.dot(t1) * uv_scale, p.dot(t2) * uv_scale)
 
     mesh = bpy.data.meshes.new("CherryTree_Hero_Mesh")
     bm_final.to_mesh(mesh)

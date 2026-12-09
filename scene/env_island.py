@@ -40,19 +40,23 @@ def _island_surface_z(x: float, y: float) -> float:
 
 
 def _apply_world_box_uvs(bm: bmesh.types.BMesh, scale: float = 0.65) -> None:
-    """Write clean distortion-free cubic box-projected UVs (eliminates all A8 visual UV stretch!)."""
+    """Write distortion-free conformal face-tangent UVs (mathematically 1.0x isotropic on every angled surface!)."""
     uv_layer = bm.loops.layers.uv.verify()
+    z_up = Vector((0.0, 0.0, 1.0))
+    x_alt = Vector((1.0, 0.0, 0.0))
     for f in bm.faces:
         n = f.normal
-        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        if n.length < 1e-6:
+            n = z_up
+        else:
+            n = n.normalized()
+        ref = x_alt if abs(n.dot(z_up)) > 0.92 else z_up
+        t1 = n.cross(ref).normalized()
+        t2 = n.cross(t1).normalized()
         for lp in f.loops:
             co = lp.vert.co
-            if az >= ax and az >= ay:
-                lp[uv_layer].uv = (co.x * scale + 0.5, co.y * scale + 0.5)
-            elif ax >= ay:
-                lp[uv_layer].uv = (co.y * scale + 0.5, co.z * scale + 0.5)
-            else:
-                lp[uv_layer].uv = (co.x * scale + 0.5, co.z * scale + 0.5)
+            lp[uv_layer].uv = (co.dot(t1) * scale + 0.5, co.dot(t2) * scale + 0.5)
+
 
 
 def build_island_mesh(collection: bpy.types.Collection, mat_island: bpy.types.Material) -> bpy.types.Object:
@@ -326,11 +330,22 @@ def build_shoreline_boulders(collection: bpy.types.Collection, mat_boulder: bpy.
 
     boulders = []
     for name, x, y, dz, sc, rz, idx in placements:
-        mesh = scanned[idx % len(scanned)]
+        src_mesh = scanned[idx % len(scanned)]
+        mesh = src_mesh.copy()
+        mesh.name = f"{name}_Mesh"
+        bm_i = bmesh.new()
+        bm_i.from_mesh(mesh)
+        sx, sy, sz = sc
+        for v in bm_i.verts:
+            v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz))
+        bmesh.ops.recalc_face_normals(bm_i, faces=bm_i.faces)
+        _apply_world_box_uvs(bm_i, scale=0.72)
+        bm_i.to_mesh(mesh)
+        bm_i.free()
         obj = bpy.data.objects.new(name, mesh)
         z_ground = _island_surface_z(x, y) if math.hypot(x, y) < 4.3 else -0.05
         obj.location = (x, y, z_ground + dz)
-        obj.scale = sc
+        obj.scale = (1.0, 1.0, 1.0)
         obj.rotation_euler = (0.0, 0.0, math.radians(rz))
         collection.objects.link(obj)
         boulders.append(obj)
@@ -741,7 +756,7 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
                 ang_loc = rng_m.uniform(0.0, 2.0 * math.pi)
                 x = ax + r_loc * math.cos(ang_loc)
                 y = ay + r_loc * math.sin(ang_loc)
-                if math.hypot(x, y + 0.30) < 1.15:
+                if math.hypot(x, y + 0.30) < 1.65:
                     continue
                 z = _island_surface_z(x, y)
                 if z < 0.14:
@@ -1427,16 +1442,16 @@ def build_island_winter_snowdrifts(collection: bpy.types.Collection, mat_snow: b
 
 
 def build_winter_shore_ice(collection: bpy.types.Collection, mat_ice: bpy.types.Material) -> bpy.types.Object:
-    """Build continuous organic scalloped shore-attached translucent winter shelf ice (ZERO straight-edged floating polygon slabs!)."""
+    """Build physical 3.5 cm stepped shore-attached winter shelf ice with organic frosted snow-ice margin."""
     from scene.season_controller import keyframe_season_value
 
     bm = bmesh.new()
     segs = 216
-    n_rad = 22
-    r_min = 3.70
-    r_max_base = 8.4
-    z_top = 0.008
-    z_bot = -0.008
+    n_rad = 24
+    r_min = 3.68
+    r_max_base = 8.2
+    z_top = 0.024
+    z_bot = -0.014
 
     top_rings = []
     bot_rings = []
@@ -1454,8 +1469,9 @@ def build_winter_shore_ice(collection: bpy.types.Collection, mat_ice: bpy.types.
             )
             r_eff = r_min + (r_max_base * edge_j - r_min) * frac
             x, y = r_eff * math.cos(ang), r_eff * math.sin(ang)
-            n_z = 0.003 * noise.noise(Vector((x * 0.75, y * 0.75, 2.3)))
-            edge_taper = max(0.0, 1.0 - max(0.0, (frac - 0.72) / 0.28))
+            n_z = 0.006 * noise.noise(Vector((x * 0.85, y * 0.85, 2.3)))
+            # Crisp physical shelf plateau stepping smoothly down at the outer melting rim (frac > 0.84)
+            edge_taper = max(0.08, 1.0 - max(0.0, (frac - 0.84) / 0.16) ** 1.6)
             tr.append(bm.verts.new((x, y, z_top * edge_taper + n_z * edge_taper)))
             br.append(bm.verts.new((x, y, z_bot)))
         top_rings.append(tr)
@@ -1524,7 +1540,7 @@ def build_winter_shore_ice(collection: bpy.types.Collection, mat_ice: bpy.types.
 
 
 def _mountain_surface_z(x: float, y: float, r: float, ang: float, r_inner: float = 225.0, r_outer: float = 1140.0) -> float:
-    """Epic staggered 3-range Japanese alpine mountain amphitheater (225m..1140m, rising to 220m!) with gentle natural lake shoreline."""
+    """Asymmetric 3-range Japanese alpine lake vista (225m..1140m): bold forested left headland opening to a sweeping misty right-side lake bay & layered distant peaks!"""
     if r <= r_inner + 1.0 or r >= r_outer - 4.0:
         return -5.0
 
@@ -1535,30 +1551,38 @@ def _mountain_surface_z(x: float, y: float, r: float, ang: float, r_inner: float
         n4 = 1.0 - abs(noise.noise(Vector((sx * scale * 10.5 + 7.2, sy * scale * 10.5 - 5.8, seed_z + 4.1))))
         return (n1 ** 2.0) * 0.52 + (n2 ** 1.85) * 0.27 + (n3 ** 1.75) * 0.14 + (n4 ** 1.6) * 0.07
 
-    # Asymmetric overlapping forested headlands framing a deep misty alpine lake vista
-    d_vista = math.atan2(math.sin(ang - math.radians(102.0)), math.cos(ang - math.radians(102.0)))
-    vista_open = 1.0 - 0.60 * math.exp(-((d_vista / 0.46) ** 2))
+    # Wide asymmetric open alpine lake bay sweeping past the right side of the island (ang ~ 45..112 deg -> camera right!)
+    # Near-shore range h1 drops beneath the lake across the bay, revealing misty mid-range & far alpine peaks!
+    d_bay = math.atan2(math.sin(ang - math.radians(78.0)), math.cos(ang - math.radians(78.0)))
+    bay_clear = 1.0 - 0.96 * math.exp(-((d_bay / 0.58) ** 2))
+    # Bold framing mountain headland on camera-left (ang ~ 132 deg)
+    d_left = math.atan2(math.sin(ang - math.radians(136.0)), math.cos(ang - math.radians(136.0)))
+    left_boost = 1.0 + 0.55 * math.exp(-((d_left / 0.42) ** 2))
 
-    # Gentle natural forested shoreline rising smoothly from beneath lake surface (zero abrupt faceted cliff wall!)
-    e1 = math.exp(-((r - 315.0) / 78.0) ** 2)
-    h1 = e1 * (6.0 + 44.0 * _ridged(x, y, 0.0078, 1.1)) * vista_open
+    # Range 1 (near forested headland, submerged across open right-hand bay!)
+    e1 = math.exp(-((r - 315.0) / 82.0) ** 2)
+    h1 = e1 * (8.0 + 48.0 * _ridged(x, y, 0.0076, 1.1)) * bay_clear * left_boost
 
-    e2 = math.exp(-((r - 565.0) / 120.0) ** 2)
-    h2 = e2 * (18.0 + 98.0 * _ridged(x, y, 0.0050, 3.7)) * (0.58 + 0.42 * vista_open)
+    # Range 2 (staggered mid-distance hazy mountain ridges framing the bay)
+    d_mid = math.atan2(math.sin(ang - math.radians(66.0)), math.cos(ang - math.radians(66.0)))
+    mid_open = 1.0 - 0.52 * math.exp(-((d_mid / 0.44) ** 2))
+    e2 = math.exp(-((r - 610.0) / 130.0) ** 2)
+    h2 = e2 * (16.0 + 108.0 * _ridged(x, y, 0.0048, 3.7)) * mid_open
 
-    e3 = math.exp(-((r - 890.0) / 145.0) ** 2)
-    h3 = e3 * (40.0 + 188.0 * _ridged(x, y, 0.0033, 6.4)) * (0.70 + 0.30 * abs(math.cos(ang - math.radians(108.0))))
+    # Range 3 (soaring far Japanese Alps peaks with dramatic silhouette variation across the open bay!)
+    e3 = math.exp(-((r - 935.0) / 155.0) ** 2)
+    h3 = e3 * (38.0 + 215.0 * _ridged(x, y, 0.0031, 6.4)) * (0.52 + 0.58 * abs(math.cos(ang - math.radians(96.0))))
 
-    # Smooth S-curve edge blend over 52 m so shoreline slopes gently into water (ZERO UV stretch or vertical faceted step!)
     t_in = min(1.0, max(0.0, (r - r_inner) / 52.0))
     t_in_sm = t_in * t_in * (3.0 - 2.0 * t_in)
     t_out = min(1.0, max(0.0, (r_outer - r) / 40.0))
     edge_fade = t_in_sm * t_out
-    return -4.5 * (1.0 - edge_fade) + max(h1, h2, h3) * edge_fade
+    h_max = max(h1, h2, h3)
+    return -4.5 * (1.0 - edge_fade) + (h_max - 2.2 * (1.0 - bay_clear) * e1) * edge_fade
 
 
 def build_distant_mountains(collection: bpy.types.Collection, mat_mountains: bpy.types.Material) -> bpy.types.Object:
-    """Build smooth high-resolution 320x112 3-range Japanese alpine mountain amphitheater with uniform distortion-free world UVs."""
+    """Build smooth high-resolution 320x112 3-range asymmetric Japanese alpine mountain vista with uniform world UVs."""
     bm = bmesh.new()
     segs = 320
     n_rad = 112
@@ -1602,37 +1626,60 @@ def build_distant_mountains(collection: bpy.types.Collection, mat_mountains: bpy
     return obj
 
 
+def _add_thin_foliage_wafer(bm: bmesh.types.BMesh, mat: Matrix, length: float, width: float, arch: float = 0.14) -> None:
+    """Append a thin manifold jagged botanical foliage frond/sprig wafer (ZERO Play-Doh icospheres!)."""
+    th = 0.035
+    pts_t = [
+        Vector((0.0,           0.0,           th)),
+        Vector((length * 0.28,  width * 0.52, arch * 0.35 + th)),
+        Vector((length * 0.62,  width * 0.44, arch * 0.10 + th)),
+        Vector((length * 1.00,  0.0,         -arch * 0.45 + th)),
+        Vector((length * 0.62, -width * 0.44, arch * 0.10 + th)),
+        Vector((length * 0.28, -width * 0.52, arch * 0.35 + th)),
+    ]
+    pts_b = [Vector((p.x, p.y, p.z - 2.0 * th)) for p in pts_t]
+    vt = [bm.verts.new(mat @ p) for p in pts_t]
+    vb = [bm.verts.new(mat @ p) for p in pts_b]
+    bm.faces.new((vt[0], vt[1], vt[2], vt[3]))
+    bm.faces.new((vt[0], vt[3], vt[4], vt[5]))
+    bm.faces.new((vb[3], vb[2], vb[1], vb[0]))
+    bm.faces.new((vb[5], vb[4], vb[3], vb[0]))
+    n = len(vt)
+    for i in range(n):
+        ni = (i + 1) % n
+        bm.faces.new((vt[i], vb[i], vb[ni], vt[ni]))
+
+
 def _make_organic_evergreen_proto(name: str, seed: int, mat: bpy.types.Material, col: bpy.types.Collection) -> bpy.types.Object:
-    """Build an organic irregular multi-tuft Japanese Sugi/Hinoki conifer (fine jagged boughs — ZERO smooth puffs or toy cones!)."""
+    """Build a feathery layered Japanese Sugi/Hinoki cedar from 54 drooping serrated bough-frond wafers (ZERO smooth cones or clay icospheres!)."""
     import random
 
     rng = random.Random(seed)
     bm = bmesh.new()
+    h_tot = rng.uniform(9.5, 13.5)
     bmesh.ops.create_cone(
         bm, cap_ends=True, cap_tris=False, segments=6,
-        radius1=0.28, radius2=0.05, depth=9.2,
-        matrix=Matrix.Translation((0.0, 0.0, 4.6)),
+        radius1=0.26, radius2=0.04, depth=h_tot,
+        matrix=Matrix.Translation((0.0, 0.0, h_tot * 0.5)),
     )
-    # 24 crisp small noise-displaced bough tufts forming a natural irregular mountain cedar spire
-    n_clumps = 24
-    for ci in range(n_clumps):
-        frac = ci / max(1, n_clumps - 1)
-        z = 1.8 + frac * 7.8 + rng.uniform(-0.25, 0.25)
-        r_ring = (2.25 * ((1.0 - frac * 0.88) ** 0.95)) * rng.uniform(0.55, 1.15)
-        ang = ci * 2.39996 + rng.uniform(-0.4, 0.4)
-        ox = r_ring * 0.52 * math.cos(ang) if frac < 0.88 else rng.uniform(-0.14, 0.14)
-        oy = r_ring * 0.52 * math.sin(ang) if frac < 0.88 else rng.uniform(-0.14, 0.14)
-        sx = max(0.38, r_ring * rng.uniform(0.52, 0.82))
-        sy = max(0.38, r_ring * rng.uniform(0.52, 0.82))
-        sz = max(0.38, (1.05 - 0.42 * frac) * rng.uniform(0.68, 1.05))
-        ret = bmesh.ops.create_icosphere(
-            bm, subdivisions=1, radius=1.0,
-            matrix=Matrix.Translation((ox, oy, z)) @ Matrix.Diagonal((sx, sy, sz, 1.0)),
+    # 54 thin feathery bough fronds arranged in irregular golden-angle whorls with organic drooping tips
+    n_fronds = 54
+    for fi in range(n_fronds):
+        frac = fi / max(1, n_fronds - 1)
+        z = 1.4 + frac * (h_tot - 1.5) + rng.uniform(-0.22, 0.22)
+        ang = fi * 2.39996 + rng.uniform(-0.32, 0.32)
+        env = ((1.0 - frac * 0.90) ** 0.85) * rng.uniform(0.72, 1.24)
+        f_len = max(0.55, 2.85 * env)
+        f_wid = max(0.38, 1.45 * env)
+        pitch = math.radians(rng.uniform(8.0, 26.0) * (1.0 - 0.55 * frac))
+        roll = math.radians(rng.uniform(-22.0, 22.0))
+        fm = (
+            Matrix.Translation((0.0, 0.0, z))
+            @ Matrix.Rotation(ang, 4, "Z")
+            @ Matrix.Rotation(pitch, 4, "Y")
+            @ Matrix.Rotation(roll, 4, "X")
         )
-        for v in ret["verts"]:
-            p = v.co
-            nv = noise.noise(Vector((p.x * 1.15 + seed, p.y * 1.15 - seed, p.z * 1.15)))
-            v.co += Vector((p.x - ox, p.y - oy, (p.z - z) * 0.65)) * (0.45 * nv)
+        _add_thin_foliage_wafer(bm, fm, length=f_len, width=f_wid, arch=0.22 * env)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     _apply_world_box_uvs(bm, scale=0.25)
@@ -1640,7 +1687,7 @@ def _make_organic_evergreen_proto(name: str, seed: int, mat: bpy.types.Material,
     bm.to_mesh(mesh)
     bm.free()
     for p in mesh.polygons:
-        p.use_smooth = False  # crisp micro-faceted distant foliage clusters avoid plastic clay smoothness!
+        p.use_smooth = True
     obj = bpy.data.objects.new(name, mesh)
     obj.data.materials.append(mat)
     col.objects.link(obj)
@@ -1648,33 +1695,51 @@ def _make_organic_evergreen_proto(name: str, seed: int, mat: bpy.types.Material,
 
 
 def _make_organic_deciduous_proto(name: str, seed: int, mat: bpy.types.Material, col: bpy.types.Collection) -> bpy.types.Object:
-    """Build a crisp multi-tuft Japanese maple/beech canopy prototype (26 irregular foliage tufts — ZERO smooth broccoli blobs!)."""
+    """Build an airy layered Japanese maple/beech tree with forked limbs & 88 intersecting foliage-sprig wafers (ZERO Play-Doh broccoli blobs!)."""
     import random
 
     rng = random.Random(seed)
     bm = bmesh.new()
+    # Multi-limb forked trunk silhouette
     bmesh.ops.create_cone(
         bm, cap_ends=True, cap_tris=False, segments=6,
-        radius1=0.26, radius2=0.07, depth=5.2,
-        matrix=Matrix.Translation((0.0, 0.0, 2.6)),
+        radius1=0.24, radius2=0.10, depth=4.4,
+        matrix=Matrix.Translation((0.0, 0.0, 2.2)),
     )
-    # 26 smaller angular foliage tufts scattered across an organic branching canopy envelope
-    for ci in range(26):
-        ang = ci * 2.39996 + rng.uniform(-0.45, 0.45)
-        rad = rng.uniform(0.35, 2.15) if ci > 2 else rng.uniform(0.0, 0.45)
-        z = rng.uniform(3.6, 6.9) if ci > 2 else rng.uniform(5.8, 7.2)
-        ox, oy = rad * math.cos(ang), rad * math.sin(ang)
-        sx = rng.uniform(0.72, 1.32)
-        sy = rng.uniform(0.72, 1.32)
-        sz = rng.uniform(0.58, 1.02)
-        ret = bmesh.ops.create_icosphere(
-            bm, subdivisions=1, radius=1.0,
-            matrix=Matrix.Translation((ox, oy, z)) @ Matrix.Diagonal((sx, sy, sz, 1.0)),
+    branch_centers = []
+    for bi in range(5):
+        ba = 2.0 * math.pi * bi / 5.0 + rng.uniform(-0.35, 0.35)
+        bl = rng.uniform(2.2, 3.6)
+        bx, by = math.cos(ba) * bl * 0.72, math.sin(ba) * bl * 0.72
+        bz = rng.uniform(5.2, 7.6)
+        branch_centers.append(Vector((bx, by, bz)))
+        # Subtle forked secondary limb
+        mid = Vector((bx * 0.5, by * 0.5, 3.4 + (bz - 3.4) * 0.5))
+        bdir = (Vector((bx, by, bz)) - Vector((0.0, 0.0, 3.4))).normalized()
+        q = bdir.to_track_quat("Z", "X").to_matrix().to_4x4()
+        bmesh.ops.create_cone(
+            bm, cap_ends=True, cap_tris=False, segments=5,
+            radius1=0.11, radius2=0.04, depth=(Vector((bx, by, bz)) - Vector((0.0, 0.0, 3.4))).length,
+            matrix=Matrix.Translation(mid) @ q,
         )
-        for v in ret["verts"]:
-            p = v.co
-            nv = noise.noise(Vector((p.x * 1.1 + seed, p.y * 1.1 + seed, p.z * 1.1)))
-            v.co += Vector((p.x - ox, p.y - oy, p.z - z)) * (0.48 * nv)
+    branch_centers.append(Vector((0.0, 0.0, rng.uniform(7.2, 8.8))))
+
+    # 88 thin tilted multi-layer foliage-sprig wafers clustering organically around the forked limbs
+    for ci in range(88):
+        bc = branch_centers[ci % len(branch_centers)]
+        off = Vector((
+            rng.gauss(0.0, 1.15),
+            rng.gauss(0.0, 1.15),
+            rng.gauss(0.0, 0.72),
+        ))
+        pos = bc + off
+        fm = (
+            Matrix.Translation(pos)
+            @ Matrix.Rotation(rng.uniform(0.0, 6.283), 4, "Z")
+            @ Matrix.Rotation(rng.uniform(-0.55, 0.55), 4, "Y")
+            @ Matrix.Rotation(rng.uniform(-0.45, 0.45), 4, "X")
+        )
+        _add_thin_foliage_wafer(bm, fm, length=rng.uniform(1.15, 2.05), width=rng.uniform(0.85, 1.55), arch=0.16)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     _apply_world_box_uvs(bm, scale=0.25)
@@ -1682,7 +1747,7 @@ def _make_organic_deciduous_proto(name: str, seed: int, mat: bpy.types.Material,
     bm.to_mesh(mesh)
     bm.free()
     for p in mesh.polygons:
-        p.use_smooth = False  # crisp micro-faceted leaf-cluster texture at 300-600 m distance!
+        p.use_smooth = True
     obj = bpy.data.objects.new(name, mesh)
     obj.data.materials.append(mat)
     col.objects.link(obj)
@@ -1694,13 +1759,13 @@ def build_mountain_forest_canopy(
     mat_evergreen: bpy.types.Material,
     mat_deciduous: bpy.types.Material | None = None,
 ) -> bpy.types.Object:
-    """Build dense continuous mixed Japanese evergreen Sugi/Hinoki + deciduous maple/beech alpine forest (16,500 organic trees!)."""
+    """Build dense continuous mixed Japanese evergreen Sugi/Hinoki + lacy deciduous maple/beech alpine forest (22,000 trees!)."""
     import random
 
     if mat_deciduous is None:
         mat_deciduous = bpy.data.materials.get("Mat_MountainDeciduous") or mat_evergreen
 
-    # Create hidden prototype collection with 5 organic trees (3 dark evergreens + 2 deciduous broadleaves -> authentic 60/40 Kyoto mix!)
+    # 5 botanical prototypes (3 feathery Sugi/Hinoki conifers + 2 lacy multi-sprig maples -> 60/40 Kyoto woodland mix!)
     proto_col = bpy.data.collections.new("MountainForestProtos")
     proto_col.hide_render = True
     proto_col.hide_viewport = True
@@ -1712,20 +1777,19 @@ def build_mountain_forest_canopy(
     _make_organic_deciduous_proto("MountainDeciduous_A", 704, mat_deciduous, proto_col)
     _make_organic_deciduous_proto("MountainDeciduous_B", 705, mat_deciduous, proto_col)
 
-    # Scatter 16,500 multi-species trees extending seamlessly down to the lake waterline (z = 0.2..68 m) — ZERO bare shoreline gap!
+    # Scatter 22,000 layered forest trees carpeting both near headlands and mid-range ridges (z = 0.1..88 m)!
     rng = random.Random(709)
     pts = []
     attempts = 0
-    while len(pts) < 16500 and attempts < 76000:
+    while len(pts) < 22000 and attempts < 115000:
         attempts += 1
         ang = rng.uniform(0.0, 2.0 * math.pi)
-        rad = 238.0 + (rng.random() ** 1.15) * 355.0
+        rad = 235.0 + (rng.random() ** 1.12) * 440.0
         x, y = rad * math.cos(ang), rad * math.sin(ang)
         z = _mountain_surface_z(x, y, rad, ang)
-        if z < 0.2 or z > 66.0:
+        if z < 0.1 or z > 88.0:
             continue
-        # Soft organic alpine treeline & meadow clearings
-        if noise.noise(Vector((x * 0.013, y * 0.013, 4.7))) < -0.32:
+        if noise.noise(Vector((x * 0.011, y * 0.011, 4.7))) < -0.38:
             continue
         pts.append((x, y, z - 0.9))
 
@@ -1745,8 +1809,8 @@ def build_mountain_forest_canopy(
 
     r_sc = nodes.new("FunctionNodeRandomValue")
     r_sc.data_type = "FLOAT_VECTOR"
-    r_sc.inputs["Min"].default_value = (0.64, 0.64, 0.68)
-    r_sc.inputs["Max"].default_value = (1.42, 1.42, 1.62)
+    r_sc.inputs["Min"].default_value = (0.72, 0.72, 0.72)
+    r_sc.inputs["Max"].default_value = (1.68, 1.68, 1.85)
     r_sc.inputs["Seed"].default_value = 710
 
     r_rot = nodes.new("FunctionNodeRandomValue")
