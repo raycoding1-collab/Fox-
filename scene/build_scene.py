@@ -76,7 +76,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", default=str(REPO_ROOT / "build" / "scene.blend"))
     parser.add_argument("--view-transform", default=DEFAULT_VIEW_TRANSFORM, choices=["AgX", "ACES 2.0"])
     parser.add_argument("--fox-mode", default="hero", choices=["hero", "standin"])
-    parser.add_argument("--fur-strands", type=int, default=36000)
+    parser.add_argument("--fur-strands", type=int, default=54000)
     return parser.parse_args(argv)
 
 

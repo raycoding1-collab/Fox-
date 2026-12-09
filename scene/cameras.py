@@ -20,7 +20,7 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
         cam_data.lens = spec["lens"]
         cam_data.sensor_width = 36.0
         cam_data.clip_start = 0.05
-        cam_data.clip_end = 500.0
+        cam_data.clip_end = 2500.0
         cam_data.dof.use_dof = True
         cam_data.dof.aperture_fstop = spec["fstop"]
         cam_data.dof.focus_distance = (Vector(spec["target"]) - Vector(spec["location"])).length
@@ -32,21 +32,39 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
         collection.objects.link(cam_obj)
         created[name] = cam_obj
 
+    # Dedicated Edo armor & silk lacing macro camera (`qa_armor_macro`) for Gate 3 lookdev & 8K still #6
+    arm_data = bpy.data.cameras.new("qa_armor_macro")
+    arm_data.lens = 85.0
+    arm_data.sensor_width = 36.0
+    arm_data.clip_start = 0.05
+    arm_data.clip_end = 2500.0
+    arm_data.dof.use_dof = True
+    arm_data.dof.aperture_fstop = 4.5
+    arm_loc = Vector((0.38, -1.46, 1.08))
+    arm_tgt = Vector((0.0, -0.34, 1.04))
+    arm_data.dof.focus_distance = (arm_tgt - arm_loc).length
+    arm_obj = bpy.data.objects.new("qa_armor_macro", arm_data)
+    arm_obj.location = arm_loc
+    _aim_camera_at(arm_obj, tuple(arm_tgt))
+    arm_obj["qa_description"] = "85 mm macro targeting black urushi do-maru plates, indigo silk odoshi lacing, aged brass fox-sakura mon, and adjacent white chest ruff."
+    collection.objects.link(arm_obj)
+    created["qa_armor_macro"] = arm_obj
+
     # Continuous 1-take 360-degree film orbit camera (`cam_orbit_main`)
     # Seamless loop: frame 1 == frame TOTAL_FRAMES + 1 (exact periodic trig path around the island)
     target_empty = bpy.data.objects.new("Orbit_Focus_Target", None)
     target_empty.empty_display_type = "PLAIN_AXES"
-    target_empty.location = Vector((0.0, -0.25, 1.38))
+    target_empty.location = Vector((0.0, -0.25, 1.32))
     collection.objects.link(target_empty)
 
     orb_data = bpy.data.cameras.new("cam_orbit_main")
-    orb_data.lens = 38.0
+    orb_data.lens = 35.0
     orb_data.sensor_width = 36.0
     orb_data.clip_start = 0.05
-    orb_data.clip_end = 500.0
+    orb_data.clip_end = 2500.0
     orb_data.dof.use_dof = True
     orb_data.dof.focus_object = target_empty
-    orb_data.dof.aperture_fstop = 3.2
+    orb_data.dof.aperture_fstop = 3.5
 
     orb_obj = bpy.data.objects.new("cam_orbit_main", orb_data)
     collection.objects.link(orb_obj)
@@ -58,18 +76,17 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
     trk.up_axis = "UP_Y"
 
     # Frame-pure periodic orbital trajectory (starting at front-3/4 angle -68 deg, sweeping 360 deg cleanly)
-    # Smoothly lifts & widens around the NW cherry trunk azimuth (~152 deg) so the trunk NEVER occludes the fox!
+    # Smoothly lifts & widens around the NW cherry trunk azimuth (~150 deg) so the trunk NEVER occludes the fox!
     n_keys = 72
-    trunk_az = math.radians(146.0)
+    trunk_az = math.radians(150.0)
     for ki in range(n_keys + 1):
         u = ki / n_keys
         frame = 1 + int(round(u * (TOTAL_FRAMES - 1)))
         ang = math.radians(-68.0) + 2.0 * math.pi * u
-        # Periodic angular bump peaking when passing behind the tree trunk so the fox stays unobstructed at all 360 deg!
         d_ang = math.atan2(math.sin(ang - trunk_az), math.cos(ang - trunk_az))
-        trunk_clear = math.exp(-((d_ang / 0.58) ** 2))
-        radius = 8.6 - 1.4 * math.sin(4.0 * math.pi * u) + 2.6 * trunk_clear
-        height = 2.05 + 0.50 * math.cos(2.0 * math.pi * u) + 2.45 * trunk_clear
+        trunk_clear = math.exp(-((d_ang / 0.65) ** 2))
+        radius = 8.4 - 1.1 * math.sin(4.0 * math.pi * u) + 3.4 * trunk_clear
+        height = 1.92 + 0.42 * math.cos(2.0 * math.pi * u) + 3.25 * trunk_clear
         orb_obj.location = Vector((radius * math.cos(ang), radius * math.sin(ang), height))
         orb_obj.keyframe_insert("location", frame=frame)
 

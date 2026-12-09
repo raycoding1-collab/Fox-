@@ -221,35 +221,42 @@ def _sample_surface_clumped_fur(
         # Exclude bottom knee anchor pad
         if c.z < 0.12 and math.hypot(c.x, c.y + 0.05) < 0.22:
             continue
-        # Strict 34 mm clear corridor around both eyes & dark rims so amber eyes are 100% unobstructed!
+        # Skip ONLY the exposed 15.5 mm eyeball cornea window (smooth velvety eyelid-margin fur grows right up to the rim!)
         eye_skip = False
+        min_eye_dist = 1.0
         for sx in (-1.0, 1.0):
-            if (c - Vector((sx * 0.044, -0.130, 1.008))).length < 0.034:
+            de = (c - Vector((sx * 0.042, -0.126, 1.005))).length
+            if de < min_eye_dist:
+                min_eye_dist = de
+            if de < 0.0155:
                 eye_skip = True
         if eye_skip:
             continue
-        # Exclude black nose tip
-        if (c - Vector((0.0, -0.232, 0.960))).length < 0.028:
+        # Exclude black nose tip closely (21 mm) so velvety white muzzle fur hugs right up to the black rhinarium!
+        if (c - Vector((0.0, -0.236, 0.962))).length < 0.021:
             continue
 
         if c.z >= 1.045:
             zone = "ear"
-            w_mult = 2.0
+            w_mult = 2.4
+        elif min_eye_dist < 0.036:
+            zone = "eye_margin"
+            w_mult = 4.2
         elif c.z >= 0.895 and c.y < -0.115:
             zone = "muzzle"
-            w_mult = 3.2
+            w_mult = 3.8
         elif c.z >= 0.885:
             zone = "head_cheek"
-            w_mult = 2.8
+            w_mult = 3.6
         elif c.z >= 0.76:
             zone = "ruff"
-            w_mult = 3.8
+            w_mult = 4.6
         elif c.z >= 0.21 and c.y < -0.17:
             zone = "paw"
-            w_mult = 2.6
+            w_mult = 3.0
         elif c.x > 0.05 or c.y > 0.13:
             zone = "tail"
-            w_mult = 2.8
+            w_mult = 3.4
         else:
             continue
 
@@ -261,34 +268,47 @@ def _sample_surface_clumped_fur(
     if not eligible:
         return []
 
-    clump_guides: dict[str, list[tuple[Vector, Vector, float]]] = {z: [] for z in ("ear", "muzzle", "head_cheek", "ruff", "paw", "tail")}
-    guide_counts = {"ear": 16, "muzzle": 22, "head_cheek": 32, "ruff": 48, "paw": 14, "tail": 54}
+    clump_guides: dict[str, list[tuple[Vector, Vector, float]]] = {
+        z: [] for z in ("ear", "eye_margin", "muzzle", "head_cheek", "ruff", "paw", "tail")
+    }
+    guide_counts = {"ear": 22, "eye_margin": 18, "muzzle": 30, "head_cheek": 46, "ruff": 68, "paw": 18, "tail": 72}
 
     def _flow_dir(pos: Vector, n: Vector, zone: str) -> tuple[Vector, float, float]:
-        """Return (flow_direction, strand_length_m, root_radius_m) — silky fine radii for hyper-real fur!"""
-        if zone == "muzzle":
-            d = (n * 0.25 + Vector((pos.x * 2.4, 0.90, 0.12))).normalized()
-            return d, rng.uniform(0.008, 0.015), 0.00052
+        """Return (flow_direction, strand_length_m, root_radius_m) — ultra-fine silky Arctic fox coat!"""
+        if zone == "eye_margin":
+            # Flow cleanly away from nearest eye center with velvety short 3.5..8.5 mm taper right around eyelid rim!
+            ec = Vector((math.copysign(0.042, pos.x), -0.126, 1.005))
+            rad_v = (pos - ec)
+            de = max(0.0155, rad_v.length)
+            t_eye = min(1.0, (de - 0.0155) / 0.0205)
+            out_dir = (rad_v.normalized() * 0.72 + Vector((0.0, 0.55, 0.08)) + n * 0.22).normalized()
+            return out_dir, (0.0038 + 0.0072 * t_eye) * rng.uniform(0.85, 1.15), 0.00034
+        elif zone == "muzzle":
+            d = (n * 0.22 + Vector((pos.x * 2.6, 0.92, 0.10))).normalized()
+            return d, rng.uniform(0.0075, 0.0145), 0.00040
         elif zone == "ear":
-            if n.y < -0.35 and pos.z < 1.125:
-                d = (n * 0.35 + Vector((-math.copysign(0.75, pos.x), -0.35, 0.45))).normalized()
-                return d, rng.uniform(0.014, 0.024), 0.00048
-            d = (n * 0.30 + Vector((math.copysign(0.15, pos.x), 0.18, 0.92))).normalized()
-            return d, rng.uniform(0.009, 0.016), 0.00050
+            if n.y < -0.30 and pos.z < 1.125:
+                # Lush delicate inner-ear ear-tuft hairs sweeping inward across the concave pinna
+                d = (n * 0.35 + Vector((-math.copysign(0.78, pos.x), -0.32, 0.42))).normalized()
+                return d, rng.uniform(0.014, 0.025), 0.00038
+            d = (n * 0.28 + Vector((math.copysign(0.14, pos.x), 0.18, 0.92))).normalized()
+            return d, rng.uniform(0.0085, 0.0155), 0.00040
         elif zone == "head_cheek":
-            d = (n * 0.42 + Vector((math.copysign(0.50, pos.x), 0.58, -0.45))).normalized()
-            return d, rng.uniform(0.022, 0.040), 0.00068
+            # Broad Arctic-fox cheek ruff flowing dramatically outward & slightly downward into triangular mane
+            d = (n * 0.44 + Vector((math.copysign(0.62, pos.x), 0.52, -0.46))).normalized()
+            return d, rng.uniform(0.024, 0.046), 0.00056
         elif zone == "ruff":
-            d = (n * 0.80 + Vector((pos.x * 1.3, -0.60 if pos.y < 0 else 0.60, -0.48))).normalized()
-            return d, rng.uniform(0.034, 0.058), 0.00085
+            # Thick snow-white layered chest/neck mane cascading over upper armor rim
+            d = (n * 0.72 + Vector((pos.x * 1.4, -0.58 if pos.y < 0 else 0.58, -0.56))).normalized()
+            return d, rng.uniform(0.036, 0.064), 0.00070
         elif zone == "paw":
-            d = (n * 0.28 + Vector((0.0, -0.88, -0.38))).normalized()
-            return d, rng.uniform(0.010, 0.017), 0.00055
+            d = (n * 0.25 + Vector((0.0, -0.90, -0.35))).normalized()
+            return d, rng.uniform(0.009, 0.016), 0.00044
         else:  # tail
             radial = Vector((pos.x - 0.25, pos.y - 0.05, 0.0))
             tang = Vector((-radial.y, radial.x, -0.18)).normalized() if radial.length > 1e-3 else Vector((1.0, 0.0, -0.2))
             d = (n * 0.48 + tang * 0.85 + Vector((0.0, 0.0, -0.22))).normalized()
-            return d, rng.uniform(0.055, 0.088), 0.00095
+            return d, rng.uniform(0.060, 0.098), 0.00078
 
     # Pre-seed clump guides across sampled faces
     sampled_faces = rng.choices(eligible, weights=weights, k=target_strands)
@@ -303,7 +323,6 @@ def _sample_surface_clumped_fur(
     n_pts = 5
 
     for verts, n, zone in sampled_faces:
-        # Random barycentric point on face (supports tri or quad cleanly)
         if len(verts) == 3:
             u, v = rng.random(), rng.random()
             if u + v > 1.0:
@@ -314,13 +333,12 @@ def _sample_surface_clumped_fur(
             p0 = verts[0].lerp(verts[1], u).lerp(verts[3].lerp(verts[2], u), v)
 
         flow, length, rad0 = _flow_dir(p0, n, zone)
-        # Guard hairs (20% of strands) are 22% longer and slightly finer silver-tipped
-        is_guard = rng.random() < 0.20
+        # 24% silky silver-tipped guard hairs (longer, finer, floating naturally over clumped undercoat!)
+        is_guard = rng.random() < 0.24
         if is_guard:
-            length *= 1.22
-            rad0 *= 0.85
+            length *= 1.24
+            rad0 *= 0.80
 
-        # Pull strand tip subtly toward nearest clump guide for realistic fur locks & parting!
         guides = clump_guides[zone]
         clump_tip = None
         if guides:
@@ -331,33 +349,30 @@ def _sample_surface_clumped_fur(
                     best_d2 = d2
                     clump_tip = gtip
 
-        clump_strength = 0.42 if zone in ("ruff", "tail", "head_cheek") else 0.24
+        clump_strength = 0.48 if zone in ("ruff", "tail", "head_cheek") else 0.24
         if is_guard:
-            clump_strength *= 0.45  # guard hairs float softly over clumps
+            clump_strength *= 0.40
 
         pts = []
         rads = []
         raw_tip = p0 + flow * length + Vector((0.0, 0.0, -0.18 * length))
         target_tip = raw_tip.lerp(clump_tip, clump_strength) if clump_tip is not None else raw_tip
 
-        # Subtle organic curl/frizz perturbation
-        frizz_amp = 0.0045 if zone in ("ruff", "tail") else 0.0018
+        frizz_amp = 0.0042 if zone in ("ruff", "tail") else 0.0014
         for k in range(n_pts):
             t = k / (n_pts - 1)
-            # Quadratic Bezier curving smoothly from root normal -> clumped flow tip
-            p_mid = p0 + (n * 0.55 + flow * 0.45).normalized() * (length * 0.48)
+            p_mid = p0 + (n * 0.52 + flow * 0.48).normalized() * (length * 0.48)
             mt = 1.0 - t
             pt = (mt * mt) * p0 + 2.0 * mt * t * p_mid + (t * t) * target_tip
             if k > 0:
                 jitter = Vector((
-                    perlin_noise(pt * 28.0 + Vector((1.1, 0.0, 0.0))),
-                    perlin_noise(pt * 28.0 + Vector((0.0, 2.3, 0.0))),
-                    perlin_noise(pt * 28.0 + Vector((0.0, 0.0, 3.7))),
+                    perlin_noise(pt * 32.0 + Vector((1.1, 0.0, 0.0))),
+                    perlin_noise(pt * 32.0 + Vector((0.0, 2.3, 0.0))),
+                    perlin_noise(pt * 32.0 + Vector((0.0, 0.0, 3.7))),
                 )) * (frizz_amp * t)
                 pt += jitter
             pts.append(pt)
-            # Smooth natural taper from root to sharp silky tip
-            rads.append(max(0.00018, rad0 * (1.0 - 0.88 * (t ** 1.25))))
+            rads.append(max(0.00014, rad0 * (1.0 - 0.90 * (t ** 1.22))))
 
         strands.append((pts, rads))
 
@@ -368,69 +383,67 @@ def _build_whiskers_and_lashes(fox_origin: Vector, col_hero: bpy.types.Collectio
     """Build long translucent white vibrissae whiskers (muzzle + brow) and fine dark eyelashes."""
     mat_whisker = _make_huang_fur_material(
         "Mat_FoxWhiskers",
-        root_rgb=(0.76, 0.75, 0.72),
+        root_rgb=(0.78, 0.77, 0.74),
         tip_rgb=(0.88, 0.88, 0.86),
-        roughness=0.18,
-        radial_roughness=0.22,
-        coat=0.45,
+        roughness=0.16,
+        radial_roughness=0.20,
+        coat=0.50,
     )
     mat_lash = _make_huang_fur_material(
         "Mat_FoxLashes",
-        root_rgb=(0.035, 0.030, 0.028),
-        tip_rgb=(0.055, 0.048, 0.044),
-        roughness=0.28,
-        radial_roughness=0.35,
-        coat=0.20,
+        root_rgb=(0.032, 0.028, 0.026),
+        tip_rgb=(0.050, 0.044, 0.040),
+        roughness=0.26,
+        radial_roughness=0.34,
+        coat=0.22,
     )
 
     rng = random.Random(303)
     w_strands = []
-    # 16 long graceful muzzle whiskers per side (3 horizontal rows)
+    # 15 long graceful translucent white muzzle whiskers per side (3 horizontal rows)
     for sx in (-1.0, 1.0):
-        for row_i, (z_off, y_off) in enumerate(((0.954, -0.200), (0.948, -0.194), (0.942, -0.186))):
+        for row_i, (z_off, y_off) in enumerate(((0.955, -0.204), (0.949, -0.198), (0.943, -0.190))):
             for col_i in range(5):
-                x0 = sx * (0.022 + col_i * 0.0055)
+                x0 = sx * (0.020 + col_i * 0.0052)
                 y0 = y_off + col_i * 0.005
                 z0 = z_off + rng.uniform(-0.002, 0.002)
-                p0 = Vector((x0, y0, z0))
-                length = rng.uniform(0.075, 0.115) * (0.85 + 0.08 * col_i)
+                length = rng.uniform(0.078, 0.118) * (0.85 + 0.08 * col_i)
                 pts, rads = [], []
                 for k in range(6):
                     t = k / 5.0
-                    # Sweep gracefully outward, slightly rearward, with gentle downward droop
                     px = x0 + sx * length * (t ** 0.92)
                     py = y0 + length * (0.14 * t + 0.16 * (t * t))
                     pz = z0 + length * (0.04 * t - 0.22 * (t * t))
                     pts.append(Vector((px, py, pz)))
-                    rads.append(max(0.00012, 0.00058 * (1.0 - 0.80 * t)))
+                    rads.append(max(0.00010, 0.00048 * (1.0 - 0.82 * t)))
                 w_strands.append((pts, rads))
-        # 4 fine alert superciliary brow whiskers above each eye
+        # 4 fine alert translucent white superciliary brow whiskers above each eye
         for bi in range(4):
-            p0 = Vector((sx * (0.036 + bi * 0.006), -0.118 + bi * 0.003, 1.032))
-            length = rng.uniform(0.036, 0.054)
+            p0 = Vector((sx * (0.035 + bi * 0.0055), -0.120 + bi * 0.003, 1.030))
+            length = rng.uniform(0.034, 0.052)
             pts, rads = [], []
             for k in range(5):
                 t = k / 4.0
                 pts.append(p0 + Vector((sx * length * 0.55 * t, -length * 0.15 * t + length * 0.22 * t * t, length * (0.75 * t - 0.20 * t * t))))
-                rads.append(max(0.00010, 0.00045 * (1.0 - 0.82 * t)))
+                rads.append(max(0.00009, 0.00038 * (1.0 - 0.82 * t)))
             w_strands.append((pts, rads))
 
     whisker_obj = _build_curves_object("Fox_Whiskers", w_strands, col_hero, mat_whisker, fox_origin, add_wind_gn=True)
 
-    # Fine dark eyelashes arching along upper eyelids
+    # Fine dark eyelashes arching delicately along upper almond eyelid rims
     l_strands = []
     for sx in (-1.0, 1.0):
-        ec = Vector((sx * 0.044, -0.120, 1.005))
-        for li in range(14):
-            u = li / 13.0
-            ang = math.radians(-50 + 100 * u)
-            p0 = ec + Vector((0.015 * math.sin(ang), -0.0165, 0.0105 * math.cos(ang)))
-            length = 0.007 + 0.004 * math.sin(math.pi * u)
+        ec = Vector((sx * 0.042, -0.126, 1.005))
+        for li in range(18):
+            u = li / 17.0
+            ang = math.radians(-52 + 104 * u)
+            p0 = ec + Vector((0.0145 * math.sin(ang), -0.0155, 0.0102 * math.cos(ang)))
+            length = 0.0055 + 0.0035 * math.sin(math.pi * u)
             pts, rads = [], []
             for k in range(4):
                 t = k / 3.0
-                pts.append(p0 + Vector((sx * 0.002 * t, -length * 0.85 * t, length * (0.35 * t + 0.25 * t * t))))
-                rads.append(max(0.00008, 0.00032 * (1.0 - 0.80 * t)))
+                pts.append(p0 + Vector((sx * 0.0018 * t, -length * 0.85 * t, length * (0.35 * t + 0.25 * t * t))))
+                rads.append(max(0.00007, 0.00024 * (1.0 - 0.82 * t)))
             l_strands.append((pts, rads))
 
     lash_obj = _build_curves_object("Fox_Eyelashes", l_strands, col_hero, mat_lash, fox_origin, add_wind_gn=False)
@@ -440,16 +453,16 @@ def _build_whiskers_and_lashes(fox_origin: Vector, col_hero: bpy.types.Collectio
 def build_hero_fox_fur(
     fox_obj: bpy.types.Object,
     col_hero: bpy.types.Collection,
-    strand_count: int = 18000,
+    strand_count: int = 54000,
 ) -> dict[str, bpy.types.Object]:
-    """Generate full Huang-model 3D Hair Curves fur groom, whiskers, and eyelashes for Fox_Hero."""
+    """Generate full 54,000+ silky Huang-model 3D Hair Curves fur groom, whiskers, and eyelashes for Fox_Hero."""
     mat_fur = _make_huang_fur_material(
         "Mat_WhiteFoxFur_Huang",
         root_rgb=(0.64, 0.59, 0.50),  # faint cream undercoat
-        tip_rgb=(0.85, 0.84, 0.82),   # snow-white silver-tipped guard hairs (A10 <= 0.90!)
-        roughness=0.33,
-        radial_roughness=0.45,
-        coat=0.18,
+        tip_rgb=(0.86, 0.85, 0.83),   # snow-white silver-tipped guard hairs (A10 <= 0.90!)
+        roughness=0.31,
+        radial_roughness=0.42,
+        coat=0.22,
     )
 
     strands = _sample_surface_clumped_fur(fox_obj, target_strands=strand_count, seed=2026)

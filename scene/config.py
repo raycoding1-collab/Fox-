@@ -57,11 +57,11 @@ SCALE_TARGETS = {
 # Fox kneels at (0.0, -0.30, ~0.52) facing -Y (towards south/front QA cameras).
 QA_CAMERAS = {
     "qa_wide": {
-        "location": (5.9, -12.6, 1.72),
-        "target": (-0.30, 0.35, 2.35),
-        "lens": 27.0,
-        "fstop": 5.6,
-        "description": "Heroic low-angle asymmetric rule-of-thirds wide establishing view: foreground mossy shoreline boulders & clear shallow pebbles, stone lantern, kneeling fox, uncropped overarching cherry canopy, forested alpine mountains, and open seasonal sky.",
+        "location": (3.55, -8.35, 1.38),
+        "target": (-0.18, 0.25, 1.82),
+        "lens": 26.0,
+        "fstop": 4.0,
+        "description": "Heroic low-angle asymmetric rule-of-thirds wide establishing view matching Gate 1: foreground wet mossy boulders & clear shallow river pebbles, stone lantern right, commanding kneeling fox, uncropped overarching cherry canopy anchoring left third, and open misty multi-range alpine lake vista.",
     },
     "qa_medium_fox": {
         "location": (1.55, -3.55, 1.38),
@@ -85,18 +85,18 @@ QA_CAMERAS = {
         "description": "100 mm macro shot targeting left eye cornea, tear meniscus, radial amber iris, lashes, and adjacent velvety muzzle fur.",
     },
     "qa_water_edge": {
-        "location": (6.2, -5.9, 1.45),
-        "target": (2.5, -1.9, 0.55),
+        "location": (5.6, -5.4, 1.38),
+        "target": (2.35, -1.75, 0.48),
         "lens": 32.0,
         "fstop": 5.6,
-        "description": "50/50 shoreline framing: shallow jade water shelf, 3D submerged river pebbles, wet mossy granite shore, and full stone lantern.",
+        "description": "50/50 shoreline framing: shallow jade water shelf, Poisson-spaced submerged river cobbles with caustics, wet mossy granite shore, and full stone lantern.",
     },
     "qa_canopy": {
-        "location": (-6.4, -9.8, 1.95),
-        "target": (0.30, 0.45, 3.85),
-        "lens": 26.0,
+        "location": (-6.2, -9.6, 1.95),
+        "target": (0.25, 0.45, 3.65),
+        "lens": 25.0,
         "fstop": 5.6,
-        "description": "Full arching cherry trunk, branch architecture, complete seasonal blossom/leaf canopy, and sky with generous headroom.",
+        "description": "Full arching cherry trunk, exposed boulder-gripping roots, branch architecture, complete seasonal blossom/leaf canopy, and sky with generous headroom.",
     },
 }
 

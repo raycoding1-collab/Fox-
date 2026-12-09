@@ -233,21 +233,29 @@ def _set_neutral_lookdev_world(scene, mode: str) -> None:
 
 
 def _run_gate3_lookdev(scene, args, out_dir: Path) -> list[dict]:
-    """Render Gate 3 B2 3-light turntables (8 angles x 3 lights) + 4K hero macros."""
-    # Hide environment clutter except fox, armor, katana, kabuto, and flat ground shadow catcher?
-    # Keep island clearing visible so fox sits naturally on stone/moss, hide distant trees/fx if needed?
-    # Better: hide only particle FX and distant mist; keep island floor so contact shadows read honestly!
+    """Render Gate 3 B2 3-light turntables (8 angles x 3 lights) + high-res hero macros + UV checker."""
+    # Hide particle FX & overhanging background tree/lantern during isolated neutral studio turntables
+    # so back/side 360-degree angles are 100% unobstructed while keeping Island_Main & Kabuto_FlatStone contact shadows!
     for cname in ("Seasonal_FX",):
         col = bpy.data.collections.get(cname)
         if col:
             col.hide_render = True
+    for oname in (
+        "CherryTree_Hero", "Cherry_Blossom_Canopy", "Cherry_Leaf_Canopy", "CherryTree_BranchSnow",
+        "StoneLantern_Hero", "Lantern_OilDish", "Lantern_Flame", "Lantern_PointLight",
+        "Distant_Mountains", "Mountain_Forest_Canopy",
+    ):
+        o = bpy.data.objects.get(oname)
+        if o:
+            o.hide_render = True
 
     scene.frame_set(288)
     fox = bpy.data.objects.get("Fox_Hero")
     center = fox.location + Vector((0.0, 0.0, 0.56)) if fox else Vector((0.0, -0.30, 1.05))
 
     tcam_data = bpy.data.cameras.new("Lookdev_Turntable_Cam")
-    tcam_data.lens = 85.0
+    tcam_data.lens = 50.0
+    tcam_data.clip_end = 500.0
     tcam = bpy.data.objects.new("Lookdev_Turntable_Cam", tcam_data)
     scene.collection.objects.link(tcam)
 
@@ -256,25 +264,35 @@ def _run_gate3_lookdev(scene, args, out_dir: Path) -> list[dict]:
     for light_mode in ("studio", "overcast", "hard_sun"):
         for ai in range(8):
             tasks.append(("turntable", light_mode, ai * 45.0, None))
-    # 4 high-res hero macros under studio lighting (rendered at args.width x args.height)
+    # 4 high-res hero macros + A8 UV checker proof under studio lighting
     for cname in ("qa_medium_fox", "qa_face_closeup", "qa_eye_macro", "qa_armor_macro"):
         tasks.append(("macro", "studio", 0.0, cname))
+    tasks.append(("uv_check", "studio", 0.0, "qa_medium_fox"))
 
     records = []
     for idx, (kind, light_mode, deg, cam_name) in enumerate(tasks):
         if idx % args.shard_count != args.shard_idx:
             continue
         _set_neutral_lookdev_world(scene, light_mode)
+        saved_override = scene.view_layers[0].material_override
         if kind == "turntable":
             scene.render.resolution_x = min(960, args.width)
             scene.render.resolution_y = min(540, args.height)
             scene.cycles.samples = min(36, args.samples)
             ang = math.radians(deg - 90.0)
-            rad = 2.65
-            tcam.location = Vector((center.x + rad * math.cos(ang), center.y + rad * math.sin(ang), center.z + 0.14))
+            rad = 2.95
+            tcam.location = Vector((center.x + rad * math.cos(ang), center.y + rad * math.sin(ang), center.z + 0.16))
             tcam.rotation_euler = (center - tcam.location).to_track_quat("-Z", "Y").to_euler()
             scene.camera = tcam
             stem = f"turntable_{light_mode}_{int(deg):03d}"
+            exr_p = None
+        elif kind == "uv_check":
+            scene.render.resolution_x = min(1280, args.width)
+            scene.render.resolution_y = min(720, args.height)
+            scene.cycles.samples = 24
+            scene.camera = bpy.data.objects[cam_name]
+            scene.view_layers[0].material_override = _make_uv_checker_material()
+            stem = "qa_uv_checker_fox"
             exr_p = None
         else:
             scene.render.resolution_x = args.width
@@ -287,6 +305,7 @@ def _run_gate3_lookdev(scene, args, out_dir: Path) -> list[dict]:
         t0 = time.monotonic()
         bpy.ops.render.render(write_still=False)
         dt = time.monotonic() - t0
+        scene.view_layers[0].material_override = saved_override
         png_p = out_dir / f"{stem}.png"
         _save_render_outputs(scene, png_p, exr_p)
         records.append({"kind": kind, "light": light_mode, "stem": stem, "elapsed_sec": round(dt, 2), "png": png_p.name})
@@ -295,13 +314,13 @@ def _run_gate3_lookdev(scene, args, out_dir: Path) -> list[dict]:
 
 
 def _run_gate4_effects(scene, args, out_dir: Path) -> list[dict]:
-    """Render 12-frame effect showcase sequences across all 4 seasons."""
+    """Render 12-frame consecutive (step=1) effect showcase sequences across all 4 seasons (ready for A4 temporal checks)."""
     clips = [
-        ("fx_spring_petals", "qa_wide", 260, 2),
-        ("fx_summer_rain_caustics", "qa_water_edge", 1060, 2),
-        ("fx_summer_dusk_fireflies", "qa_wide", 1360, 2),
-        ("fx_autumn_leaves", "qa_wide", 2000, 2),
-        ("fx_winter_snow_ice_breath", "qa_medium_fox", 2860, 2),
+        ("fx_spring_petals", "qa_wide", 260, 1),
+        ("fx_summer_rain_caustics", "qa_water_edge", 1060, 1),
+        ("fx_summer_dusk_fireflies", "qa_wide", 1360, 1),
+        ("fx_autumn_leaves", "qa_wide", 2000, 1),
+        ("fx_winter_snow_ice_breath", "qa_medium_fox", 2860, 1),
     ]
     tasks = [(cname, cam, f0 + k * step, k) for cname, cam, f0, step in clips for k in range(12)]
     records = []

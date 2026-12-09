@@ -195,6 +195,17 @@ def _add_lacing_stitch(bm: bmesh.types.BMesh, p0: Vector, p1: Vector, radius: fl
 
 def _finalize(name: str, bm: bmesh.types.BMesh, col: bpy.types.Collection, mat: bpy.types.Material, loc=(0, 0, 0), rot=(0, 0, 0), smooth: bool = True):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    uv_l = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        nx, ny, nz = abs(f.normal.x), abs(f.normal.y), abs(f.normal.z)
+        for lp in f.loops:
+            co = lp.vert.co
+            if nz >= nx and nz >= ny:
+                lp[uv_l].uv = (co.x * 2.5 + 0.5, co.y * 2.5 + 0.5)
+            elif nx >= ny:
+                lp[uv_l].uv = (co.y * 2.5 + 0.5, co.z * 2.5)
+            else:
+                lp[uv_l].uv = (co.x * 2.5 + 0.5, co.z * 2.5)
     mesh = bpy.data.meshes.new(f"{name}_Mesh")
     bm.to_mesh(mesh)
     bm.free()
@@ -214,7 +225,7 @@ def build_edo_armor_and_props(
     kabuto_stone_top: Vector,
     katana_ground_pos: Vector,
 ) -> dict[str, bpy.types.Object]:
-    """Build complete Edo do-maru armor, indigo odoshi lacing, brass mon, katana, and kabuto."""
+    """Build complete Edo do-maru armor, indigo odoshi lacing, brass mon, animated Iaido katana, and kabuto."""
     mats = _make_armor_materials()
     created = {}
 
@@ -223,25 +234,20 @@ def build_edo_armor_and_props(
     bm_br = bmesh.new()
 
     # --- 1. DO-MARU CUIRASS (6 overlapping curved lamellar horizontal tiers, z = 0.34 -> 0.72 local) ---
-    # Strictly offset cleanly outside torso (torso rx<=0.17, ry<=0.125 -> armor inner rx>=0.195, ry>=0.155 -> >=25mm clearance!)
     n_tiers = 6
     z_bot_cuirass = 0.34
     tier_h = 0.056
     for ti in range(n_tiers):
         z0 = z_bot_cuirass + ti * (tier_h - 0.006)
         z1 = z0 + tier_h
-        # Slight barrel taper from waist to chest
         flare = 1.0 + 0.05 * math.sin(math.pi * ti / max(1, n_tiers - 1))
         rx_b = 0.215 * flare
         ry_b = 0.168 * flare
         rx_t = 0.210 * flare
         ry_t = 0.163 * flare
-        # Front breastplate arc (-165 deg to -15 deg in XY where -Y is front!)
-        _add_curved_plate(bm_lac, z0, z1, rx_b, ry_b, rx_t, ry_t, math.radians(-168), math.radians(-12), thickness=0.011, segs=18)
-        # Back cuirass arc (+12 deg to +168 deg)
-        _add_curved_plate(bm_lac, z0, z1, rx_b, ry_b, rx_t, ry_t, math.radians(12), math.radians(168), thickness=0.011, segs=18)
+        _add_curved_plate(bm_lac, z0, z1, rx_b, ry_b, rx_t, ry_t, math.radians(-168), math.radians(-12), thickness=0.011, segs=22)
+        _add_curved_plate(bm_lac, z0, z1, rx_b, ry_b, rx_t, ry_t, math.radians(12), math.radians(168), thickness=0.011, segs=22)
 
-        # Twin-strand vertical indigo odoshi lacing stitches across front and back tiers
         if ti < n_tiers - 1:
             for arc_angles in (
                 [math.radians(a) for a in (-145, -122, -98, -82, -58, -35)],
@@ -256,15 +262,13 @@ def build_edo_armor_and_props(
                         p1 = Vector((r_out_x * math.cos(aa), r_out_y * math.sin(aa), z1 + 0.014))
                         _add_lacing_stitch(bm_ind, p0, p1, radius=0.0042)
 
-    # Upper chest Munaita plate (solid smooth urushi collar plate holding the Fox + Cherry Mon, z = 0.64 -> 0.755)
-    _add_curved_plate(bm_lac, 0.645, 0.755, 0.205, 0.160, 0.185, 0.148, math.radians(-142), math.radians(-38), thickness=0.012, segs=14)
-    # Aged-brass border trim along top of Munaita
-    _add_curved_plate(bm_br, 0.746, 0.760, 0.189, 0.152, 0.187, 0.150, math.radians(-143), math.radians(-37), thickness=0.014, segs=14)
-    # Upper back Oshitsuke plate + brass rim
-    _add_curved_plate(bm_lac, 0.645, 0.755, 0.205, 0.160, 0.185, 0.148, math.radians(38), math.radians(142), thickness=0.012, segs=14)
-    _add_curved_plate(bm_br, 0.746, 0.760, 0.189, 0.152, 0.187, 0.150, math.radians(37), math.radians(143), thickness=0.014, segs=14)
+    # Upper chest Munaita plate + brass border trim + back Oshitsuke plate
+    _add_curved_plate(bm_lac, 0.645, 0.755, 0.205, 0.160, 0.185, 0.148, math.radians(-142), math.radians(-38), thickness=0.012, segs=18)
+    _add_curved_plate(bm_br, 0.746, 0.760, 0.189, 0.152, 0.187, 0.150, math.radians(-143), math.radians(-37), thickness=0.014, segs=18)
+    _add_curved_plate(bm_lac, 0.645, 0.755, 0.205, 0.160, 0.185, 0.148, math.radians(38), math.radians(142), thickness=0.012, segs=18)
+    _add_curved_plate(bm_br, 0.746, 0.760, 0.189, 0.152, 0.187, 0.150, math.radians(37), math.radians(143), thickness=0.014, segs=18)
 
-    # Twin indigo Watagami shoulder straps + knotted cords over shoulders (left & right)
+    # Twin indigo Watagami shoulder straps + brass lacing rings
     for sx in (-1.0, 1.0):
         pts = [
             Vector((sx * 0.115, -0.135, 0.750)),
@@ -274,15 +278,12 @@ def build_edo_armor_and_props(
         ]
         for k in range(len(pts) - 1):
             _add_lacing_stitch(bm_ind, pts[k], pts[k + 1], radius=0.013)
-        # Front brass lacing rings & twin hanging indigo knots
         bmesh.ops.create_icosphere(
             bm_br, subdivisions=2, radius=0.012,
             matrix=Matrix.Translation((sx * 0.112, -0.146, 0.745)) @ Matrix.Diagonal((1.0, 0.5, 1.0, 1.0)),
         )
 
     # --- 2. SCULPTED AGED-BRASS FOX + CHERRY BLOSSOM MON ON UPPER CHEST MUNAITA ---
-    # Placed cleanly at y = -0.161, z = 0.705 (proud of munaita front face by 3 mm)
-    # Left emblem (viewer's left, x = -0.024): minimalist geometric Fox Head crest
     fox_mon_c = Vector((-0.024, -0.157, 0.706))
     bmesh.ops.create_cone(
         bm_br, cap_ends=True, cap_tris=False, segments=6, radius1=0.014, radius2=0.002, depth=0.022,
@@ -293,7 +294,6 @@ def build_edo_armor_and_props(
             bm_br, cap_ends=True, cap_tris=False, segments=4, radius1=0.005, radius2=0.001, depth=0.012,
             matrix=Matrix.Translation(fox_mon_c + Vector((esx * 0.008, 0.0, 0.012))) @ Matrix.Diagonal((1.0, 0.35, 1.0, 1.0)),
         )
-    # Right emblem (viewer's right, x = +0.024): 5-petal Cherry Blossom mon
     sak_mon_c = Vector((0.024, -0.157, 0.706))
     bmesh.ops.create_icosphere(
         bm_br, subdivisions=2, radius=0.005,
@@ -317,45 +317,41 @@ def build_edo_armor_and_props(
             p1 = Vector((0.228 * math.cos(a1), 0.178 * math.sin(a1), row_z))
             _add_lacing_stitch(bm_ind, p0, p1, radius=0.009)
 
-    # --- 4. FIVE-TIER CURVED SODE SHOULDER GUARDS (Left +X and Right -X) ---
+    # --- 4. SIX-TIER CURVED SODE SHOULDER GUARDS (matching Gate 1 Option A turnaround!) ---
     for sx in (-1.0, 1.0):
-        for si in range(5):
-            sz0 = 0.745 - si * 0.044
-            sz1 = sz0 + 0.048
-            # Angle curving gently outward over upper arm (well clear of sleeve/torso!)
-            x_out = sx * (0.255 + si * 0.013)
+        for si in range(6):
+            sz0 = 0.755 - si * 0.039
+            sz1 = sz0 + 0.043
+            x_out = sx * (0.255 + si * 0.011)
             mat_p = (
                 Matrix.Translation((x_out, 0.0, 0.5 * (sz0 + sz1)))
                 @ Matrix.Rotation(math.radians(sx * -14.0), 4, "Y")
-                @ Matrix.Diagonal((0.014, 0.165 - si * 0.004, 0.048, 1.0))
+                @ Matrix.Diagonal((0.014, 0.165 - si * 0.003, 0.043, 1.0))
             )
             bmesh.ops.create_cube(bm_lac, size=1.0, matrix=mat_p)
-            if si == 0 or si == 4:
-                # Brass edge trim on top and bottom sode tier
+            if si == 0 or si == 5:
                 bmesh.ops.create_cube(
                     bm_br, size=1.0,
-                    matrix=Matrix.Translation((x_out + sx * 0.002, 0.0, sz0 if si == 4 else sz1))
+                    matrix=Matrix.Translation((x_out + sx * 0.002, 0.0, sz0 if si == 5 else sz1))
                     @ Matrix.Rotation(math.radians(sx * -14.0), 4, "Y")
-                    @ Matrix.Diagonal((0.016, 0.168 - si * 0.004, 0.008, 1.0)),
+                    @ Matrix.Diagonal((0.016, 0.168 - si * 0.003, 0.007, 1.0)),
                 )
-            # 3 vertical indigo lacing cords per sode tier
-            if si < 4:
+            if si < 5:
                 for ly in (-0.052, 0.0, 0.052):
                     _add_lacing_stitch(
                         bm_ind,
-                        Vector((x_out + sx * 0.010, ly, sz0 - 0.015)),
-                        Vector((x_out + sx * 0.008, ly, sz0 + 0.018)),
-                        radius=0.0042,
+                        Vector((x_out + sx * 0.010, ly, sz0 - 0.014)),
+                        Vector((x_out + sx * 0.008, ly, sz0 + 0.016)),
+                        radius=0.0040,
                     )
 
-    # --- 5. FIVE-TIER KUSAZURI WAIST TASSETS (front, left-side, right-side, back-left, back-right) ---
-    # Flared cleanly outward over the seated hakama thighs with tail gap at rear-center!
+    # --- 5. FOUR-TIER KUSAZURI WAIST TASSETS ---
     tasset_panels = [
-        (-112, -68),   # front center tasset hanging between knees
-        (-160, -124),  # right hip tasset
-        (-56,  -20),   # left hip tasset
-        (22,    62),   # rear-left tasset
-        (118,  158),   # rear-right tasset (leaving clean central rear gap for tail!)
+        (-112, -68),
+        (-160, -124),
+        (-56,  -20),
+        (22,    62),
+        (118,  158),
     ]
     for a0_deg, a1_deg in tasset_panels:
         panel_tiers = 3 if a0_deg > 0 else 4
@@ -369,9 +365,8 @@ def build_edo_armor_and_props(
                 bm_lac, kz0, kz1,
                 rx_k + 0.012, ry_k + 0.014, rx_k, ry_k,
                 math.radians(a0_deg), math.radians(a1_deg),
-                thickness=0.009, segs=6,
+                thickness=0.009, segs=8,
             )
-            # Indigo vertical lacing between kusazuri tiers
             for frac in (0.25, 0.50, 0.75):
                 ang = math.radians(a0_deg + (a1_deg - a0_deg) * frac)
                 p_top = Vector(((rx_k + 0.006) * math.cos(ang), (ry_k + 0.006) * math.sin(ang), kz1 + 0.010))
@@ -379,6 +374,11 @@ def build_edo_armor_and_props(
                 _add_lacing_stitch(bm_ind, p_top, p_bot, radius=0.004)
 
     armor_lac = _finalize("Armor_DoMaru_Lacquer", bm_lac, col_hero, mats["lacquer"], loc=fox_origin, smooth=False)
+    bev_a = armor_lac.modifiers.new("ArmorPlateBevel", "BEVEL")
+    bev_a.width = 0.0018
+    bev_a.segments = 2
+    bev_a.limit_method = "ANGLE"
+    bev_a.angle_limit = math.radians(35.0)
     armor_lac["qa_hero"] = True
     armor_lac["qa_role"] = "armor"
     created["armor_lacquer"] = armor_lac
@@ -393,12 +393,11 @@ def build_edo_armor_and_props(
     armor_br["qa_role"] = "armor"
     created["armor_brass"] = armor_br
 
-    # --- 6. KATANA IN BLACK LACQUERED SCABBARD (at fox's LEFT side +X, matching brief & Gate 1 turnaround) ---
-    bm_ks = bmesh.new()  # lacquer scabbard + tsuka
-    bm_kb = bmesh.new()  # brass tsuba + fuchi + kojiri
-    bm_ki = bmesh.new()  # indigo sageo cord
+    # --- 6. KATANA IN BLACK LACQUERED SCABBARD + ANIMATED POLISHED-STEEL IAIDO BLADE (at fox's LEFT +X) ---
+    bm_ks = bmesh.new()
+    bm_kb = bmesh.new()
+    bm_ki = bmesh.new()
 
-    # Slightly curved saya (length 0.72 m along local Y, subtle upward sori curve)
     saya_rings = []
     for i in range(15):
         t = i / 14.0
@@ -418,12 +417,10 @@ def build_edo_armor_and_props(
             bm_ks.faces.new((ra[s], ra[ns], rb[ns], rb[s]))
     bm_ks.faces.new(saya_rings[-1])
 
-    # Tsuka handle (wrapped hilt, y = -0.46 -> -0.21)
     bmesh.ops.create_cone(
         bm_ks, cap_ends=True, cap_tris=False, segments=12, radius1=0.015, radius2=0.017, depth=0.25,
         matrix=Matrix.Translation((0.0, -0.335, 0.0)) @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Diagonal((0.78, 1.0, 1.0, 1.0)),
     )
-    # Brass circular tsuba handguard + kashira pommel + kojiri endcap
     bmesh.ops.create_cone(
         bm_kb, cap_ends=True, cap_tris=False, segments=20, radius1=0.040, radius2=0.040, depth=0.008,
         matrix=Matrix.Translation((0.0, -0.205, 0.0)) @ Matrix.Rotation(math.radians(90), 4, "X"),
@@ -436,7 +433,6 @@ def build_edo_armor_and_props(
         bm_kb, cap_ends=True, cap_tris=False, segments=12, radius1=0.013, radius2=0.012, depth=0.022,
         matrix=Matrix.Translation((0.0, 0.545, 0.022)) @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Diagonal((0.85, 1.0, 1.35, 1.0)),
     )
-    # Indigo sageo cord neatly bound around kurikata
     for sy in (-0.08, -0.06, -0.04):
         bmesh.ops.create_cone(
             bm_ki, cap_ends=True, cap_tris=False, segments=14, radius1=0.024, radius2=0.024, depth=0.012,
@@ -452,6 +448,30 @@ def build_edo_armor_and_props(
     kat_sg = _finalize("Katana_Indigo_Sageo", bm_ki, col_hero, mats["indigo"], loc=kat_loc, rot=kat_rot, smooth=True)
     kat_sg["qa_hero"] = True
     created["katana"] = kat_obj
+
+    # Animated polished tamahagane steel blade for the signature Iaido koiguchi-wo-kiru flash (frames 2305..2385!)
+    mat_steel = bpy.data.materials.get("Mat_KatanaSteel") or bpy.data.materials.new("Mat_KatanaSteel")
+    nts = mat_steel.node_tree
+    nts.nodes.clear()
+    os_n = nts.nodes.new("ShaderNodeOutputMaterial")
+    bs_n = nts.nodes.new("ShaderNodeBsdfPrincipled")
+    bs_n.inputs["Base Color"].default_value = (0.76, 0.79, 0.84, 1.0)
+    bs_n.inputs["Metallic"].default_value = 0.96
+    bs_n.inputs["Roughness"].default_value = 0.10
+    nts.links.new(bs_n.outputs["BSDF"], os_n.inputs["Surface"])
+
+    bm_bl = bmesh.new()
+    bmesh.ops.create_cube(
+        bm_bl, size=1.0,
+        matrix=Matrix.Translation((0.0, 0.16, 0.005)) @ Matrix.Diagonal((0.004, 0.66, 0.015, 1.0)),
+    )
+    blade_obj = _finalize("Katana_Iaido_Blade", bm_bl, col_hero, mat_steel, loc=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), smooth=False)
+    blade_obj.parent = kat_obj
+    # Sheathed inside scabbard all year; flashes smoothly 18 cm out & re-sheathes at Iai trigger (f2305..2385)!
+    for f, y_off in [(1, 0.0), (2304, 0.0), (2322, -0.18), (2345, -0.22), (2385, 0.0), (3456, 0.0)]:
+        blade_obj.location = (0.0, y_off, 0.0)
+        blade_obj.keyframe_insert("location", frame=f)
+    created["katana_blade"] = blade_obj
 
     # --- 7. EDO KABUTO HELMET ON FLAT GRANITE STONE (at fox's RIGHT side -X, matching turnaround) ---
     bm_hl = bmesh.new()  # black ribbed bowl + shikoro neck plates

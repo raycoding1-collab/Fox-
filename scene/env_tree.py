@@ -138,31 +138,35 @@ def _add_thin_leaf_mesh(bm: bmesh.types.BMesh, mat: Matrix, length: float, width
 
 
 def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: bpy.types.Material) -> bpy.types.Object:
-    """Create a delicate 8-flower cupped 5-petal Yoshino sakura spray prototype (~0.20 m across)."""
+    """Create a lush 12-flower cupped 5-petal Yoshino sakura umbel bouquet (~0.24 m across, cloud-like canopy)."""
     bm = bmesh.new()
     rng = random.Random(101)
     flower_centers = [
-        (0.00,  0.00,  0.025),
-        (0.055, 0.032, 0.012),
-        (-0.054, 0.036, 0.018),
-        (0.028, -0.056, 0.008),
-        (-0.046, -0.042, 0.020),
-        (0.082, -0.012, -0.008),
-        (-0.018, 0.072, 0.028),
-        (0.012,  0.022, -0.028),
+        (0.000,  0.000,  0.036),
+        (0.056,  0.032,  0.020),
+        (-0.054, 0.038,  0.024),
+        (0.030, -0.058,  0.014),
+        (-0.048,-0.044,  0.022),
+        (0.088, -0.014, -0.004),
+        (-0.082,-0.008,  0.006),
+        (-0.018, 0.078,  0.030),
+        (0.018,  0.024, -0.026),
+        (0.068,  0.064,  0.008),
+        (-0.062, 0.062, -0.006),
+        (0.012, -0.082, -0.010),
     ]
     for fx, fy, fz in flower_centers:
         c = Vector((fx, fy, fz))
         rot_tilt = (
-            Matrix.Rotation(rng.uniform(-0.65, 0.65), 4, "X")
-            @ Matrix.Rotation(rng.uniform(-0.45, 0.45), 4, "Y")
+            Matrix.Rotation(rng.uniform(-0.72, 0.72), 4, "X")
+            @ Matrix.Rotation(rng.uniform(-0.55, 0.55), 4, "Y")
             @ Matrix.Rotation(rng.uniform(0.0, 6.28), 4, "Z")
         )
-        sc = rng.uniform(0.82, 1.18)
+        sc = rng.uniform(0.88, 1.28)
         for p_idx in range(5):
             ang = 2.0 * math.pi * p_idx / 5.0 + rng.uniform(-0.08, 0.08)
             pm = Matrix.Translation(c) @ rot_tilt @ Matrix.Rotation(ang, 4, "Z")
-            _add_thin_petal_quad(bm, pm, length=0.024 * sc, width=0.017 * sc, cup=0.0055 * sc)
+            _add_thin_petal_quad(bm, pm, length=0.028 * sc, width=0.020 * sc, cup=0.0062 * sc)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Blossom_Cluster_Proto_Mesh")
@@ -229,12 +233,12 @@ def _build_canopy_gn_object(
     rng = random.Random(seed)
     verts = []
     for tip_pos, _tip_dir in twig_points:
-        # Organic billowing cloud anchored tightly to twigs (eliminates flat horizontal bonsai shelves!)
-        for _ in range(9):
+        # Lush billowing sakura/leaf cloud anchored tightly to twigs (dense, cloud-like, zero sparse confetti!)
+        for _ in range(11):
             jitter = Vector((
-                max(-0.30, min(0.30, rng.gauss(0.0, 0.16))),
-                max(-0.30, min(0.30, rng.gauss(0.0, 0.16))),
-                max(-0.20, min(0.24, rng.gauss(0.03, 0.13))),
+                max(-0.34, min(0.34, rng.gauss(0.0, 0.17))),
+                max(-0.34, min(0.34, rng.gauss(0.0, 0.17))),
+                max(-0.22, min(0.26, rng.gauss(0.04, 0.14))),
             ))
             verts.append(tip_pos + jitter)
 
@@ -395,14 +399,17 @@ def _build_branch_snow_pillows(
             r_mid = 0.5 * (rads[i] + rads[i + 1])
             if r_mid < 0.020:
                 continue
-            mid = 0.5 * (p0 + p1) + Vector((0.0, 0.0, r_mid * 0.88))
+            mid = 0.5 * (p0 + p1) + Vector((0.0, 0.0, r_mid * 0.78))
             quat = tang_n.to_track_quat("X", "Z")
-            # Organic puffy snow cushion capsule along branch top
-            sx = seg_len * 0.68
-            sy = max(0.016, r_mid * 0.82)
-            sz = max(0.015, min(0.052, r_mid * 0.52)) * rng.uniform(0.85, 1.20)
+            # Flatter organic wind-sculpted snow ribbon along upper branch bark (never round beads!)
+            sx = seg_len * 0.65
+            sy = max(0.014, r_mid * 0.78)
+            sz = max(0.010, min(0.032, r_mid * 0.34)) * rng.uniform(0.82, 1.18)
             mat_m = Matrix.Translation(mid) @ quat.to_matrix().to_4x4() @ Matrix.Diagonal((sx, sy, sz, 1.0))
-            bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=mat_m)
+            ret_s = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=mat_m)
+            for sv in ret_s["verts"]:
+                sn = noise.noise(sv.co * 4.5 + Vector((i * 0.3, 1.2, 0.7)))
+                sv.co.z += 0.008 * sn
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("CherryTree_BranchSnow_Mesh")
@@ -495,52 +502,52 @@ def build_cherry_tree(
     mat_leaf: bpy.types.Material,
     mat_snow: bpy.types.Material | None = None,
 ) -> bpy.types.Object:
-    """Build VOXEL-welded ancient ~6.8 m Yoshino cherry tree + 4th/5th-order winter twigs + 3D snow + canopy."""
-    bm_heavy = bmesh.new()   # Trunk + flared buttress roots + primary & secondary boughs -> VOXEL welded!
-    bm_twigs = bmesh.new()   # Fine 3rd/4th/5th-order twisted dark twigs -> kept crisp & sharp!
+    """Build VOXEL-welded ancient ~6.8 m Yoshino cherry tree + 8 exposed boulder-gripping roots + winter twigs + lush canopy."""
+    bm_heavy = bmesh.new()   # Trunk + flared exposed roots + primary & secondary boughs -> VOXEL welded!
+    bm_twigs = bmesh.new()   # Fine 3rd/4th-order twisted dark twigs -> kept crisp & sharp!
     rng = random.Random(2026)
     base = Vector((-2.05, 1.12, 0.34))
     twig_tips: list[tuple[Vector, Vector]] = []
     snow_boughs: list[tuple[list[Vector], list[float]]] = []
 
-    # 1. Organic flared root buttresses hugging the island ground & boulders asymmetrically (NO spider-leg spokes!)
+    # 1. Eight sculptural EXPOSED twisting surface roots arching visibly over mossy boulders & dipping into jade water!
     root_specs = [
-        (Vector((-3.75,  2.15, -0.24)), 0.30, 0.055,  0.14),  # thick NW root plunging into lake shelf
-        (Vector((-3.60,  0.15, -0.20)), 0.28, 0.050,  0.12),  # W shoreline root gripping boulder
-        (Vector((-2.75, -0.85,  0.05)), 0.24, 0.042,  0.08),  # front-left mossy root melting into soil
-        (Vector((-1.15,  0.55,  0.10)), 0.22, 0.038,  0.06),  # low creeping root behind fox clearing
-        (Vector((-1.10,  2.65, -0.08)), 0.25, 0.045,  0.10),  # N shoreline root
-        (Vector((-2.45,  3.25, -0.25)), 0.22, 0.042,  0.08),  # N-NW submerged root
+        (Vector((-4.15,  2.25, -0.28)), 0.34, 0.055,  0.34),  # thick NW boulder-gripping root dipping deep into lake
+        (Vector((-4.05,  0.05, -0.26)), 0.32, 0.052,  0.32),  # W sculptural root clamping shoreline boulder into water
+        (Vector((-3.20, -1.65, -0.14)), 0.28, 0.045,  0.28),  # front-left hero root gripping Boulder_Shore_FrontL!
+        (Vector((-2.35, -1.25,  0.20)), 0.24, 0.040,  0.24),  # gnarled front surface root curling over moss toward clearing
+        (Vector((-1.05,  0.42,  0.22)), 0.24, 0.038,  0.20),  # ancient serpentine root behind fox clearing
+        (Vector((-0.95,  2.85, -0.18)), 0.26, 0.044,  0.26),  # N shoreline root dipping toward water
+        (Vector((-2.65,  3.55, -0.28)), 0.25, 0.042,  0.24),  # N-NW submerged lake root
+        (Vector((-3.45, -0.78, -0.18)), 0.24, 0.040,  0.26),  # SW rock-hugging claw root
     ]
     for r_idx, (end_pt, r0, r1, arch_h) in enumerate(root_specs):
-        # Start low & broad right out of trunk flare, hugging ground contour cleanly
-        start_pt = base + Vector((0.0, 0.0, 0.32))
-        mid1 = start_pt.lerp(end_pt, 0.30) + Vector((rng.uniform(-0.14, 0.14), rng.uniform(-0.14, 0.14), arch_h))
-        mid2 = start_pt.lerp(end_pt, 0.68) + Vector((rng.uniform(-0.22, 0.22), rng.uniform(-0.22, 0.22), 0.02))
-        pts = _sample_cubic(start_pt, mid1, mid2, end_pt, steps=12)
-        rads = [r0 * ((1.0 - t) ** 1.15) + r1 * t for t in [i / 12.0 for i in range(13)]]
-        _add_tube_spline(bm_heavy, pts, rads, segs=10, flute_amp=0.18, gnarl_amp=0.12, seed=r_idx * 1.9)
+        start_pt = base + Vector((0.0, 0.0, 0.42))
+        mid1 = start_pt.lerp(end_pt, 0.32) + Vector((rng.uniform(-0.16, 0.16), rng.uniform(-0.16, 0.16), arch_h))
+        mid2 = start_pt.lerp(end_pt, 0.70) + Vector((rng.uniform(-0.24, 0.24), rng.uniform(-0.24, 0.24), arch_h * 0.35))
+        pts = _sample_cubic(start_pt, mid1, mid2, end_pt, steps=14)
+        rads = [r0 * ((1.0 - t) ** 1.12) + r1 * t for t in [i / 14.0 for i in range(15)]]
+        _add_tube_spline(bm_heavy, pts, rads, segs=12, flute_amp=0.22, gnarl_amp=0.14, seed=r_idx * 1.9)
 
-    # 2. Centuries-old leaning, organically twisted main trunk (leaning dramatically over the fox!)
+    # 2. Centuries-old leaning, organically twisted main trunk (dramatic sculptural S-lean overarching the fox!)
     t_p0 = base + Vector((0.0, 0.0, -0.25))
-    t_p1 = base + Vector((0.32, -0.06, 0.95))
-    t_p2 = base + Vector((0.98, -0.28, 1.95))
-    t_p3 = base + Vector((1.62, -0.48, 2.82))
+    t_p1 = base + Vector((0.36, -0.04, 0.98))
+    t_p2 = base + Vector((1.04, -0.26, 1.98))
+    t_p3 = base + Vector((1.65, -0.46, 2.84))
     trunk_pts = _sample_cubic(t_p0, t_p1, t_p2, t_p3, steps=20)
-    # Broad organic flared buttress base tapering naturally into crown fork
     trunk_rads = [
-        (0.56 * math.exp(-3.2 * (i / 20.0)) + 0.34 * (1.0 - 0.38 * (i / 20.0)))
+        (0.58 * math.exp(-3.0 * (i / 20.0)) + 0.35 * (1.0 - 0.36 * (i / 20.0)))
         for i in range(21)
     ]
-    _add_tube_spline(bm_heavy, trunk_pts, trunk_rads, segs=16, flute_amp=0.22, gnarl_amp=0.14, seed=0.4)
+    _add_tube_spline(bm_heavy, trunk_pts, trunk_rads, segs=16, flute_amp=0.24, gnarl_amp=0.15, seed=0.4)
     snow_boughs.append((trunk_pts[6:], trunk_rads[6:]))
 
-    # 3. Six sculptural asymmetric primary boughs (forming a lush full-crown arching canopy with zero V-gaps!)
+    # 3. Six sculptural serpentine primary boughs (graceful arching S-curves — ZERO stiff straight lower-right stick!)
     bough_specs = [
-        # Hero overarching lakeward bough — sweeps low and dramatically across fox out past the lantern over jade water
-        (0.82, Vector((1.15, -0.22, 0.62)), Vector((2.65, -0.35, 0.48)), Vector((4.45, -0.45, 2.75)), 0.26, 0.048, 6),
-        # Upper-right sweeping crown bough — fills right canopy beautifully
-        (0.92, Vector((0.85,  0.10, 1.25)), Vector((2.15, -0.10, 2.25)), Vector((3.45, -0.25, 5.45)), 0.24, 0.042, 6),
+        # Hero overarching lakeward bough — graceful serpentine S-arch sweeping over fox & curving gently upward toward lake sky!
+        (0.84, Vector((1.12, -0.18, 0.88)), Vector((2.58, -0.48, 0.38)), Vector((4.35, -0.35, 3.25)), 0.26, 0.046, 6),
+        # Upper-right sweeping crown bough — fills right canopy gracefully above the hero arch
+        (0.92, Vector((0.88,  0.12, 1.32)), Vector((2.20, -0.08, 2.35)), Vector((3.48, -0.22, 5.45)), 0.24, 0.042, 6),
         # Central-high sculptural crown bough — closes center gap cleanly & hits ~6.65 m (A11 6.8m +/-10%)
         (0.96, Vector((0.15,  0.22, 1.48)), Vector((0.75,  0.15, 2.75)), Vector((1.35,  0.05, 6.15)), 0.22, 0.038, 6),
         # Upper-left sculptural counter-balance bough
@@ -548,7 +555,7 @@ def build_cherry_tree(
         # Rear-north arching bough framing the misty alpine mountains
         (0.84, Vector((0.35,  1.15, 1.05)), Vector((1.15,  2.25, 1.85)), Vector((1.95,  3.35, 4.85)), 0.20, 0.036, 5),
         # Front-left low gnarled branch framing foreground mossy boulders
-        (0.64, Vector((-0.62,-0.88, 0.68)), Vector((-1.48,-1.82, 1.15)), Vector((-2.35,-2.65, 3.45)), 0.19, 0.034, 4),
+        (0.66, Vector((-0.64,-0.86, 0.72)), Vector((-1.50,-1.80, 1.24)), Vector((-2.35,-2.58, 3.55)), 0.19, 0.034, 4),
     ]
 
     for b_idx, (t_start, o1, o2, end_abs, r0, r1, sub_n) in enumerate(bough_specs):
@@ -651,7 +658,7 @@ def build_cherry_tree(
     disp = tmp_h.modifiers.new("BarkGnarlDisp", "DISPLACE")
     disp.texture = tex_bk
     disp.texture_coords = "OBJECT"
-    disp.strength = 0.024
+    disp.strength = 0.028
     disp.mid_level = 0.5
 
     deps = bpy.context.evaluated_depsgraph_get()
@@ -697,11 +704,11 @@ def build_cherry_tree(
     tree_obj.data.materials.append(mat_bark)
     collection.objects.link(tree_obj)
 
-    # Real 3D Winter Snow Pillows sitting atop upper branch faces!
+    # Real 3D Winter Snow Ribbons sitting atop upper branch faces!
     if mat_snow is not None:
         _build_branch_snow_pillows(snow_boughs, mat_snow, collection)
 
-    # Seasonal Geometry Nodes canopies (wafer-thin cupped 5-petal sakura blossoms + curved leaves)
+    # Seasonal Geometry Nodes canopies (lush 12-flower cupped 3D sakura umbels + curved cherry leaves)
     blossom_proto = _build_blossom_cluster_proto(collection, mat_blossom)
     leaf_proto = _build_leaf_cluster_proto(collection, mat_leaf)
 
@@ -711,7 +718,7 @@ def build_cherry_tree(
         blossom_proto,
         ctrl_prop="blossom_amount",
         seed=501,
-        base_scale=1.35,
+        base_scale=1.48,
         collection=collection,
     )
     _build_canopy_gn_object(
@@ -720,7 +727,7 @@ def build_cherry_tree(
         leaf_proto,
         ctrl_prop="leaf_amount",
         seed=709,
-        base_scale=1.38,
+        base_scale=1.46,
         collection=collection,
     )
 

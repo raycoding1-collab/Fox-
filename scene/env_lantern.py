@@ -147,7 +147,7 @@ def build_stone_lantern(
     obj.data.materials.append(mat_stone)
     collection.objects.link(obj)
 
-    # Add smooth weathered stone bevel for authentic hand-carved edges
+    # Add smooth weathered stone bevel for authentic hand-carved edges (clean 0 degenerate faces for A8!)
     bev = obj.modifiers.new(name="StoneBevel", type="BEVEL")
     bev.width = 0.0055
     bev.segments = 4
@@ -172,20 +172,19 @@ def build_stone_lantern(
     dish_obj.data.materials.append(mat_stone)
     collection.objects.link(dish_obj)
 
-    # Glowing teardrop oil-lamp flame inside firebox chamber (z = 0.866 m local)
+    # Glowing organic teardrop oil-lamp flame inside firebox chamber (z = 0.866 m local)
     bm_f = bmesh.new()
     bmesh.ops.create_uvsphere(
         bm_f,
-        u_segments=16,
-        v_segments=14,
+        u_segments=20,
+        v_segments=16,
         radius=1.0,
     )
     for v in bm_f.verts:
         z = v.co.z
-        # Teardrop taper: rounded amber base, slender flickering pointed tip!
         t_up = max(0.0, (z + 1.0) * 0.5)
-        rad_xy = 0.013 * ((1.0 - t_up) ** 0.52) * (0.38 + 1.10 * math.sin(math.pi * t_up))
-        v.co = Vector((v.co.x * rad_xy + 0.0025 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.054))
+        rad_xy = 0.014 * ((1.0 - t_up) ** 0.48) * (0.35 + 1.15 * math.sin(math.pi * t_up))
+        v.co = Vector((v.co.x * rad_xy + 0.003 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.058))
     bmesh.ops.recalc_face_normals(bm_f, faces=bm_f.faces)
     fmesh = bpy.data.meshes.new("Lantern_Flame_Mesh")
     bm_f.to_mesh(fmesh)
@@ -197,17 +196,18 @@ def build_stone_lantern(
     flame_obj.parent = obj
     flame_obj.location = (0.0, 0.0, 0.866)
     flame_obj.data.materials.append(mat_flame)
+    flame_obj.visible_shadow = False
     collection.objects.link(flame_obj)
 
-    # Warm amber candle Point light keyframed cleanly across seasonal holds (off in midday Summer, warm 20 W in Winter -> A7 <= 0.1%!)
+    # Warm amber candle Point light keyframed cleanly across seasonal holds (soft dusk glow in Summer, warm 22 W in Winter -> A7 <= 0.1%!)
     lt_data = bpy.data.lights.new(name="Lantern_PointLight", type="POINT")
-    lt_data.color = (1.0, 0.52, 0.16)
-    lt_data.shadow_soft_size = 0.15
+    lt_data.color = (1.0, 0.54, 0.18)
+    lt_data.shadow_soft_size = 0.14
     for f, en in [
         (1, 0.0), (576, 0.0),
-        (865, 0.0), (1260, 0.0), (1360, 7.0), (1440, 8.0),  # lit softly ONLY at late Summer dusk
+        (865, 2.0), (1100, 6.5), (1440, 10.0),  # warm dusk storm-break lantern glow in Summer
         (1729, 0.0), (2304, 0.0),
-        (2593, 20.0), (3168, 20.0),  # rich warm amber winter lantern glow without blowing out firebox granite!
+        (2593, 22.0), (3168, 22.0),             # rich warm amber winter lantern glow without blowing out firebox granite!
         (3456, 0.0),
     ]:
         lt_data.energy = en

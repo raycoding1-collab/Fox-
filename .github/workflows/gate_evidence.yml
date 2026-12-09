@@ -217,9 +217,26 @@ jobs:
           PNGS=(build/merged/*.png)
           EXRS=(build/merged/*.exr)
           if [ ${#PNGS[@]} -gt 0 ]; then
-            python3 qa/tools/check_frames.py "${PNGS[@]}" \
-              --expected-width "$WIDTH" --expected-height "$HEIGHT" \
-              --output build/merged/a1_frames.json || true
+            if [ "$MODE" = "gate3_lookdev" ]; then
+              MACRO_PNGS=(build/merged/macro_*.png)
+              TT_PNGS=(build/merged/turntable_*.png)
+              if [ ${#MACRO_PNGS[@]} -gt 0 ]; then
+                python3 qa/tools/check_frames.py "${MACRO_PNGS[@]}" \
+                  --expected-width "$WIDTH" --expected-height "$HEIGHT" \
+                  --output build/merged/a1_frames.json || true
+              fi
+              if [ ${#TT_PNGS[@]} -gt 0 ]; then
+                TT_W=$(( WIDTH < 960 ? WIDTH : 960 ))
+                TT_H=$(( HEIGHT < 540 ? HEIGHT : 540 ))
+                python3 qa/tools/check_frames.py "${TT_PNGS[@]}" \
+                  --expected-width "$TT_W" --expected-height "$TT_H" \
+                  --output build/merged/a1_turntable_frames.json || true
+              fi
+            else
+              python3 qa/tools/check_frames.py "${PNGS[@]}" \
+                --expected-width "$WIDTH" --expected-height "$HEIGHT" \
+                --output build/merged/a1_frames.json || true
+            fi
             # Exclude pure diagnostic UV checker from firefly/exposure checks
             EVAL_PNGS=()
             for f in "${PNGS[@]}"; do
@@ -240,6 +257,9 @@ jobs:
             python3 qa/tools/check_frames.py "${EXRS[@]}" \
               --expected-width "$WIDTH" --expected-height "$HEIGHT" \
               --output build/merged/a1_exr_frames.json || true
+            python3 qa/tools/check_fireflies.py "${EXRS[@]}" \
+              --crop-dir build/merged/firefly_crops_exr \
+              --output build/merged/a2_exr_fireflies.json || true
           fi
           ls -lh build/merged/ build/merged/clips/ || true
 

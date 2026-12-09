@@ -1,5 +1,5 @@
 {
-  "blend_file": "/home/runner/work/Fox-/Fox-/build/scene.blend",
+  "blend_file": "/home/antigravity/raycoding1-collab/Fox-/build/scene_g2_iter3b.blend",
   "blender_version": "5.2.5 LTS",
   "working_space": "ACEScg",
   "pass": true,
@@ -47,7 +47,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 3.95465,
+          "signed_volume": 4.79401,
           "flipped_normals": false,
           "pass": true
         },
@@ -247,7 +247,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 507720.83448,
+          "signed_volume": 576723.75285,
           "flipped_normals": false,
           "pass": true
         },
@@ -257,7 +257,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 0.12478,
+          "signed_volume": 0.1247,
           "flipped_normals": false,
           "pass": true
         }
@@ -276,7 +276,7 @@
       "check_id": "A10",
       "name": "Material plausibility",
       "threshold": "All non-metal linear albedos (constants, textures, ramps, hair) in [0.02, 0.90]",
-      "checked_count": 29,
+      "checked_count": 33,
       "pass": true,
       "materials": [
         {
@@ -314,7 +314,7 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.54,
+              "min_rgb": 0.56,
               "max_rgb": 0.9,
               "pass": true
             }
@@ -328,8 +328,8 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.025,
-              "max_rgb": 0.295,
+              "min_rgb": 0.032,
+              "max_rgb": 0.345,
               "pass": true
             }
           ],
@@ -359,22 +359,37 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.032,
+              "min_rgb": 0.022,
+              "max_rgb": 0.082,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.001",
+              "min_rgb": 0.024,
               "max_rgb": 0.135,
               "pass": true
             },
             {
               "source": "VALTORGB:Color Ramp.002",
-              "min_rgb": 0.042,
-              "max_rgb": 0.175,
+              "min_rgb": 0.028,
+              "max_rgb": 0.142,
               "pass": true
             },
             {
               "source": "constant",
               "rgb": [
-                0.66,
-                0.72,
-                0.8
+                0.068,
+                0.072,
+                0.08
+              ],
+              "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.64,
+                0.7,
+                0.78
               ],
               "pass": true
             }
@@ -499,9 +514,9 @@
             {
               "source": "constant",
               "rgb": [
-                0.86,
-                0.62,
-                0.7
+                0.87,
+                0.66,
+                0.74
               ],
               "pass": true
             }
@@ -612,8 +627,8 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.028,
-              "max_rgb": 0.235,
+              "min_rgb": 0.024,
+              "max_rgb": 0.215,
               "pass": true
             },
             {
@@ -639,9 +654,9 @@
             {
               "source": "constant",
               "rgb": [
-                0.42,
-                0.64,
-                0.56
+                0.38,
+                0.56,
+                0.5
               ],
               "pass": true
             }
@@ -673,10 +688,36 @@
             {
               "source": "constant",
               "rgb": [
-                0.78,
-                0.56,
-                0.22
+                0.76,
+                0.5,
+                0.16
               ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_MountainForest",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.022,
+              "max_rgb": 0.082,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.001",
+              "min_rgb": 0.022,
+              "max_rgb": 0.24,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.002",
+              "min_rgb": 0.024,
+              "max_rgb": 0.36,
               "pass": true
             }
           ],
@@ -697,20 +738,40 @@
           "pass": true
         },
         {
+          "material": "Mat_RiverPebbles3D",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.045,
+              "max_rgb": 0.27,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
           "material": "Mat_SakuraBark",
           "node": "Principled BSDF",
           "metallic_linked": false,
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.03,
-              "max_rgb": 0.145,
+              "min_rgb": 0.028,
+              "max_rgb": 0.165,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp.003",
+              "min_rgb": 0.022,
+              "max_rgb": 0.195,
               "pass": true
             },
             {
               "source": "VALTORGB:Color Ramp.002",
-              "min_rgb": 0.03,
-              "max_rgb": 0.22,
+              "min_rgb": 0.026,
+              "max_rgb": 0.215,
               "pass": true
             },
             {
@@ -723,20 +784,34 @@
           "pass": true
         },
         {
+          "material": "Mat_Snow3D",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.68,
+              "max_rgb": 0.9,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
           "material": "Mat_StoneLantern",
           "node": "Principled BSDF",
           "metallic_linked": false,
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.088,
-              "max_rgb": 0.3,
+              "min_rgb": 0.075,
+              "max_rgb": 0.265,
               "pass": true
             },
             {
               "source": "VALTORGB:Color Ramp.001",
-              "min_rgb": 0.035,
-              "max_rgb": 0.22,
+              "min_rgb": 0.032,
+              "max_rgb": 0.215,
               "pass": true
             },
             {
@@ -792,6 +867,32 @@
             }
           ],
           "pass": true
+        },
+        {
+          "material": "Mat_WinterShoreIce",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.032,
+                0.068,
+                0.115
+              ],
+              "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.64,
+                0.72,
+                0.82
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
         }
       ]
     },
@@ -823,8 +924,8 @@
           "object": "CherryTree_Hero",
           "metric": "height_z",
           "target_m": 6.8,
-          "measured_m": 7.2143,
-          "rel_error_percent": 6.09,
+          "measured_m": 7.152,
+          "rel_error_percent": 5.18,
           "tolerance_percent": 10.0,
           "pass": true
         },

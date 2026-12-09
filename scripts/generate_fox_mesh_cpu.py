@@ -140,7 +140,7 @@ def main() -> int:
     args = parser.parse_args()
 
     torch.set_num_threads(max(1, torch.get_num_threads()))
-    dtype = torch.bfloat16
+    dtype = torch.float32
     print(f"CPU threads={torch.get_num_threads()}, dtype={dtype}", flush=True)
 
     rembg = BackgroundRemover()

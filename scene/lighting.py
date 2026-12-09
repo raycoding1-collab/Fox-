@@ -28,13 +28,16 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
     out.location = (920, 0)
 
     # (season_idx, name, hdri_id, peak_strength, tint_rgb, z_rot_rad)
-    # Spring uses sunlit partly-cloudy sky for luminous pastel morning; Autumn lowered to 0.56 to prevent salmon mountain wash;
-    # Winter rotated to 35 deg so the bright solar-horizon glare is off-camera behind the viewer!
+    # Distinct cinematic palettes per season:
+    #   Spring: luminous sunlit pastel morning sky
+    #   Summer: dramatic golden late-afternoon storm-break twilight (matching Gate 1 Summer mood!)
+    #   Autumn: blazing low golden-hour backlight sky
+    #   Winter: crisp serene sapphire blue hour (solar glare rotated off-camera)
     season_specs = [
-        (0, "spring", "kloofendal_48d_partly_cloudy_puresky", 0.68, (1.05, 0.99, 0.97), math.radians(148)),
-        (1, "summer", "kloofendal_48d_partly_cloudy_puresky", 0.84, (1.00, 0.97, 0.90), math.radians(102)),
-        (2, "autumn", "belfast_sunset_puresky",               0.56, (1.04, 0.88, 0.68), math.radians(52)),
-        (3, "winter", "kloppenheim_02_puresky",               0.38, (0.44, 0.66, 1.24), math.radians(35)),
+        (0, "spring", "kloofendal_48d_partly_cloudy_puresky", 0.96, (1.06, 0.99, 0.96), math.radians(136)),
+        (1, "summer", "belfast_sunset_puresky",               0.78, (0.88, 0.94, 1.06), math.radians(128)),
+        (2, "autumn", "belfast_sunset_puresky",               0.74, (1.08, 0.86, 0.62), math.radians(38)),
+        (3, "winter", "kloppenheim_02_puresky",               0.42, (0.42, 0.66, 1.28), math.radians(35)),
     ]
 
     # Exact seasonal keyframe envelope matching SeasonController holds (1..576 Spring, 865..1440 Summer, 1729..2304 Autumn, 2593..3168 Winter)
@@ -118,26 +121,27 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
 
 
 def build_seasonal_lights(collection: bpy.types.Collection) -> None:
-    """Create directional seasonal key Sun lamp + high-anisotropy volumetric lake mist for real god rays."""
+    """Create directional seasonal key Sun lamp + 1,080 m layered alpine valley mist volume for true aerial depth & god rays."""
     sun_data = bpy.data.lights.new(name="Key_Sun_Seasonal", type="SUN")
-    sun_data.energy = 6.2
-    sun_data.angle = math.radians(1.8)
-    sun_data.color = (1.0, 0.88, 0.72)
+    sun_data.energy = 9.5
+    sun_data.angle = math.radians(1.6)
+    sun_data.color = (1.0, 0.90, 0.78)
     sun_obj = bpy.data.objects.new("Key_Sun_Seasonal", sun_data)
     collection.objects.link(sun_obj)
     sun_obj.location = (0.0, 0.0, 25.0)
 
     # (frame, energy, color_rgb, rot_x_deg, rot_z_deg, angle_deg)
     sun_keys = [
-        (1,    6.2, (1.00, 0.88, 0.72), 76.0,  -56.0, 1.8),  # Spring warm sunlit golden morning side-backlight
-        (576,  6.2, (1.00, 0.88, 0.72), 76.0,  -56.0, 1.8),
-        (865,  5.8, (1.00, 0.96, 0.86), 54.0,  -78.0, 1.3),  # Summer crisp late-afternoon sun -> golden dusk shafts
-        (1440, 4.6, (1.00, 0.76, 0.44), 74.0,  -68.0, 1.9),
-        (1729, 9.0, (1.00, 0.68, 0.30), 81.0,  -24.0, 1.5),  # Autumn low golden backlighting carving crepuscular god rays!
-        (2304, 9.0, (1.00, 0.68, 0.30), 81.0,  -24.0, 1.5),
-        (2593, 1.15,(0.52, 0.74, 1.00), 66.0, -142.0, 3.0),  # Winter crisp silver-blue rim moonlight
-        (3168, 1.15,(0.52, 0.74, 1.00), 66.0, -142.0, 3.0),
-        (3456, 6.2, (1.00, 0.88, 0.72), 76.0,  -56.0, 1.8),  # Seamless loop back to Spring
+        (1,     9.5, (1.00, 0.90, 0.78), 74.0,  -42.0, 1.6),  # Spring luminous sunlit backlit morning illuminating translucent blossoms!
+        (576,   9.5, (1.00, 0.90, 0.78), 74.0,  -42.0, 1.6),
+        (865,   8.8, (1.00, 0.94, 0.80), 56.0,  -72.0, 1.4),  # Summer crisp sun -> dramatic golden late-afternoon storm-break dusk
+        (1152,  8.5, (1.00, 0.80, 0.48), 72.0,  -60.0, 1.7),
+        (1440,  7.2, (1.00, 0.74, 0.40), 76.0,  -54.0, 1.9),
+        (1729, 14.0, (1.00, 0.68, 0.28), 79.0,  -20.0, 1.4),  # Autumn blazing low golden backlighting carving crepuscular god rays!
+        (2304, 14.0, (1.00, 0.68, 0.28), 79.0,  -20.0, 1.4),
+        (2593,  1.65,(0.50, 0.74, 1.00), 64.0, -138.0, 2.8),  # Winter crisp silver-blue moonlight rimming snow & bare twigs
+        (3168,  1.65,(0.50, 0.74, 1.00), 64.0, -138.0, 2.8),
+        (3456,  9.5, (1.00, 0.90, 0.78), 74.0,  -42.0, 1.6),  # Seamless loop back to Spring
     ]
     for f, energy, col, rx, rz, ang in sun_keys:
         sun_data.energy = energy
@@ -149,8 +153,8 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
         sun_obj.rotation_euler = (math.radians(rx), 0.0, math.radians(rz))
         sun_obj.keyframe_insert("rotation_euler", frame=f)
 
-    # Soft wide cylindrical lake mist volume (radius 245m, height 18m -> silky depth aerial perspective + god rays!)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=245.0, depth=18.0, location=(0.0, 0.0, 9.0))
+    # Expansive alpine valley mist volume (radius 1,080 m, height 68 m -> true 3-range aerial perspective + golden god rays!)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1080.0, depth=68.0, location=(0.0, 0.0, 34.0))
     mist = bpy.context.active_object
     mist.name = "Lake_Mist_Volume"
     for c in list(mist.users_collection):
@@ -162,26 +166,40 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     vs = nt.nodes.new("ShaderNodeVolumeScatter")
-    vs.inputs["Color"].default_value = (0.86, 0.88, 0.90, 1.0)
-    # High forward scattering anisotropy (0.78) makes low Autumn sun carve unmistakable volumetric god rays through tree boughs!
-    vs.inputs["Anisotropy"].default_value = 0.78
+    vs.inputs["Color"].default_value = (0.88, 0.90, 0.92, 1.0)
+    # High forward scattering anisotropy (0.84) makes backlit Autumn & Spring sun carve luminous volumetric shafts!
+    vs.inputs["Anisotropy"].default_value = 0.84
 
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(geom.outputs["Position"], sep.inputs["Vector"])
 
-    # Gentle vertical falloff (z = 0..16m) + subtle wispy horizontal density variation
-    hf = nt.nodes.new("ShaderNodeMapRange")
-    hf.clamp = True
-    hf.interpolation_type = "SMOOTHSTEP"
-    hf.inputs["From Min"].default_value = 0.0
-    hf.inputs["From Max"].default_value = 16.0
-    hf.inputs["To Min"].default_value = 1.0
-    hf.inputs["To Max"].default_value = 0.0
-    nt.links.new(sep.outputs["Z"], hf.inputs["Value"])
+    # Layered height falloff: thicker low mist over the lake (z = 0..14m) + soft high valley aerial haze (up to 62m)
+    hf_low = nt.nodes.new("ShaderNodeMapRange")
+    hf_low.clamp = True
+    hf_low.interpolation_type = "SMOOTHSTEP"
+    hf_low.inputs["From Min"].default_value = 0.0
+    hf_low.inputs["From Max"].default_value = 18.0
+    hf_low.inputs["To Min"].default_value = 1.0
+    hf_low.inputs["To Max"].default_value = 0.22
+    nt.links.new(sep.outputs["Z"], hf_low.inputs["Value"])
+
+    hf_top = nt.nodes.new("ShaderNodeMapRange")
+    hf_top.clamp = True
+    hf_top.interpolation_type = "SMOOTHSTEP"
+    hf_top.inputs["From Min"].default_value = 18.0
+    hf_top.inputs["From Max"].default_value = 64.0
+    hf_top.inputs["To Min"].default_value = 1.0
+    hf_top.inputs["To Max"].default_value = 0.0
+    nt.links.new(sep.outputs["Z"], hf_top.inputs["Value"])
+
+    hf = nt.nodes.new("ShaderNodeMath")
+    hf.operation = "MULTIPLY"
+    nt.links.new(hf_low.outputs["Result"], hf.inputs[0])
+    nt.links.new(hf_top.outputs["Result"], hf.inputs[1])
 
     mist_n = nt.nodes.new("ShaderNodeTexNoise")
-    mist_n.inputs["Scale"].default_value = 0.045
+    mist_n.inputs["Scale"].default_value = 0.025
     mist_n.inputs["Detail"].default_value = 3.0
     nt.links.new(geom.outputs["Position"], mist_n.inputs["Vector"])
 
@@ -189,8 +207,8 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     mn_map.clamp = True
     mn_map.inputs["From Min"].default_value = 0.25
     mn_map.inputs["From Max"].default_value = 0.75
-    mn_map.inputs["To Min"].default_value = 0.65
-    mn_map.inputs["To Max"].default_value = 1.35
+    mn_map.inputs["To Min"].default_value = 0.70
+    mn_map.inputs["To Max"].default_value = 1.30
     nt.links.new(mist_n.outputs["Fac"], mn_map.inputs["Value"])
 
     cxy = nt.nodes.new("ShaderNodeCombineXYZ")
@@ -200,38 +218,38 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     rlen.operation = "LENGTH"
     nt.links.new(cxy.outputs["Vector"], rlen.inputs[0])
 
-    # Keep immediate camera lens clear (r > 3.5 m) while allowing mist right around the island & cherry tree for god rays!
+    # Keep immediate camera lens crisp (r < 4m low) while allowing glowing shafts right behind the cherry canopy!
     r_in = nt.nodes.new("ShaderNodeMapRange")
     r_in.clamp = True
-    r_in.inputs["From Min"].default_value = 3.5
-    r_in.inputs["From Max"].default_value = 16.0
-    r_in.inputs["To Min"].default_value = 0.28
+    r_in.inputs["From Min"].default_value = 4.0
+    r_in.inputs["From Max"].default_value = 22.0
+    r_in.inputs["To Min"].default_value = 0.25
     r_in.inputs["To Max"].default_value = 1.0
     nt.links.new(rlen.outputs["Value"], r_in.inputs["Value"])
 
     r_out = nt.nodes.new("ShaderNodeMapRange")
     r_out.clamp = True
-    r_out.inputs["From Min"].default_value = 175.0
-    r_out.inputs["From Max"].default_value = 240.0
+    r_out.inputs["From Min"].default_value = 740.0
+    r_out.inputs["From Max"].default_value = 1060.0
     r_out.inputs["To Min"].default_value = 1.0
     r_out.inputs["To Max"].default_value = 0.0
     nt.links.new(rlen.outputs["Value"], r_out.inputs["Value"])
 
     m_dens = nt.nodes.new("ShaderNodeValue")
-    # Keyframe seasonal lake mist density directly (zero script drivers!)
+    # Calibrated for 1 km alpine valley scale (creates silky multi-range mountain separation without milky wash!)
     for f, dens in [
-        (1, 0.0026), (576, 0.0026),    # Spring delicate morning valley mist
-        (865, 0.0014), (1440, 0.0020), # Summer crisp air -> light dusk haze
-        (1729, 0.0048), (2304, 0.0048),# Autumn atmospheric mist catching golden god rays
-        (2593, 0.0020), (3168, 0.0020),# Winter cool blue-hour mist
-        (3456, 0.0026),
+        (1,    0.0014), (576,  0.0014),  # Spring delicate sunlit pastel valley haze
+        (865,  0.0011), (1152, 0.0015), (1440, 0.0018),  # Summer rain-freshened golden dusk mist
+        (1729, 0.0028), (2304, 0.0028),  # Autumn golden crepuscular mist catching blazing sun shafts!
+        (2593, 0.0012), (3168, 0.0012),  # Winter crisp translucent alpine blue-hour air
+        (3456, 0.0014),
     ]:
         m_dens.outputs[0].default_value = dens
         m_dens.outputs[0].keyframe_insert("default_value", frame=f)
 
     mul1 = nt.nodes.new("ShaderNodeMath")
     mul1.operation = "MULTIPLY"
-    nt.links.new(hf.outputs["Result"], mul1.inputs[0])
+    nt.links.new(hf.outputs["Value"], mul1.inputs[0])
     nt.links.new(r_in.outputs["Result"], mul1.inputs[1])
 
     mul2 = nt.nodes.new("ShaderNodeMath")

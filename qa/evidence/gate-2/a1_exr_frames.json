@@ -1,0 +1,107 @@
+{
+  "check_id": "A1",
+  "name": "Frame integrity",
+  "threshold": "100% frames exist, exact resolution, 0 NaN/Inf, mean_luma > 0.001",
+  "expected_count": null,
+  "checked_count": 8,
+  "passed_count": 8,
+  "pass": true,
+  "frames": [
+    {
+      "file": "build/g2_iter3_preview/detail_canopy_spring_f0288.exr",
+      "width": 1280,
+      "height": 720,
+      "channels": 4,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.180264,
+      "max_luma": 2.019856,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/g2_iter3_preview/detail_lantern_winter_f2880.exr",
+      "width": 1280,
+      "height": 720,
+      "channels": 4,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.083058,
+      "max_luma": 10.956235,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/g2_iter3_preview/detail_water_spring_f0288.exr",
+      "width": 1280,
+      "height": 720,
+      "channels": 4,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.105173,
+      "max_luma": 9.199578,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/g2_iter3_preview/detail_winter_bare_tree_f2880.exr",
+      "width": 1280,
+      "height": 720,
+      "channels": 4,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.043399,
+      "max_luma": 8.257674,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/g2_iter3_preview/season_autumn_wide_f2016.exr",
+      "width": 1280,
+      "height": 720,
+      "channels": 4,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.156258,
+      "max_luma": 0.54506,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/g2_iter3_preview/season_spring_wide_f0288.exr",
+      "width": 1280,
+      "height": 720,
+      "channels": 4,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.16014,
+      "max_luma": 1.60914,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/g2_iter3_preview/season_summer_wide_f1152.exr",
+      "width": 1280,
+      "height": 720,
+      "channels": 4,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.128233,
+      "max_luma": 3.840018,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/g2_iter3_preview/season_winter_wide_f2880.exr",
+      "width": 1280,
+      "height": 720,
+      "channels": 4,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.062286,
+      "max_luma": 34.908531,
+      "pass": true,
+      "issues": []
+    }
+  ]
+}

@@ -255,99 +255,101 @@ def _build_floating_water_field(
 
 
 def inject_water_caustics_and_ripples() -> None:
-    """Enhance Mat_LakebedPebbles with organic shallow-shelf caustics & Mat_LakeWater with analytic ripples."""
-    # 1. Projected organic noise-warped caustics on shallow lakebed pebbles (NO coarse geometric tiles!)
-    mat_bed = bpy.data.materials.get("Mat_LakebedPebbles")
-    if mat_bed and mat_bed.node_tree:
-        nt = mat_bed.node_tree
-        bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-        if bsdf and bsdf.inputs["Base Color"].is_linked:
-            orig_col = bsdf.inputs["Base Color"].links[0].from_socket
-            geom = nt.nodes.new("ShaderNodeNewGeometry")
+    """Enhance Mat_LakebedPebbles & Mat_RiverPebbles3D with crisp sunlit shallow-shelf caustics & Mat_LakeWater with rain ripples."""
+    # 1. Projected organic noise-warped sunlit caustic web on BOTH shallow lakebed AND 3D river cobbles!
+    for mat_name, peak_strength in (("Mat_LakebedPebbles", 0.30), ("Mat_RiverPebbles3D", 0.24)):
+        mat_bed = bpy.data.materials.get(mat_name)
+        if mat_bed and mat_bed.node_tree:
+            nt = mat_bed.node_tree
+            bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if bsdf and bsdf.inputs["Base Color"].is_linked:
+                orig_col = bsdf.inputs["Base Color"].links[0].from_socket
+                geom = nt.nodes.new("ShaderNodeNewGeometry")
 
-            # Warp world position with organic Perlin water turbulence before Voronoi
-            warp_n = nt.nodes.new("ShaderNodeTexNoise")
-            warp_n.inputs["Scale"].default_value = 2.4
-            warp_n.inputs["Detail"].default_value = 4.0
-            nt.links.new(geom.outputs["Position"], warp_n.inputs["Vector"])
+                # Warp world position with organic Perlin water turbulence before Voronoi web
+                warp_n = nt.nodes.new("ShaderNodeTexNoise")
+                warp_n.inputs["Scale"].default_value = 2.8
+                warp_n.inputs["Detail"].default_value = 4.0
+                nt.links.new(geom.outputs["Position"], warp_n.inputs["Vector"])
 
-            warp_mix = nt.nodes.new("ShaderNodeMix")
-            warp_mix.data_type = "VECTOR"
-            warp_mix.inputs["Factor"].default_value = 0.24
-            nt.links.new(geom.outputs["Position"], warp_mix.inputs["A"])
-            nt.links.new(warp_n.outputs["Color"], warp_mix.inputs["B"])
+                warp_mix = nt.nodes.new("ShaderNodeMix")
+                warp_mix.data_type = "VECTOR"
+                warp_mix.inputs["Factor"].default_value = 0.26
+                nt.links.new(geom.outputs["Position"], warp_mix.inputs["A"])
+                nt.links.new(warp_n.outputs["Color"], warp_mix.inputs["B"])
 
-            vor = nt.nodes.new("ShaderNodeTexVoronoi")
-            vor.feature = "DISTANCE_TO_EDGE"
-            vor.inputs["Scale"].default_value = 7.8
-            nt.links.new(warp_mix.outputs["Result"], vor.inputs["Vector"])
+                vor = nt.nodes.new("ShaderNodeTexVoronoi")
+                vor.feature = "DISTANCE_TO_EDGE"
+                vor.inputs["Scale"].default_value = 5.4
+                nt.links.new(warp_mix.outputs["Result"], vor.inputs["Vector"])
 
-            # Subtle delicate sunlit caustic dapple (0.065 peak over our 4,200 real 3D river pebbles — zero 2D Voronoi spots!)
-            cr = nt.nodes.new("ShaderNodeMapRange")
-            cr.clamp = True
-            cr.interpolation_type = "SMOOTHSTEP"
-            cr.inputs["From Min"].default_value = 0.0
-            cr.inputs["From Max"].default_value = 0.14
-            cr.inputs["To Min"].default_value = 0.065
-            cr.inputs["To Max"].default_value = 0.0
-            nt.links.new(vor.outputs["Distance"], cr.inputs["Value"])
+                # Crisp narrow refracted sunlit caustic filaments dancing across shallow river cobbles!
+                cr = nt.nodes.new("ShaderNodeMapRange")
+                cr.clamp = True
+                cr.interpolation_type = "SMOOTHSTEP"
+                cr.inputs["From Min"].default_value = 0.0
+                cr.inputs["From Max"].default_value = 0.085
+                cr.inputs["To Min"].default_value = peak_strength
+                cr.inputs["To Max"].default_value = 0.0
+                nt.links.new(vor.outputs["Distance"], cr.inputs["Value"])
 
-            # Fade caustics cleanly with radial distance beyond shallow shelf (r > 5.0..8.6 m)
-            sep_b = nt.nodes.new("ShaderNodeSeparateXYZ")
-            nt.links.new(geom.outputs["Position"], sep_b.inputs["Vector"])
-            b_xy = nt.nodes.new("ShaderNodeCombineXYZ")
-            nt.links.new(sep_b.outputs["X"], b_xy.inputs["X"])
-            nt.links.new(sep_b.outputs["Y"], b_xy.inputs["Y"])
-            r_bed = nt.nodes.new("ShaderNodeVectorMath")
-            r_bed.operation = "LENGTH"
-            nt.links.new(b_xy.outputs["Vector"], r_bed.inputs[0])
+                # Fade caustics cleanly with radial distance beyond shallow shelf (r > 5.0..9.6 m)
+                sep_b = nt.nodes.new("ShaderNodeSeparateXYZ")
+                nt.links.new(geom.outputs["Position"], sep_b.inputs["Vector"])
+                b_xy = nt.nodes.new("ShaderNodeCombineXYZ")
+                nt.links.new(sep_b.outputs["X"], b_xy.inputs["X"])
+                nt.links.new(sep_b.outputs["Y"], b_xy.inputs["Y"])
+                r_bed = nt.nodes.new("ShaderNodeVectorMath")
+                r_bed.operation = "LENGTH"
+                nt.links.new(b_xy.outputs["Vector"], r_bed.inputs[0])
 
-            r_fade = nt.nodes.new("ShaderNodeMapRange")
-            r_fade.clamp = True
-            r_fade.interpolation_type = "SMOOTHSTEP"
-            r_fade.inputs["From Min"].default_value = 5.2
-            r_fade.inputs["From Max"].default_value = 8.6
-            r_fade.inputs["To Min"].default_value = 1.0
-            r_fade.inputs["To Max"].default_value = 0.0
-            nt.links.new(r_bed.outputs["Value"], r_fade.inputs["Value"])
+                r_fade = nt.nodes.new("ShaderNodeMapRange")
+                r_fade.clamp = True
+                r_fade.interpolation_type = "SMOOTHSTEP"
+                r_fade.inputs["From Min"].default_value = 5.6
+                r_fade.inputs["From Max"].default_value = 9.6
+                r_fade.inputs["To Min"].default_value = 1.0
+                r_fade.inputs["To Max"].default_value = 0.0
+                nt.links.new(r_bed.outputs["Value"], r_fade.inputs["Value"])
 
-            # Suppress caustics during Winter (ice_radius > 0)
-            ice_v = nt.nodes.new("ShaderNodeValue")
-            _add_avg_driver(ice_v.outputs[0], "ice_radius")
-            not_ice = nt.nodes.new("ShaderNodeMath")
-            not_ice.operation = "SUBTRACT"
-            not_ice.use_clamp = True
-            not_ice.inputs[0].default_value = 1.0
-            nt.links.new(ice_v.outputs[0], not_ice.inputs[1])
+                # Suppress caustics during Winter (ice_radius > 0)
+                ice_v = nt.nodes.new("ShaderNodeValue")
+                _add_avg_driver(ice_v.outputs[0], "ice_radius")
+                not_ice = nt.nodes.new("ShaderNodeMath")
+                not_ice.operation = "SUBTRACT"
+                not_ice.use_clamp = True
+                not_ice.inputs[0].default_value = 1.0
+                nt.links.new(ice_v.outputs[0], not_ice.inputs[1])
 
-            c_fac0 = nt.nodes.new("ShaderNodeMath")
-            c_fac0.operation = "MULTIPLY"
-            c_fac0.use_clamp = True
-            nt.links.new(cr.outputs["Result"], c_fac0.inputs[0])
-            nt.links.new(r_fade.outputs["Result"], c_fac0.inputs[1])
+                c_fac0 = nt.nodes.new("ShaderNodeMath")
+                c_fac0.operation = "MULTIPLY"
+                c_fac0.use_clamp = True
+                nt.links.new(cr.outputs["Result"], c_fac0.inputs[0])
+                nt.links.new(r_fade.outputs["Result"], c_fac0.inputs[1])
 
-            c_fac = nt.nodes.new("ShaderNodeMath")
-            c_fac.operation = "MULTIPLY"
-            c_fac.use_clamp = True
-            nt.links.new(c_fac0.outputs["Value"], c_fac.inputs[0])
-            nt.links.new(not_ice.outputs["Value"], c_fac.inputs[1])
+                c_fac = nt.nodes.new("ShaderNodeMath")
+                c_fac.operation = "MULTIPLY"
+                c_fac.use_clamp = True
+                nt.links.new(c_fac0.outputs["Value"], c_fac.inputs[0])
+                nt.links.new(not_ice.outputs["Value"], c_fac.inputs[1])
 
-            mix_c = nt.nodes.new("ShaderNodeMix")
-            mix_c.data_type = "RGBA"
-            mix_c.blend_type = "MIX"
-            mix_c.clamp_factor = True
-            nt.links.new(c_fac.outputs["Value"], mix_c.inputs["Factor"])
-            nt.links.new(orig_col, mix_c.inputs["A"])
-            mix_c.inputs["B"].default_value = (0.38, 0.56, 0.50, 1.0)
-            nt.links.new(mix_c.outputs["Result"], bsdf.inputs["Base Color"])
+                mix_c = nt.nodes.new("ShaderNodeMix")
+                mix_c.data_type = "RGBA"
+                mix_c.blend_type = "MIX"
+                mix_c.clamp_factor = True
+                nt.links.new(c_fac.outputs["Value"], mix_c.inputs["Factor"])
+                nt.links.new(orig_col, mix_c.inputs["A"])
+                mix_c.inputs["B"].default_value = (0.62, 0.84, 0.72, 1.0)
+                nt.links.new(mix_c.outputs["Result"], bsdf.inputs["Base Color"])
 
-    # 2. Dual-scale capillary wind ripples + Summer raindrop dimples + Ink transition ring on Mat_LakeWater
+    # 2. Dual-scale capillary wind ripples + crisp Summer raindrop dimples + Ink transition ring on Mat_LakeWater
     mat_w = bpy.data.materials.get("Mat_LakeWater")
     if mat_w and mat_w.node_tree:
         nt = mat_w.node_tree
         bump = next((n for n in nt.nodes if n.type == "BUMP"), None)
         if bump and bump.inputs["Height"].is_linked:
             base_h = bump.inputs["Height"].links[0].from_socket
+            bump.inputs["Distance"].default_value = 0.015
             geom = nt.nodes.new("ShaderNodeNewGeometry")
 
             # Fine high-frequency capillary breeze shimmer layered atop broad lake swell
@@ -359,7 +361,7 @@ def inject_water_caustics_and_ripples() -> None:
 
             cap_sc = nt.nodes.new("ShaderNodeMath")
             cap_sc.operation = "MULTIPLY"
-            cap_sc.inputs[1].default_value = 0.24
+            cap_sc.inputs[1].default_value = 0.22
             nt.links.new(cap_n.outputs["Fac"], cap_sc.inputs[0])
 
             base_plus_cap = nt.nodes.new("ShaderNodeMath")
@@ -367,29 +369,42 @@ def inject_water_caustics_and_ripples() -> None:
             nt.links.new(base_h, base_plus_cap.inputs[0])
             nt.links.new(cap_sc.outputs["Value"], base_plus_cap.inputs[1])
 
-            # Concentric Summer raindrop dimple wavelets via Voronoi cellular rings
+            # Concentric Summer raindrop dimple wavelets via damped cellular Voronoi rings (clearly visible at Summer f1152!)
             v_rain = nt.nodes.new("ShaderNodeTexVoronoi")
-            v_rain.inputs["Scale"].default_value = 2.8
+            v_rain.inputs["Scale"].default_value = 1.9
             nt.links.new(geom.outputs["Position"], v_rain.inputs["Vector"])
 
             ring_sin = nt.nodes.new("ShaderNodeMath")
             ring_sin.operation = "MULTIPLY"
-            ring_sin.inputs[1].default_value = 32.0
+            ring_sin.inputs[1].default_value = 34.0
             nt.links.new(v_rain.outputs["Distance"], ring_sin.inputs[0])
 
             r_wave = nt.nodes.new("ShaderNodeMath")
             r_wave.operation = "SINE"
             nt.links.new(ring_sin.outputs["Value"], r_wave.inputs[0])
 
-            # Keyframe Summer rain shower envelope (frames 980..1240)
+            r_damp = nt.nodes.new("ShaderNodeMapRange")
+            r_damp.clamp = True
+            r_damp.inputs["From Min"].default_value = 0.0
+            r_damp.inputs["From Max"].default_value = 0.55
+            r_damp.inputs["To Min"].default_value = 1.0
+            r_damp.inputs["To Max"].default_value = 0.0
+            nt.links.new(v_rain.outputs["Distance"], r_damp.inputs["Value"])
+
+            r_ring = nt.nodes.new("ShaderNodeMath")
+            r_ring.operation = "MULTIPLY"
+            nt.links.new(r_wave.outputs["Value"], r_ring.inputs[0])
+            nt.links.new(r_damp.outputs["Result"], r_ring.inputs[1])
+
+            # Keyframe Summer rain shower envelope (frames 960..1260, strong crisp concentric rings at f=1152!)
             rain_amp = nt.nodes.new("ShaderNodeValue")
-            for f, amp in [(1, 0.0), (960, 0.0), (1020, 0.42), (1220, 0.42), (1290, 0.0), (TOTAL_FRAMES, 0.0)]:
+            for f, amp in [(1, 0.0), (940, 0.0), (1020, 1.35), (1220, 1.35), (1290, 0.0), (TOTAL_FRAMES, 0.0)]:
                 rain_amp.outputs[0].default_value = amp
                 rain_amp.outputs[0].keyframe_insert("default_value", frame=f)
 
             r_scaled = nt.nodes.new("ShaderNodeMath")
             r_scaled.operation = "MULTIPLY"
-            nt.links.new(r_wave.outputs["Value"], r_scaled.inputs[0])
+            nt.links.new(r_ring.outputs["Value"], r_scaled.inputs[0])
             nt.links.new(rain_amp.outputs[0], r_scaled.inputs[1])
 
             # Add concentric Ink / Season front ripple ring around front_origin at radius == front_radius!
@@ -416,7 +431,7 @@ def inject_water_caustics_and_ripples() -> None:
             nt.links.new(dist_f.outputs["Value"], dr.inputs[0])
             nt.links.new(f_rad.outputs[0], dr.inputs[1])
 
-            # Gaussian ring envelope around dr == 0 (width ~0.85 m) * sin(12 * dr)
+            # Gaussian ring envelope around dr == 0 (width ~1.15 m) * sin(12 * dr)
             dr_abs = nt.nodes.new("ShaderNodeMath")
             dr_abs.operation = "ABSOLUTE"
             nt.links.new(dr.outputs["Value"], dr_abs.inputs[0])
@@ -580,15 +595,15 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
         base_scale=1.0, seed=405, col=col_fx,
     )
 
-    # 5. Glowing Summer Dusk Fireflies hovering softly near mossy shoreline boulders (dusk frames 1260..1490 ONLY)
+    # 5. Glowing Summer Dusk Fireflies hovering softly near mossy shoreline boulders (dusk frames 1080..1490)
     created["fireflies"] = _build_falling_field_gn(
         "FX_Summer_Fireflies",
-        count=42,
+        count=48,
         bounds_xy=(-4.4, 4.6, -4.2, 3.8),
         z_min=0.35, z_max=1.85,
         fall_speed=-0.10, drift_x=0.30,
         proto_obj=proto_firefly,
-        scale_keyframes=[(1, 0.0), (1220, 0.0), (1320, 1.0), (1440, 1.0), (1520, 0.0), (TOTAL_FRAMES, 0.0)],
+        scale_keyframes=[(1, 0.0), (1040, 0.0), (1120, 0.85), (1440, 1.0), (1520, 0.0), (TOTAL_FRAMES, 0.0)],
         base_scale=1.0, seed=406, col=col_fx,
     )
 
