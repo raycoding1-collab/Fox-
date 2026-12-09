@@ -16,9 +16,9 @@ from mathutils import Euler, Matrix, Vector, noise
 from scene.config import TOTAL_FRAMES
 
 # Shared aristocratic resting head poise around neck atlas (exported to fox_fur.py for 100% alignment!)
-# NOTE: Fox faces -Y, so POSITIVE X rotation tucks chin DOWNWARD into a fierce, noble samurai gaze!
-HEAD_PIVOT = Vector((0.0, -0.02, 0.878))
-HEAD_ATTITUDE_EULER = Euler((math.radians(7.2), math.radians(2.2), math.radians(-8.0)), "XYZ")
+# NOTE: Fox faces -Y, so POSITIVE X rotation tucks chin gently DOWNWARD into a serene, dignified samurai gaze!
+HEAD_PIVOT = Vector((0.0, -0.015, 0.852))
+HEAD_ATTITUDE_EULER = Euler((math.radians(4.8), math.radians(1.8), math.radians(-7.5)), "XYZ")
 HEAD_ATTITUDE_MAT3 = HEAD_ATTITUDE_EULER.to_matrix()
 HEAD_ATTITUDE_MAT4 = HEAD_ATTITUDE_EULER.to_matrix().to_4x4()
 
@@ -36,7 +36,7 @@ def transform_head_dir(v: Vector) -> Vector:
 def _make_fox_materials() -> dict[str, bpy.types.Material]:
     mats = {}
 
-    # 1. Under-fur White Skin/Undercoat (cool snow-white / faint ivory undercoat, ZERO pink SSS bleed!, A10 safe)
+    # 1. Under-fur White Skin/Undercoat (warm-cream/snow-white with soft organic micro-variation, A10 safe [0.68, 0.86])
     mat_skin = bpy.data.materials.new("Mat_FoxUndercoat")
     nt = mat_skin.node_tree
     nt.nodes.clear()
@@ -45,34 +45,30 @@ def _make_fox_materials() -> dict[str, bpy.types.Material]:
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     n = nt.nodes.new("ShaderNodeTexNoise")
-    n.inputs["Scale"].default_value = 24.0
+    n.inputs["Scale"].default_value = 22.0
     n.inputs["Detail"].default_value = 6.0
     nt.links.new(geom.outputs["Position"], n.inputs["Vector"])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.74, 0.72, 0.68, 1.0)  # soft cool-cream undercoat
-    ramp.color_ramp.elements[1].color = (0.85, 0.84, 0.82, 1.0)  # snow white (< 0.90 A10!)
+    ramp.color_ramp.elements[0].color = (0.72, 0.69, 0.64, 1.0)
+    ramp.color_ramp.elements[1].color = (0.85, 0.84, 0.81, 1.0)
     nt.links.new(n.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.82
-    bsdf.inputs["Subsurface Weight"].default_value = 0.0  # ZERO red/pink skin SSS glow through white fur!
+    bsdf.inputs["Subsurface Weight"].default_value = 0.0
     mats["undercoat"] = mat_skin
 
-    # 2. Inner Ear Soft Warm-Taupe / Pale Blush Skin (realistic Arctic fox inner pinna, never neon pink)
+    # 2. Inner Ear Soft Warm-Rose-Taupe Skin
     mat_ear = bpy.data.materials.new("Mat_FoxInnerEar")
     nt_e = mat_ear.node_tree
     nt_e.nodes.clear()
     out_e = nt_e.nodes.new("ShaderNodeOutputMaterial")
     bsdf_e = nt_e.nodes.new("ShaderNodeBsdfPrincipled")
     nt_e.links.new(bsdf_e.outputs["BSDF"], out_e.inputs["Surface"])
-    bsdf_e.inputs["Base Color"].default_value = (0.31, 0.24, 0.22, 1.0)
-    bsdf_e.inputs["Roughness"].default_value = 0.74
-    bsdf_e.inputs["Subsurface Weight"].default_value = 0.12
-    bsdf_e.inputs["Subsurface Scale"].default_value = 0.006
-    if "Subsurface Radius" in bsdf_e.inputs:
-        bsdf_e.inputs["Subsurface Radius"].default_value = (0.55, 0.42, 0.40)
+    bsdf_e.inputs["Base Color"].default_value = (0.34, 0.25, 0.23, 1.0)
+    bsdf_e.inputs["Roughness"].default_value = 0.76
     mats["inner_ear"] = mat_ear
 
-    # 3. Black Nose Leather with Fine Micro-Pores & Moisture Sheen
+    # 3. Sculpted Black Nose Leather with Fine Micro-Pores & Wet Specular Glint
     mat_nose = bpy.data.materials.get("Mat_NoseLeather") or bpy.data.materials.new("Mat_NoseLeather")
     nt_n = mat_nose.node_tree
     nt_n.nodes.clear()
@@ -81,36 +77,36 @@ def _make_fox_materials() -> dict[str, bpy.types.Material]:
     nt_n.links.new(bsdf_n.outputs["BSDF"], out_n.inputs["Surface"])
     gn = nt_n.nodes.new("ShaderNodeNewGeometry")
     vor = nt_n.nodes.new("ShaderNodeTexVoronoi")
-    vor.inputs["Scale"].default_value = 340.0  # fine leathery canine nose pores!
+    vor.inputs["Scale"].default_value = 340.0
     nt_n.links.new(gn.outputs["Position"], vor.inputs["Vector"])
     rn = nt_n.nodes.new("ShaderNodeValToRGB")
     rn.color_ramp.elements[0].color = (0.022, 0.022, 0.024, 1.0)
     rn.color_ramp.elements[1].color = (0.048, 0.046, 0.048, 1.0)
     nt_n.links.new(vor.outputs["Distance"], rn.inputs["Fac"])
     nt_n.links.new(rn.outputs["Color"], bsdf_n.inputs["Base Color"])
-    bsdf_n.inputs["Roughness"].default_value = 0.24
-    bsdf_n.inputs["Coat Weight"].default_value = 0.55
-    bsdf_n.inputs["Coat Roughness"].default_value = 0.12
+    bsdf_n.inputs["Roughness"].default_value = 0.22
+    bsdf_n.inputs["Coat Weight"].default_value = 0.65
+    bsdf_n.inputs["Coat Roughness"].default_value = 0.09
     bn = nt_n.nodes.new("ShaderNodeBump")
-    bn.inputs["Strength"].default_value = 0.42
+    bn.inputs["Strength"].default_value = 0.44
     bn.inputs["Distance"].default_value = 0.0012
     nt_n.links.new(vor.outputs["Distance"], bn.inputs["Height"])
     nt_n.links.new(bn.outputs["Normal"], bsdf_n.inputs["Normal"])
     mats["nose"] = mat_nose
 
-    # 4. Dark Lip Line & Eyelid Rim
+    # 4. Dark Charcoal-Espresso Eyelid Rim & Embedded Serene Mouth Seam
     mat_lip = bpy.data.materials.new("Mat_DarkLipRim")
     nt_l = mat_lip.node_tree
     nt_l.nodes.clear()
     out_l = nt_l.nodes.new("ShaderNodeOutputMaterial")
     bsdf_l = nt_l.nodes.new("ShaderNodeBsdfPrincipled")
     nt_l.links.new(bsdf_l.outputs["BSDF"], out_l.inputs["Surface"])
-    bsdf_l.inputs["Base Color"].default_value = (0.024, 0.022, 0.024, 1.0)
-    bsdf_l.inputs["Roughness"].default_value = 0.26
-    bsdf_l.inputs["Coat Weight"].default_value = 0.50
+    bsdf_l.inputs["Base Color"].default_value = (0.024, 0.021, 0.022, 1.0)
+    bsdf_l.inputs["Roughness"].default_value = 0.34
+    bsdf_l.inputs["Coat Weight"].default_value = 0.38
     mats["lip"] = mat_lip
 
-    # 4b. Dark Keratin Curved Samurai Claws (glossy dark charcoal-obsidian horn, A10 safe!)
+    # 4b. Dark Keratin Curved Samurai Claws
     mat_claw = bpy.data.materials.new("Mat_FoxClaws")
     nt_cl = mat_claw.node_tree
     nt_cl.nodes.clear()
@@ -123,7 +119,7 @@ def _make_fox_materials() -> dict[str, bpy.types.Material]:
     bsdf_cl.inputs["Coat Roughness"].default_value = 0.14
     mats["claw"] = mat_claw
 
-    # 5. Luminous Amber-Gold Iris with Radial Fibrous Muscle Striations, Vertical-Almond Fox Pupil & Limbal Ring
+    # 5. Soulful Feature-Film Amber-Gold Iris (luminous liquid-gold iris + crisp dark limbal ring + subtle warm ivory sclera corners!)
     mat_iris = bpy.data.materials.get("Mat_AmberIris") or bpy.data.materials.new("Mat_AmberIris")
     nt_i = mat_iris.node_tree
     nt_i.nodes.clear()
@@ -135,10 +131,10 @@ def _make_fox_materials() -> dict[str, bpy.types.Material]:
     sepi = nt_i.nodes.new("ShaderNodeSeparateXYZ")
     nt_i.links.new(tci.outputs["Object"], sepi.inputs["Vector"])
 
-    # Radial iris distance + alert vertical-almond fox pupil coordinate
+    # Slightly oval-vertical fox pupil (gentle 1.22 aspect ratio -> soulful & noble, never harsh snake-slit!)
     x_pupil = nt_i.nodes.new("ShaderNodeMath")
     x_pupil.operation = "MULTIPLY"
-    x_pupil.inputs[1].default_value = 1.42
+    x_pupil.inputs[1].default_value = 1.22
     nt_i.links.new(sepi.outputs["X"], x_pupil.inputs[0])
 
     comb_xz = nt_i.nodes.new("ShaderNodeCombineXYZ")
@@ -160,61 +156,62 @@ def _make_fox_materials() -> dict[str, bpy.types.Material]:
     nt_i.links.new(comb_xz.outputs["Vector"], dir_xz.inputs[0])
 
     fib_radial = nt_i.nodes.new("ShaderNodeTexNoise")
-    fib_radial.inputs["Scale"].default_value = 18.0
+    fib_radial.inputs["Scale"].default_value = 24.0
     fib_radial.inputs["Detail"].default_value = 10.0
     fib_radial.inputs["Roughness"].default_value = 0.65
     nt_i.links.new(dir_xz.outputs["Vector"], fib_radial.inputs["Vector"])
 
+    # Sized for r=0.0235 eyeball -> rich luminous jewel-like amber iris framed by deep obsidian-espresso limbal border (NO nervous white side-eye sclera!)
     rm_i = nt_i.nodes.new("ShaderNodeMapRange")
     rm_i.clamp = True
     rm_i.inputs["From Min"].default_value = 0.0
-    rm_i.inputs["From Max"].default_value = 0.0114
+    rm_i.inputs["From Max"].default_value = 0.0168
     nt_i.links.new(rad_i.outputs["Value"], rm_i.inputs["Value"])
 
     mix_r = nt_i.nodes.new("ShaderNodeMix")
     mix_r.data_type = "FLOAT"
     mix_r.clamp_factor = True
-    mix_r.inputs["Factor"].default_value = 0.20
+    mix_r.inputs["Factor"].default_value = 0.16
     nt_i.links.new(rm_i.outputs["Result"], mix_r.inputs["A"])
     nt_i.links.new(fib_radial.outputs["Fac"], mix_r.inputs["B"])
 
     iris_ramp = nt_i.nodes.new("ShaderNodeValToRGB")
     e0 = iris_ramp.color_ramp.elements[0]
-    e0.position = 0.22
-    e0.color = (0.88, 0.62, 0.085, 1.0)    # glowing liquid-gold inner collarette (< 0.90 A10!)
-    e1 = iris_ramp.color_ramp.elements.new(0.54)
-    e1.color = (0.68, 0.34, 0.036, 1.0)    # vibrant honey-amber mid iris
+    e0.position = 0.24
+    e0.color = (0.89, 0.64, 0.090, 1.0)    # glowing liquid-gold inner collarette (< 0.90 A10!)
+    e1 = iris_ramp.color_ramp.elements.new(0.56)
+    e1.color = (0.76, 0.39, 0.042, 1.0)    # vibrant warm honey-amber mid iris
     e2 = iris_ramp.color_ramp.elements.new(0.76)
-    e2.color = (0.28, 0.11, 0.025, 1.0)    # deep burned-amber outer iris
-    e3 = iris_ramp.color_ramp.elements.new(0.85)
-    e3.color = (0.028, 0.022, 0.022, 1.0)  # razor-crisp dark limbal ring
-    iris_ramp.color_ramp.elements[-1].position = 0.93
-    iris_ramp.color_ramp.elements[-1].color = (0.48, 0.45, 0.40, 1.0)
+    e2.color = (0.28, 0.11, 0.022, 1.0)    # deep burnt-amber outer iris
+    e3 = iris_ramp.color_ramp.elements.new(0.86)
+    e3.color = (0.024, 0.021, 0.022, 1.0)  # razor-crisp dark limbal ring
+    iris_ramp.color_ramp.elements[-1].position = 0.96
+    iris_ramp.color_ramp.elements[-1].color = (0.032, 0.026, 0.024, 1.0)  # deep natural fox dark-brown sclera margin (Gate 1 faithful!)
     nt_i.links.new(mix_r.outputs["Result"], iris_ramp.inputs["Fac"])
 
     pup_m = nt_i.nodes.new("ShaderNodeMapRange")
     pup_m.clamp = True
-    pup_m.inputs["From Min"].default_value = 0.0034
-    pup_m.inputs["From Max"].default_value = 0.0040
+    pup_m.inputs["From Min"].default_value = 0.0056
+    pup_m.inputs["From Max"].default_value = 0.0066
     nt_i.links.new(rad_pup.outputs["Value"], pup_m.inputs["Value"])
 
     mix_pup = nt_i.nodes.new("ShaderNodeMix")
     mix_pup.data_type = "RGBA"
     mix_pup.clamp_factor = True
     nt_i.links.new(pup_m.outputs["Result"], mix_pup.inputs["Factor"])
-    mix_pup.inputs["A"].default_value = (0.022, 0.022, 0.024, 1.0)
+    mix_pup.inputs["A"].default_value = (0.021, 0.021, 0.023, 1.0)
     nt_i.links.new(iris_ramp.outputs["Color"], mix_pup.inputs["B"])
 
     nt_i.links.new(mix_pup.outputs["Result"], bsdf_i.inputs["Base Color"])
-    bsdf_i.inputs["Roughness"].default_value = 0.12
+    bsdf_i.inputs["Roughness"].default_value = 0.06
     ibump = nt_i.nodes.new("ShaderNodeBump")
-    ibump.inputs["Strength"].default_value = 0.32
+    ibump.inputs["Strength"].default_value = 0.34
     ibump.inputs["Distance"].default_value = 0.0008
     nt_i.links.new(fib_radial.outputs["Fac"], ibump.inputs["Height"])
     nt_i.links.new(ibump.outputs["Normal"], bsdf_i.inputs["Normal"])
     mats["iris"] = mat_iris
 
-    # 6. Wet Refractive Cornea & Glistening Tear Meniscus (IOR 1.376, crystal clear transmission)
+    # 6. Wet Refractive Cornea & Glistening Tear Meniscus (IOR 1.376, bright crisp specular catchlight!)
     mat_cornea = bpy.data.materials.new("Mat_WetCornea")
     nt_c = mat_cornea.node_tree
     nt_c.nodes.clear()
@@ -222,14 +219,14 @@ def _make_fox_materials() -> dict[str, bpy.types.Material]:
     bsdf_c = nt_c.nodes.new("ShaderNodeBsdfPrincipled")
     nt_c.links.new(bsdf_c.outputs["BSDF"], out_c.inputs["Surface"])
     bsdf_c.inputs["Base Color"].default_value = (0.86, 0.88, 0.89, 1.0)
-    bsdf_c.inputs["Roughness"].default_value = 0.005
+    bsdf_c.inputs["Roughness"].default_value = 0.003
     bsdf_c.inputs["IOR"].default_value = 1.376
-    bsdf_c.inputs["Transmission Weight"].default_value = 0.985
+    bsdf_c.inputs["Transmission Weight"].default_value = 0.990
     bsdf_c.inputs["Coat Weight"].default_value = 1.0
-    bsdf_c.inputs["Coat Roughness"].default_value = 0.005
+    bsdf_c.inputs["Coat Roughness"].default_value = 0.003
     mats["cornea"] = mat_cornea
 
-    # 7. Deep Faded Charcoal Coarse-Silk Hitatare & Pleated Hakama (authentic dark woven Edo silk — NEVER pale grey clay!)
+    # 7. Deep Faded Charcoal Coarse-Silk Hitatare & Pleated Hakama
     mat_silk = bpy.data.materials.new("Mat_CharcoalSilk")
     nt_s = mat_silk.node_tree
     nt_s.nodes.clear()
@@ -362,116 +359,142 @@ def _finalize(name: str, bm: bmesh.types.BMesh, col: bpy.types.Collection, mat: 
 
 
 def _build_sculpted_fox_head_bmesh() -> bmesh.types.BMesh:
-    """Build sleek, noble kitsune ronin head with aristocratic character & asymmetric battle-notched ear.
+    """Build dignified, soulful Arctic Fox / Kitsune Samurai head matching Gate 1 portrait & acclaimed 3D fox sculpture anatomy.
 
-    Features angular triangular vulpine skull, slender elongated muzzle with crisp nasal bridge stop,
-    carved serene warrior mouth cleft, deep slanted almond orbital sockets with sculpted overhanging brow
-    hoods, swept-back Arctic cheek ruffs, alert right ear & slightly tilted left ear with an authentic
-    ancient warrior battle notch on its outer margin!
+    Key proportions (in canonical head space relative to HEAD_PIVOT = (0, -0.015, 0.852)):
+      - Full, plush, natural Arctic fox skull with organic teardrop cheek-to-jaw ruff (ZERO disconnected cotton balls!)
+      - Shorter, broader, warmer sculptural canine muzzle (nose tip at y = -0.200, NOT an anteater cone!)
+      - Clear concave nasal stop, plump split upper whisker cushions, carved smile cleft, and real rounded furry chin
+      - Wide-set, large, soulful almond orbital sockets (`x = +/-0.047, y = -0.104, z = +0.106`)
+      - Broad, plush, softly rounded-tip Arctic fox ears (`splay ~24 deg`, gentle organic left-ear warrior notch)
     """
     bm = bmesh.new()
 
-    # 1. High-resolution sculpted cranium + angular vulpine muzzle + swept cheek ruff (subdivisions=5)
+    # 1. High-resolution sculpted Arctic fox skull, cheek ruff, broad canine muzzle & real rounded chin (subdivisions=5)
     bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.0)
     for v in bm.verts:
         x, y, z = v.co.x, v.co.y, v.co.z
-        # Leaner, aristocratic, angular vulpine skull (sharper cheekbones & narrower temple!)
-        px = x * 0.092
-        py = y * 0.114
-        pz = z * 0.089 + 0.092
+        # Full, noble, natural Arctic fox cranium (broad soft cheeks, graceful dome crown!)
+        px = x * 0.114
+        py = y * 0.116
+        pz = z * 0.100 + 0.098
 
-        # Pronounced swept-back Arctic-fox triangular cheek ruff flares framing the jaw with character
-        cheek_w = math.exp(-((z + 0.26) ** 2) / 0.19) * math.exp(-((y - 0.06) ** 2) / 0.34)
-        px *= (1.0 + 0.44 * cheek_w)
-        py += 0.016 * cheek_w * (abs(x) ** 1.15)
-        pz -= 0.013 * cheek_w * (abs(x) ** 1.25)
+        # Smooth, organic, continuous diamond-teardrop cheek-to-jaw ruff (flares gracefully to +/-0.148 m, NO disconnected blobs!)
+        cheek_band = math.exp(-((z + 0.22) ** 2) / 0.22) * math.exp(-((y - 0.02) ** 2) / 0.42)
+        px *= (1.0 + 0.30 * cheek_band)
+        py += 0.014 * cheek_band * (abs(x) ** 1.1)
+        pz -= 0.008 * cheek_band * (abs(x) ** 1.1)
 
-        # Slender, noble, elongated triangular fox muzzle projecting gracefully along -Y (reaches y = -0.252!)
+        # Gentle sculpted cheekbones below outer eye corners
+        for sx in (-1.0, 1.0):
+            zygo = math.exp(-((x - sx * 0.58) ** 2) / 0.10) * math.exp(-((z + 0.02) ** 2) / 0.08) * max(0.0, -y)
+            px += sx * 0.010 * zygo
+            py -= 0.008 * zygo
+
+        # SHORTER, BROADER, FULLER, WARMER CANINE MUZZLE + REAL FULL LOWER JAW & CHIN (nose at y = -0.198!)
         if y < -0.10:
             snout_t = max(0.0, (-y - 0.10) / 0.90)
-            v_mask = math.exp(-((z + 0.18) ** 2) / 0.19) * math.exp(-(x * x) / 0.26)
-            py -= 0.146 * (snout_t ** 1.14) * v_mask
-            px *= (1.0 - 0.66 * (snout_t ** 1.05) * v_mask)
-            pz -= 0.023 * (snout_t ** 1.1) * v_mask
+            # Full upper muzzle + solid protruding lower jaw & rounded chin envelope (never recessed shark-chin!)
+            m_mask = math.exp(-((z + 0.30) ** 2) / 0.34) * math.exp(-(x * x) / 0.36)
+            py -= 0.088 * (snout_t ** 1.08) * m_mask
+            # Keep muzzle genuinely BROAD and plush (never a needle beak!)
+            px *= (1.0 - 0.36 * (snout_t ** 1.08) * m_mask)
+            pz -= 0.010 * (snout_t ** 1.05) * m_mask
 
-            # Crisp tapered canine nasal bridge ridge between eyes down to nose
-            bridge = math.exp(-(x * x) / 0.030) * math.exp(-((z + 0.01) ** 2) / 0.050) * snout_t
-            pz += 0.012 * bridge
+            # Crisp gentle concave nasal stop right between the eyes & nasal bridge
+            stop_w = math.exp(-(x * x) / 0.075) * math.exp(-((z - 0.04) ** 2) / 0.032) * math.exp(-((snout_t - 0.24) ** 2) / 0.045)
+            pz -= 0.010 * stop_w
+            py += 0.009 * stop_w
 
-            # Sculpted whisker pads & refined warrior jawline
+            # Smooth broad dorsal nasal bridge descending cleanly to the heart-shaped nose
+            bridge = math.exp(-(x * x) / 0.055) * math.exp(-((z + 0.08) ** 2) / 0.055) * max(0.0, snout_t - 0.12)
+            pz += 0.010 * bridge
+
+            # Plump split upper whisker cushions (gives warm approachable fox character!)
             for sx in (-1.0, 1.0):
-                wpad = math.exp(-((px - sx * 0.019) ** 2) / 0.00028) * math.exp(-((pz - 0.052) ** 2) / 0.00022) * max(0.0, (-py - 0.14) / 0.10)
-                py -= 0.0055 * wpad
-                px += sx * 0.0032 * wpad
+                wpad = (
+                    math.exp(-((px - sx * 0.024) ** 2) / 0.00042)
+                    * math.exp(-((pz - 0.054) ** 2) / 0.00030)
+                    * max(0.0, (-py - 0.115) / 0.08)
+                )
+                py -= 0.010 * wpad
+                px += sx * 0.0065 * wpad
+                pz -= 0.0015 * wpad
+            if py < -0.160 and abs(px) < 0.007 and 0.038 < pz < 0.068:
+                phil = 1.0 - abs(px) / 0.007
+                py += 0.0042 * phil
 
-            # Carved serene warrior closed mouth line with subtle calm upturned corners
-            if py < -0.15 and abs(px) < 0.034:
-                cleft_z = 0.037 - 0.004 * math.cos(px / 0.034 * math.pi) + 0.003 * ((abs(px) / 0.034) ** 2)
+            # Serene carved canine smile seam + FULL SCULPTED LOWER JAW & ROUNDED FURRY CHIN directly beneath!
+            if py < -0.105 and abs(px) < 0.048:
+                u_m = abs(px) / 0.048
+                cleft_z = 0.036 - 0.003 * math.cos(u_m * math.pi) + 0.009 * (u_m ** 1.7)
                 dz_m = abs(pz - cleft_z)
-                if dz_m < 0.0045:
-                    py += 0.0050 * (1.0 - dz_m / 0.0045)
+                if dz_m < 0.0060:
+                    groove = (1.0 - dz_m / 0.0060) ** 1.4
+                    py += 0.0075 * groove
+                # Solid rounded furry lower chin cushion cleanly framing the bottom of the smile!
+                if pz < cleft_z - 0.002 and pz > cleft_z - 0.030:
+                    chin_w = math.exp(-(px * px) / 0.00080) * math.exp(-((pz - (cleft_z - 0.013)) ** 2) / 0.00022)
+                    py -= 0.016 * chin_w
+                    pz -= 0.003 * chin_w
 
-        # Deep, anatomically sculpted slanted kitsune almond orbital sockets + expressive furrowed warrior brow!
+        # WIDE-SET, LARGE, SOULFUL ALMOND ORBITAL SOCKETS + EXPRESSIVE SCULPTED BROW ARCHES!
         for sx in (-1.0, 1.0):
-            dx = px - sx * 0.041
-            dz = pz - 0.102
-            # Dignified upward outer kitsune slant (15 deg — sharper, wiser, unmistakably fox!)
-            ca, sa = math.cos(sx * math.radians(15.0)), math.sin(sx * math.radians(15.0))
+            dx = px - sx * 0.047
+            dz = pz - 0.106
+            ca, sa = math.cos(sx * math.radians(11.0)), math.sin(sx * math.radians(11.0))
             ex = dx * ca + dz * sa
             ez = -dx * sa + dz * ca
-            r_almond = math.sqrt((ex / 0.0235) ** 2 + (ez / 0.0148) ** 2)
-            if py < -0.04:
+            r_almond = math.sqrt((ex / 0.0285) ** 2 + (ez / 0.0205) ** 2)
+            if py < -0.02:
                 if r_almond < 1.02:
-                    py += 0.024 * ((1.0 - min(1.0, r_almond / 1.02)) ** 1.25)
+                    py += 0.022 * ((1.0 - min(1.0, r_almond / 1.02)) ** 1.20)
                 elif r_almond < 1.72:
                     rim_w = math.sin(math.pi * (r_almond - 1.02) / 0.70)
-                    hood_bias = 1.65 if ez > 0.0 else 0.85
-                    py -= 0.0072 * rim_w * hood_bias
-                    if ez > 0.0:
-                        pz -= 0.0022 * rim_w
+                    hood_bias = 1.45 if ez > 0.0 else 0.90
+                    py -= 0.0075 * rim_w * hood_bias
 
-        # Pronounced noble warrior brow ridges above eyes
-        if y < -0.32 and 0.14 < z < 0.56:
-            brow = math.exp(-((z - 0.30) ** 2) / 0.042) * math.exp(-((abs(x) - 0.34) ** 2) / 0.09)
-            py -= 0.013 * brow
-
-        # Athletic tapered neck base (will be cloaked by crimson collar scarf & cascading white mane!)
-        if z < -0.30:
-            neck_t = (-z - 0.30) / 0.70
-            pz -= 0.088 * neck_t
-            px *= (1.0 + 0.16 * neck_t)
-            py *= (1.0 + 0.12 * neck_t)
+            # Gentle dignified arched brow shelf framing the upper orbital socket
+            brow_x = (px - sx * 0.045) * sx
+            brow_z = pz - (0.136 + 0.14 * brow_x)
+            if py < -0.04 and -0.028 < brow_x < 0.038:
+                bw = math.exp(-(brow_z ** 2) / 0.00018) * math.exp(-((brow_x - 0.004) ** 2) / 0.00080)
+                py -= 0.010 * bw
+                pz += 0.004 * bw
 
         v.co = Vector((px, py, pz))
 
-    # 2. Tall Sculpted Vulpine Ears with Asymmetric Poise + Ancient Battle Notch on Left Ear (+X)!
+    # 2. BROAD, PLUSH, SOFTLY ROUNDED-TIP ARCTIC FOX EARS (matching Gate 1 portrait — never razor-blade triangles!)
     for sx in (-1.0, 1.0):
         ear_rings = []
-        n_h = 18
-        n_s = 22
-        # Left ear (+1) tilted slightly outward (+8 deg) in calm listening attitude; Right ear (-1) alert & upright!
-        ear_tilt = math.radians(8.0) if sx > 0 else math.radians(-1.5)
+        n_h = 20
+        n_s = 24
+        # Natural noble 24-deg V-splay; left ear (+1) slightly softer with subtle organic battle nick!
+        splay_x = 0.064 if sx < 0 else 0.072
+        splay_z = 0.134 if sx < 0 else 0.128
         for hi in range(n_h + 1):
             t = hi / n_h
-            cx = sx * (0.058 + 0.036 * (t ** 0.88)) + (0.014 * (t ** 1.2) if sx > 0 else 0.0)
-            cy = 0.018 - 0.016 * t + (0.006 * t if sx > 0 else 0.0)
-            cz = 0.130 + 0.126 * t  # tall noble kitsune ear silhouette (~1.15 m world!)
-            rx = 0.045 * ((1.0 - t) ** 0.66) + 0.0050
-            ry = 0.028 * ((1.0 - t) ** 0.74) + 0.0038
+            cx = sx * (0.064 + splay_x * (t ** 0.92))
+            cy = 0.014 - 0.010 * t + 0.016 * (t * t)
+            cz = 0.134 + splay_z * t  # reaches ~0.268 local -> ~1.12 m world (A11 sweet spot!)
+            # Full plush rounded-tip Arctic fox pinna (softly rounded top cap instead of needle knife!)
+            round_tip = math.sqrt(max(0.02, 1.0 - (t ** 2.4)))
+            rx = 0.056 * (0.65 * ((1.0 - t) ** 0.62) + 0.35 * round_tip) + 0.009
+            ry = 0.032 * (0.65 * ((1.0 - t) ** 0.68) + 0.35 * round_tip) + 0.006
             ring = []
             for si in range(n_s):
                 a = 2.0 * math.pi * si / n_s
                 lx = rx * math.cos(a)
                 ly = ry * math.sin(a)
-                # Concave front inner ear bowl
-                if math.sin(a) < -0.10 and 0.08 < t < 0.88:
-                    hollow = (-math.sin(a) - 0.10) * math.sin(math.pi * (t - 0.08) / 0.80)
-                    ly += 0.018 * hollow
-                # Authentic ancient samurai battle notch on outer margin of left ear (sx > 0, cos(a) > 0.45, 0.56 < t < 0.72)!
-                if sx > 0 and math.cos(a) > 0.35 and 0.55 < t < 0.73:
-                    notch = math.sin(math.pi * (t - 0.55) / 0.18) * ((math.cos(a) - 0.35) / 0.65)
-                    lx -= 0.0135 * notch
-                ang_ear = sx * math.radians(-16.0) + ear_tilt
+                # Deep sculpted concave inner pinna bowl with plush rolled outer ear cartilage rim
+                if math.sin(a) < -0.05 and 0.08 < t < 0.86:
+                    hollow = (-math.sin(a) - 0.05) * math.sin(math.pi * (t - 0.08) / 0.78)
+                    ly += 0.020 * hollow
+                # Subtle organic healed battle nick on upper-outer rim of left ear (sx > 0)
+                if sx > 0 and math.cos(a) > 0.45 and 0.60 < t < 0.72:
+                    notch = math.sin(math.pi * (t - 0.60) / 0.12) * ((math.cos(a) - 0.45) / 0.55)
+                    lx -= 0.010 * notch
+                ang_ear = sx * math.radians(-22.0) + (math.radians(3.5) if sx > 0 else 0.0)
                 rx_rot = lx * math.cos(ang_ear) - ly * math.sin(ang_ear)
                 ry_rot = lx * math.sin(ang_ear) + ly * math.cos(ang_ear)
                 ring.append(bm.verts.new((cx + rx_rot, cy + ry_rot, cz)))
@@ -492,13 +515,14 @@ def build_hero_fox_anatomy(
     col_hero: bpy.types.Collection,
     fox_origin: Vector,
 ) -> dict[str, bpy.types.Object]:
-    """Build full Option A kitsune ronin with noble head attitude, jewel eyes, clawed hands & loop-safe animation."""
+    """Build full Option A kitsune ronin with Gate-1-faithful plush fox head, soulful eyes, clawed hands & loop-safe animation."""
+    from mathutils import bvhtree
     from scene.fox_sculpt_loader import find_fox_head_glb, load_clean_sculpted_mesh
 
     mats = _make_fox_materials()
     created = {}
 
-    # --- 1. FOX HERO RIG ROOT & HEAD PIVOT (subtle periodic head turn) ---
+    # --- 1. FOX HERO RIG ROOT & HEAD PIVOT ---
     head_pivot = bpy.data.objects.new("Fox_Head_Pivot", None)
     head_pivot.empty_display_type = "ARROWS"
     head_pivot.location = fox_origin + HEAD_PIVOT
@@ -523,13 +547,14 @@ def build_hero_fox_anatomy(
         head_pivot.rotation_euler = rot
         head_pivot.keyframe_insert("rotation_euler", frame=f)
 
-    # --- 2. FOX_HERO BODY + NOBLE POISED HEAD + ARTICULATED HANDS + LUSH TAIL (A11 = ~1.13 m!) ---
+    # --- 2. FOX_HERO BODY + EXPRESSIVE HEAD + PLUSH NECK RUFF + ARTICULATED HANDS + LUSH TAIL (A11 ~1.12 m!) ---
     bm_fox = bmesh.new()
+    bvh_head_canonical = None
 
     head_glb = find_fox_head_glb()
     sculpted_head_mesh = None
     if head_glb is not None:
-        print(f"[FoxAnatomy] Loading sculpted Hunyuan3D head base: {head_glb}")
+        print(f"[FoxAnatomy] Loading sculpted head base: {head_glb}")
         sculpted_head_mesh = load_clean_sculpted_mesh(
             head_glb, target_height=0.335, target_bottom_z=0.818, voxel_size=0.0042, rot_z_deg=0.0
         )
@@ -539,6 +564,7 @@ def build_hero_fox_anatomy(
         bpy.data.meshes.remove(sculpted_head_mesh)
     else:
         bm_h = _build_sculpted_fox_head_bmesh()
+        bvh_head_canonical = bvhtree.BVHTree.FromBMesh(bm_h)
         bmesh.ops.transform(bm_h, matrix=HEAD_ATTITUDE_MAT4, verts=bm_h.verts)
         bmesh.ops.translate(bm_h, vec=HEAD_PIVOT, verts=bm_h.verts)
         tmp_hm = bpy.data.meshes.new("_tmp_head")
@@ -552,10 +578,10 @@ def build_hero_fox_anatomy(
         bm_fox, subdivisions=3, radius=1.0,
         matrix=Matrix.Translation((0.0, 0.0, 0.54)) @ Matrix.Diagonal((0.140, 0.102, 0.195, 1.0)),
     )
-    # Shorter, athletic warrior neck foundation cleanly inside crimson scarf (r <= 0.092!)
-    bmesh.ops.create_cone(
-        bm_fox, cap_ends=True, cap_tris=False, segments=22, radius1=0.092, radius2=0.080, depth=0.150,
-        matrix=Matrix.Translation((0.0, -0.018, 0.836)),
+    # High-res isotropic athletic neck ellipsoid (zero vertical cone-slat striping in chest-mane fur, >= 24 mm clear of collar!)
+    bmesh.ops.create_icosphere(
+        bm_fox, subdivisions=4, radius=1.0,
+        matrix=Matrix.Translation((0.0, -0.012, 0.822)) @ Matrix.Diagonal((0.078, 0.074, 0.076, 1.0)),
     )
 
     # Articulated, lean vulpine samurai hands resting calmly on hakama thighs + separate dark curved claws!
@@ -581,7 +607,7 @@ def build_hero_fox_anatomy(
         tc_end = t_tip + (hand_rot.to_3x3() @ Vector((-sx * 0.005, -0.010, -0.007)))
         _add_tail_tube(bm_claws, [t_tip, tc_end], [0.0034, 0.0006], segs=6)
 
-    # Lush full single snow-white tail core sweeping dramatically behind rear kusazuri & around fox's left (+X) with lifted expressive tip!
+    # Lush full single snow-white tail core sweeping dramatically behind rear kusazuri & around fox's left (+X)
     raw_tail = [
         Vector((0.00,  0.27, 0.108)),
         Vector((0.14,  0.36, 0.106)),
@@ -597,7 +623,7 @@ def build_hero_fox_anatomy(
     tail_rads = [0.052, 0.074, 0.094, 0.108, 0.118, 0.118, 0.106, 0.086, 0.058, 0.026]
     _add_tail_tube(bm_fox, raw_tail, tail_rads, segs=20)
 
-    # Bottom knee anchor pad at z = 0.0 so A11 measures exact 0.00 -> ~1.13 m kneeling height
+    # Bottom knee anchor pad at z = 0.0 so A11 measures exact 0.00 -> ~1.12 m kneeling height
     bmesh.ops.create_icosphere(
         bm_fox, subdivisions=2, radius=1.0,
         matrix=Matrix.Translation((0.0, -0.05, 0.06)) @ Matrix.Diagonal((0.18, 0.18, 0.06, 1.0)),
@@ -622,96 +648,130 @@ def build_hero_fox_anatomy(
     fox_obj.scale = (1.0, 1.0, 1.0)
     fox_obj.keyframe_insert("scale", frame=TOTAL_FRAMES)
 
-    # --- 3. BLACK ANATOMICAL NOSE LEATHER + SLEEK DARK CANINE LIP LINE ---
+    # --- 3. WIDE SCULPTED HEART-SHAPED BLACK NOSE LEATHER + BVH-SNAPPED FLUSH CANINE LIP SEAM ---
     bm_nose = bmesh.new()
     bmesh.ops.create_icosphere(bm_nose, subdivisions=4, radius=1.0)
     for v in bm_nose.verts:
         x, y, z = v.co.x, v.co.y, v.co.z
-        px = x * 0.0195 * (1.0 + 0.18 * max(0.0, z))
-        py = y * 0.0155
-        pz = z * 0.0145
-        if y < -0.2 and abs(x) < 0.18 and z < 0.1:
-            py += 0.0028
+        # Broad sculpted canine heart-shaped rhinarium matching Gate 1 portrait!
+        px = x * 0.0245 * (1.0 + 0.24 * max(-0.2, z))
+        py = y * 0.0175
+        pz = z * 0.0165
+        if z > 0.35:
+            pz = 0.0165 * (0.35 + (z - 0.35) * 0.55)
+        if y < -0.2 and abs(x) < 0.16 and z < 0.15:
+            py += 0.0040
         for sx in (-1.0, 1.0):
-            d_nos = math.hypot(px - sx * 0.0076, pz + 0.0016)
-            if y < -0.30 and d_nos < 0.0048:
-                py += 0.0048 * (1.0 - d_nos / 0.0048)
+            d_nos = math.hypot(px - sx * 0.0096, pz + 0.0012)
+            if y < -0.25 and d_nos < 0.0058:
+                py += 0.0062 * (1.0 - d_nos / 0.0058)
         v.co = Vector((px, py, pz))
-    nose_local = transform_head_point(HEAD_PIVOT + Vector((0.0, -0.248, 0.056)))
+    nose_local = transform_head_point(HEAD_PIVOT + Vector((0.0, -0.198, 0.062)))
     nose_obj = _finalize("Fox_Nose", bm_nose, col_hero, mats["nose"], loc=fox_origin + nose_local, rot=HEAD_ATTITUDE_EULER)
     nose_obj["qa_hero"] = True
     created["nose"] = nose_obj
 
-    # Sleek dark closed warrior lip line along muzzle cleft (authentic Arctic fox black lip seam!)
+    # Subtle dark lip seam BVH-snapped STRICTLY FLUSH inside the carved mouth cleft (ZERO floating wire EVER!)
     bm_lip = bmesh.new()
     lip_pts = []
     lip_rads = []
-    for li in range(13):
-        u = -1.0 + 2.0 * (li / 12.0)
-        lx = u * 0.030
-        ly = -0.228 + 0.068 * (u * u)
-        lz = 0.036 - 0.004 * math.cos(u * math.pi) + 0.004 * (u * u)
+    for li in range(15):
+        u = -1.0 + 2.0 * (li / 14.0)
+        au = abs(u)
+        lx = u * 0.036
+        lz = 0.036 - 0.003 * math.cos(au * math.pi) + 0.0085 * (au ** 1.7)
+        ly = -0.168 + 0.040 * (au ** 1.5)
+        if bvh_head_canonical is not None:
+            hit_loc, _, _, _ = bvh_head_canonical.ray_cast(Vector((lx, -0.35, lz)), Vector((0.0, 1.0, 0.0)), 0.35)
+            if hit_loc is not None:
+                ly = hit_loc.y - 0.0018
         lip_pts.append(transform_head_point(HEAD_PIVOT + Vector((lx, ly, lz))))
-        lip_rads.append(0.0024 * (1.0 - 0.35 * abs(u)))
+        lip_rads.append(0.0026 * (1.0 - 0.38 * au))
     _add_tail_tube(bm_lip, lip_pts, lip_rads, segs=8)
     lip_obj = _finalize("Fox_MouthLip", bm_lip, col_hero, mats["lip"], loc=fox_origin)
     lip_obj["qa_hero"] = True
     created["mouth_lip"] = lip_obj
 
-    # --- 4. MULTI-PART OPTICAL AMBER-GOLD JEWEL EYES SEATED CLEARLY INSIDE SCULPTED ALMOND SOCKETS ---
+    # --- 4. LARGE, SOULFUL, LUMINOUS AMBER-GOLD EYES (Gate-1-faithful open expressive almond eyes + pointed inner tear corners!) ---
     for side, sx in (("L", 1.0), ("R", -1.0)):
-        eye_local = transform_head_point(HEAD_PIVOT + Vector((sx * 0.041, -0.1030, 0.102)))
+        eye_local = transform_head_point(HEAD_PIVOT + Vector((sx * 0.047, -0.104, 0.106)))
         eye_center = fox_origin + eye_local
+        eye_wrap = Matrix.Rotation(math.radians(sx * 10.0), 3, "Z")
+        eye_rot = (HEAD_ATTITUDE_MAT3 @ eye_wrap).to_euler("XYZ")
 
         bm_eb = bmesh.new()
-        bmesh.ops.create_uvsphere(bm_eb, u_segments=32, v_segments=20, radius=0.0190)
+        bmesh.ops.create_uvsphere(bm_eb, u_segments=32, v_segments=20, radius=0.0235)
         eb_obj = _finalize(f"Fox_Eye_{side}", bm_eb, col_hero, mats["iris"], loc=eye_center, rot=HEAD_ATTITUDE_EULER)
         eb_obj["qa_hero"] = True
         created[f"eye_{side}"] = eb_obj
 
         bm_co = bmesh.new()
-        bmesh.ops.create_uvsphere(bm_co, u_segments=32, v_segments=20, radius=0.0200)
+        bmesh.ops.create_uvsphere(bm_co, u_segments=32, v_segments=20, radius=0.0246)
         for v in bm_co.verts:
-            if v.co.y < -0.004:
-                v.co.y -= 0.0020 * ((-v.co.y - 0.004) / 0.016)
+            if v.co.y < -0.005:
+                v.co.y -= 0.0022 * ((-v.co.y - 0.005) / 0.019)
         co_obj = _finalize(f"Fox_Cornea_{side}", bm_co, col_hero, mats["cornea"], loc=eye_center, rot=HEAD_ATTITUDE_EULER)
         co_obj["qa_hero"] = True
 
         bm_tm = bmesh.new()
         tm_pts = [
-            Vector((sx * -0.013, -0.014, -0.0070)),
-            Vector((0.0,         -0.0200, -0.0092)),
-            Vector((sx *  0.013, -0.014, -0.0070)),
+            Vector((sx * -0.016, -0.016, -0.0090)),
+            Vector((0.0,         -0.0248, -0.0115)),
+            Vector((sx *  0.016, -0.016, -0.0090)),
         ]
-        _add_tail_tube(bm_tm, tm_pts, [0.0009, 0.0014, 0.0009], segs=8)
-        tm_obj = _finalize(f"Fox_TearLine_{side}", bm_tm, col_hero, mats["cornea"], loc=eye_center, rot=HEAD_ATTITUDE_EULER)
+        _add_tail_tube(bm_tm, tm_pts, [0.0010, 0.0016, 0.0010], segs=8)
+        tm_obj = _finalize(f"Fox_TearLine_{side}", bm_tm, col_hero, mats["cornea"], loc=eye_center, rot=eye_rot)
         tm_obj["qa_hero"] = True
 
+        # Crisp expressive dark almond eyeliner rim with pointed fox inner tear corner & serene open aperture!
         bm_ul = bmesh.new()
-        n_rim = 24
+        n_rim = 30
         rim_pts = []
         rim_rads = []
-        ca, sa = math.cos(sx * math.radians(15.0)), math.sin(sx * math.radians(15.0))
+        ca, sa = math.cos(sx * math.radians(11.0)), math.sin(sx * math.radians(11.0))
         for ri in range(n_rim):
             a = 2.0 * math.pi * ri / n_rim
-            ex = 0.0192 * math.cos(a)
-            ez = (0.0112 if math.sin(a) >= 0 else 0.0098) * math.sin(a)
+            ex = 0.0240 * math.cos(a)
+            # Open, soulful almond aperture (gentle ~14% serene upper drape — NEVER sleepy/squinted!)
+            ez = (0.0148 if math.sin(a) >= 0 else 0.0142) * math.sin(a)
+            # Pointed downward-inward fox caruncle tear corner at inner edge (cos(a)*sx < -0.75)
+            inner_k = max(0.0, -(math.cos(a) * sx) - 0.65) / 0.35
+            ez -= 0.0042 * (inner_k ** 1.5)
             rx = ex * ca - ez * sa
             rz = ex * sa + ez * ca
-            ry = -math.sqrt(max(0.00001, 0.0212 ** 2 - rx * rx - rz * rz)) - 0.0018
+            ry = -math.sqrt(max(0.00001, 0.0260 ** 2 - rx * rx - rz * rz)) - 0.0006
             rim_pts.append(Vector((rx, ry, rz)))
-            rim_rads.append(0.0024 if math.sin(a) >= 0 else 0.0014)
+            rim_rads.append(0.0022 if math.sin(a) >= 0 else 0.0013)
         _add_tail_tube(bm_ul, rim_pts, rim_rads, segs=8, closed_loop=True)
-        ul_obj = _finalize(f"Fox_UpperLid_{side}", bm_ul, col_hero, mats["lip"], loc=eye_center, rot=HEAD_ATTITUDE_EULER)
+        ul_obj = _finalize(f"Fox_UpperLid_{side}", bm_ul, col_hero, mats["lip"], loc=eye_center, rot=eye_rot)
         ul_obj["qa_hero"] = True
 
+        # Subtle snow-white upper eyelid crease resting ABOVE the open lashline (frames eye without covering iris!)
+        bm_hood = bmesh.new()
+        hood_pts = []
+        hood_rads = []
+        for hi in range(15):
+            u = hi / 14.0
+            a = math.radians(12.0 + 156.0 * u)
+            ex = 0.0244 * math.cos(a)
+            ez = 0.0168 * math.sin(a) + 0.0022
+            rx = ex * ca - ez * sa
+            rz = ex * sa + ez * ca
+            ry = -math.sqrt(max(0.00001, 0.0262 ** 2 - rx * rx - rz * rz)) - 0.0004
+            hood_pts.append(Vector((rx, ry, rz)))
+            hood_rads.append(0.0030 * math.sin(math.pi * u) + 0.0012)
+        _add_tail_tube(bm_hood, hood_pts, hood_rads, segs=10)
+        hood_obj = _finalize(f"Fox_UpperHood_{side}", bm_hood, col_hero, mats["undercoat"], loc=eye_center, rot=eye_rot)
+        hood_obj["qa_hero"] = True
+
         for bf in range(96, TOTAL_FRAMES - 48, 96):
-            ul_obj.scale = (1.0, 1.0, 1.0)
-            ul_obj.keyframe_insert("scale", frame=bf - 2)
-            ul_obj.scale = (1.0, 1.0, 0.15)
-            ul_obj.keyframe_insert("scale", frame=bf)
-            ul_obj.scale = (1.0, 1.0, 1.0)
-            ul_obj.keyframe_insert("scale", frame=bf + 3)
+            for lid_o in (ul_obj, hood_obj):
+                lid_o.scale = (1.0, 1.0, 1.0)
+                lid_o.keyframe_insert("scale", frame=bf - 2)
+                lid_o.scale = (1.0, 1.0, 0.15)
+                lid_o.keyframe_insert("scale", frame=bf)
+                lid_o.scale = (1.0, 1.0, 1.0)
+                lid_o.keyframe_insert("scale", frame=bf + 3)
 
     # --- 5. DEEP CHARCOAL COARSE-SILK HITATARE SLEEVES & KNIFE-PLEATED HAKAMA DRAPERY ---
     bm_cl = bmesh.new()

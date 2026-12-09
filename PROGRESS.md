@@ -1,11 +1,20 @@
 # Production Progress Log
 
 ## Next action
-1. Dispatch 20-job parallel GitHub Actions burst (`gate2_seasons` 8 shards + `gate2_orbit` 4 shards + `gate3_lookdev` 8 shards) on **Hero Fox v7.1 + Hyper-Real Environment v2.1** (`A8, A9 (0.00% fur inside armor, 0 overlaps), A10, A11, A14` verified 100% PASS locally).
-2. Download Gate 2 & Gate 3 artifacts, verify Layer A/EXR PASS (including `a2_exr_fireflies.json` and visual `qa_uv_checker_env`), update `progress_snapshot.md`, and run Fresh Independent Critics to tag **`gate-2`** and **`gate-3`**.
+1. Await user review of **Hero Fox v8.7** comparison gallery (`fox_v8_pictures.md` + `fox_v8_contact_sheet.png`, `A8, A9 (0.0% fur inside armor, 0 overlaps), A10, A11 (1.131 m), A14` verified 100% PASS locally).
+2. Upon approval, dispatch the 20-job parallel GitHub Actions burst (`gate2_seasons` 8 shards + `gate2_orbit` 4 shards + `gate3_lookdev` 8 shards), verify Layer A/EXR PASS (including `a2_exr_fireflies.json` and visual `qa_uv_checker_env`), and run Fresh Independent Critics to tag **`gate-2`** and **`gate-3`**.
 3. Continue autonomously through **Gate 4** (`gate4_effects` `step=1` @ 48 spp + static mask `A4 >= 0.99`), **Gate 5** (`gate5_transitions`), **Gate 6** (`bench.yml` + full preview), and **Gate 7** (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
 
 Chronological log of completed tasks, commits, and gate outcomes.
+
+## 2026-12-09 — Hero Fox v8.7 Head & Facial Character Redesign (Verified `A8–A14` PASS, `0.0%` A9!)
+- **Reference-Guided 3D Head & Expression Redesign (`scene/fox_anatomy.py`, `scene/fox_fur.py`, `scene/fox_armor.py`):**
+  - Studied real online 3D animated fox character sculpts alongside our approved Gate 1 face portrait (no copyrighted reference images committed; zero new concept images generated).
+  - **Sculpted facial anatomy & personality:** Re-proportioned head to a fuller, warmer Arctic fox / kitsune silhouette (`HEAD_PIVOT.z = 0.852`) with a shorter, broader sculptural canine muzzle, clear concave nasal stop, plump split whisker cushions, solid rounded furry chin, BVH-snapped serene smile seam (zero floating lip wire), broad plush softly rounded-tip Arctic fox ears with subtle healed left-ear battle nick, and an isotropic `subdivisions=4` neck base (eliminating vertical cone-slat fur banding).
+  - **Soulful jewel-like amber eyes:** Enlarged wide-set almond eyes (`r = 0.0235 m`, `x = ±0.047 m`) with pointed downward inner tear corners, 10° skull-hugging eyelids, luminous gold-amber radial iris, deep fox-natural espresso limbal border (eliminating side-eye white sclera crescents), and crisp wet corneal catchlights.
+  - **100% outward-lifted facial fur (`_tangent_comb`):** Replaced inward-pointing forehead/muzzle vectors with surface tangent-plane projection (`_tangent_comb`) + randomized triangle clump-guide sampling across `64,000` Huang 3D Hair Curves, completely eliminating bald forehead/bridge patches and peppery muzzle speckles.
+  - **Natural V-shaped chest mane & open-V crimson collar:** Reshaped `Armor_Vermilion_Silk` into a fitted open-V samurai *eri* neckline and added per-strand 3D volumetric ruff loft so the feathery snow-white chest mane drapes naturally over the crimson lapels right above the aged-brass Fox+Sakura *mon*.
+- **Local verification (`build/scene_v8_7.blend`, `build/qa_v8_7.json`):** `A8: PASS`, `A9: PASS (0 armor-body overlaps, 0.0% fur inside armor across 7,158 checked points!)`, `A10: PASS`, `A11: PASS (Fox_Hero = 1.1312 m, 1.64% error)`, `A14: PASS`. Saved comparison previews `show_fox_v8_7_closeup.png`, `show_fox_v8_7_medium.png`, `fox_v8_contact_sheet.png`, and `fox_v8_pictures.md`.
 
 ## 2026-12-09 — Hero Fox v7.1 ("Kitsune Ronin") + Hyper-Real Environment v2.1 Pre-Render Overhaul (Verified `A8–A14` PASS!)
 - **Creative Character Redesign (`scene/fox_anatomy.py`, `scene/fox_fur.py`, `scene/fox_armor.py`):**

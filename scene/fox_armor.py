@@ -364,27 +364,28 @@ def build_edo_armor_and_props(
         _add_lacing_stitch(bm_ver, knot_c, knot_c + Vector((sx * 0.008, -0.008, -0.042)), radius=0.0030, segs=6)
         _add_lacing_stitch(bm_ver, knot_c, knot_c + Vector((-sx * 0.006, -0.007, -0.036)), radius=0.0028, segs=6)
 
-    # --- 1b. DRAPED WEATHERED SHINTO-VERMILION SILK COLLAR SCARF (ERI / NODOWA) AT NECKLINE (strictly >22 mm clear of Fox_Hero neck!) ---
-    # Inner wrapped silk collar layers sitting neatly between upper brass rim & cascading white fox mane!
-    for layer_i, (z0, z1, rx0, ry0, rx1, ry1) in enumerate((
-        (0.746, 0.788, 0.162, 0.136, 0.148, 0.124),
-        (0.768, 0.806, 0.146, 0.124, 0.134, 0.114),
-    )):
-        _add_curved_plate(
-            bm_ver, z0, z1, rx0, ry0, rx1, ry1,
-            math.radians(-172), math.radians(172),
-            thickness=0.010, segs=32, y_center=-0.018,
-        )
-    # Crossed V-folded samurai collar lapels framing the front throat beneath his ruff!
+    # --- 1b. DRAPED WEATHERED SHINTO-VERMILION SILK COLLAR SCARF (ERI / NODOWA) AT NECKLINE (strictly >28 mm clear of slender v8 neck!) ---
+    # Fitted high back/side samurai scarf collar with crisp open front V-window so the white V-shaped chest mane drapes cleanly forward!
+    _add_curved_plate(
+        bm_ver, 0.746, 0.786, 0.148, 0.124, 0.134, 0.112,
+        math.radians(-64), math.radians(244),
+        thickness=0.010, segs=32, y_center=-0.014,
+    )
+    _add_curved_plate(
+        bm_ver, 0.768, 0.804, 0.132, 0.112, 0.120, 0.102,
+        math.radians(-58), math.radians(238),
+        thickness=0.009, segs=30, y_center=-0.014,
+    )
+    # Crossed V-folded samurai eri lapels framing the fox's slender throat & pointed white V-chest mane!
     for sx in (-1.0, 1.0):
         l_pts = [
-            Vector((sx * 0.098, -0.102, 0.808)),
-            Vector((sx * 0.068, -0.138, 0.784)),
-            Vector((sx * 0.022, -0.154, 0.760)),
-            Vector((-sx * 0.024, -0.156, 0.746)),
+            Vector((sx * 0.088, -0.092, 0.802)),
+            Vector((sx * 0.058, -0.126, 0.778)),
+            Vector((sx * 0.020, -0.142, 0.758)),
+            Vector((-sx * 0.018, -0.145, 0.746)),
         ]
         for k in range(len(l_pts) - 1):
-            _add_lacing_stitch(bm_ver, l_pts[k], l_pts[k + 1], radius=0.0125, segs=10)
+            _add_lacing_stitch(bm_ver, l_pts[k], l_pts[k + 1], radius=0.0115, segs=10)
 
     # --- 2. HEROIC CIRCULAR FRAMED AGED-BRASS FOX + CHERRY BLOSSOM MON ON UPPER CHEST MUNAITA ---
     mon_c = Vector((0.0, -0.160, 0.700))
