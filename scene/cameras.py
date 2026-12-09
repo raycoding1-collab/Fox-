@@ -54,17 +54,17 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
     # Seamless loop: frame 1 == frame TOTAL_FRAMES + 1 (exact periodic trig path around the island)
     target_empty = bpy.data.objects.new("Orbit_Focus_Target", None)
     target_empty.empty_display_type = "PLAIN_AXES"
-    target_empty.location = Vector((0.0, -0.25, 1.32))
+    target_empty.location = Vector((0.0, -0.10, 1.82))
     collection.objects.link(target_empty)
 
     orb_data = bpy.data.cameras.new("cam_orbit_main")
-    orb_data.lens = 35.0
+    orb_data.lens = 30.0
     orb_data.sensor_width = 36.0
     orb_data.clip_start = 0.05
     orb_data.clip_end = 2500.0
     orb_data.dof.use_dof = True
     orb_data.dof.focus_object = target_empty
-    orb_data.dof.aperture_fstop = 3.5
+    orb_data.dof.aperture_fstop = 4.0
 
     orb_obj = bpy.data.objects.new("cam_orbit_main", orb_data)
     collection.objects.link(orb_obj)
@@ -76,7 +76,7 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
     trk.up_axis = "UP_Y"
 
     # Frame-pure periodic orbital trajectory (starting at front-3/4 angle -68 deg, sweeping 360 deg cleanly)
-    # Smoothly lifts & widens around the NW cherry trunk azimuth (~150 deg) so the trunk NEVER occludes the fox!
+    # Smoothly lifts & widens around the NW cherry trunk azimuth (~150 deg) so trunk NEVER occludes fox & crown stays uncropped!
     n_keys = 72
     trunk_az = math.radians(150.0)
     for ki in range(n_keys + 1):
@@ -85,8 +85,8 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
         ang = math.radians(-68.0) + 2.0 * math.pi * u
         d_ang = math.atan2(math.sin(ang - trunk_az), math.cos(ang - trunk_az))
         trunk_clear = math.exp(-((d_ang / 0.65) ** 2))
-        radius = 8.4 - 1.1 * math.sin(4.0 * math.pi * u) + 3.4 * trunk_clear
-        height = 1.92 + 0.42 * math.cos(2.0 * math.pi * u) + 3.25 * trunk_clear
+        radius = 9.4 - 0.9 * math.sin(4.0 * math.pi * u) + 3.6 * trunk_clear
+        height = 2.08 + 0.42 * math.cos(2.0 * math.pi * u) + 3.15 * trunk_clear
         orb_obj.location = Vector((radius * math.cos(ang), radius * math.sin(ang), height))
         orb_obj.keyframe_insert("location", frame=frame)
 

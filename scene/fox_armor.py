@@ -37,41 +37,39 @@ def _make_armor_materials() -> dict[str, bpy.types.Material]:
     noise_wear.inputs["Detail"].default_value = 8.0
     nt.links.new(geom.outputs["Position"], noise_wear.inputs["Vector"])
 
-    # Deep glossy-satin BLACK urushi lacquer across plates, with subtle micro-scuff dark-bronze wear patches (no brown-plate Pointiness wash!)
+    # Deep glossy-satin BLACK urushi lacquer across plates, with subtle micro-scuff dark-bronze wear patches (no washed-out grey!)
     wear_ramp = nt.nodes.new("ShaderNodeValToRGB")
     wear_ramp.color_ramp.elements[0].position = 0.0
-    wear_ramp.color_ramp.elements[0].color = (0.022, 0.021, 0.023, 1.0)  # deep black urushi lacquer (>= 0.02 A10!)
-    e_mid = wear_ramp.color_ramp.elements.new(0.76)
-    e_mid.color = (0.026, 0.024, 0.025, 1.0)  # near-black satin lacquer
-    wear_ramp.color_ramp.elements[2].position = 0.92
-    wear_ramp.color_ramp.elements[2].color = (0.068, 0.044, 0.026, 1.0)  # subtle weathered bronze-brown micro-rub
+    wear_ramp.color_ramp.elements[0].color = (0.022, 0.022, 0.023, 1.0)  # deep jet-black urushi lacquer (>= 0.02 A10!)
+    e_mid = wear_ramp.color_ramp.elements.new(0.80)
+    e_mid.color = (0.023, 0.022, 0.023, 1.0)
+    wear_ramp.color_ramp.elements[2].position = 0.94
+    wear_ramp.color_ramp.elements[2].color = (0.062, 0.040, 0.024, 1.0)  # subtle weathered bronze-brown edge rub
     nt.links.new(noise_wear.outputs["Fac"], wear_ramp.inputs["Fac"])
     nt.links.new(wear_ramp.outputs["Color"], bsdf.inputs["Base Color"])
 
-    # Roughness variation + glossy clear urushi lacquer coat
     r_map = nt.nodes.new("ShaderNodeMapRange")
     r_map.inputs["From Min"].default_value = 0.2
     r_map.inputs["From Max"].default_value = 0.8
     r_map.inputs["To Min"].default_value = 0.14
-    r_map.inputs["To Max"].default_value = 0.30
+    r_map.inputs["To Max"].default_value = 0.28
     nt.links.new(noise_wear.outputs["Fac"], r_map.inputs["Value"])
     nt.links.new(r_map.outputs["Result"], bsdf.inputs["Roughness"])
-    bsdf.inputs["Coat Weight"].default_value = 0.85
-    bsdf.inputs["Coat Roughness"].default_value = 0.10
+    bsdf.inputs["Coat Weight"].default_value = 0.82
+    bsdf.inputs["Coat Roughness"].default_value = 0.09
 
-    # Fine anisotropic micro-scratches bump
     scratch = nt.nodes.new("ShaderNodeTexNoise")
     scratch.inputs["Scale"].default_value = 140.0
     scratch.inputs["Detail"].default_value = 10.0
     nt.links.new(geom.outputs["Position"], scratch.inputs["Vector"])
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.06
-    bump.inputs["Distance"].default_value = 0.002
+    bump.inputs["Strength"].default_value = 0.05
+    bump.inputs["Distance"].default_value = 0.0018
     nt.links.new(scratch.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     mats["lacquer"] = mat_lac
 
-    # 2. Deep Indigo Braided Silk Odoshi Lacing (visible woven fiber texture, matte-satin silk sheen)
+    # 2. Deep Indigo Braided Silk Odoshi Lacing (rich royal Edo indigo weave — never pale dusty blue!)
     mat_ind = bpy.data.materials.get("Mat_IndigoOdoshi") or bpy.data.materials.new("Mat_IndigoOdoshi")
     nt_i = mat_ind.node_tree
     nt_i.nodes.clear()
@@ -83,22 +81,22 @@ def _make_armor_materials() -> dict[str, bpy.types.Material]:
     weave = nt_i.nodes.new("ShaderNodeTexWave")
     weave.wave_type = "BANDS"
     weave.bands_direction = "DIAGONAL"
-    weave.inputs["Scale"].default_value = 95.0
+    weave.inputs["Scale"].default_value = 110.0
     weave.inputs["Distortion"].default_value = 2.5
     weave.inputs["Detail"].default_value = 6.0
     nt_i.links.new(gi.outputs["Position"], weave.inputs["Vector"])
 
     ri = nt_i.nodes.new("ShaderNodeValToRGB")
-    ri.color_ramp.elements[0].color = (0.026, 0.036, 0.095, 1.0)  # deep indigo shadow (>=0.02 A10)
-    ri.color_ramp.elements[1].color = (0.058, 0.085, 0.215, 1.0)  # woven silk highlight
+    ri.color_ramp.elements[0].color = (0.022, 0.028, 0.072, 1.0)  # deep Edo aizome indigo (>=0.02 A10)
+    ri.color_ramp.elements[1].color = (0.042, 0.062, 0.165, 1.0)  # woven silk thread highlight
     nt_i.links.new(weave.outputs["Fac"], ri.inputs["Fac"])
     nt_i.links.new(ri.outputs["Color"], bsdf_i.inputs["Base Color"])
-    bsdf_i.inputs["Roughness"].default_value = 0.62
+    bsdf_i.inputs["Roughness"].default_value = 0.66
     if "Sheen Weight" in bsdf_i.inputs:
-        bsdf_i.inputs["Sheen Weight"].default_value = 0.55
-        bsdf_i.inputs["Sheen Roughness"].default_value = 0.45
+        bsdf_i.inputs["Sheen Weight"].default_value = 0.32
+        bsdf_i.inputs["Sheen Roughness"].default_value = 0.50
     bi = nt_i.nodes.new("ShaderNodeBump")
-    bi.inputs["Strength"].default_value = 0.35
+    bi.inputs["Strength"].default_value = 0.42
     bi.inputs["Distance"].default_value = 0.0025
     nt_i.links.new(weave.outputs["Fac"], bi.inputs["Height"])
     nt_i.links.new(bi.outputs["Normal"], bsdf_i.inputs["Normal"])
@@ -125,8 +123,8 @@ def _make_armor_materials() -> dict[str, bpy.types.Material]:
     nt_b.links.new(rb.outputs["Color"], bsdf_b.inputs["Base Color"])
     bsdf_b.inputs["Metallic"].default_value = 0.90
     rmb = nt_b.nodes.new("ShaderNodeMapRange")
-    rmb.inputs["To Min"].default_value = 0.32
-    rmb.inputs["To Max"].default_value = 0.58
+    rmb.inputs["To Min"].default_value = 0.30
+    rmb.inputs["To Max"].default_value = 0.54
     nt_b.links.new(nb.outputs["Fac"], rmb.inputs["Value"])
     nt_b.links.new(rmb.outputs["Result"], bsdf_b.inputs["Roughness"])
     mats["brass"] = mat_br
@@ -145,7 +143,7 @@ def _add_curved_plate(
     ang_start: float,
     ang_end: float,
     thickness: float = 0.010,
-    segs: int = 16,
+    segs: int = 24,
     y_center: float = 0.0,
 ) -> None:
     """Create a closed manifold curved armor plate arc (elliptical shell with outer & inner walls + beveled caps)."""
@@ -160,15 +158,10 @@ def _add_curved_plate(
         inner_top.append(bm.verts.new(((rx1 - thickness) * ca, y_center + (ry1 - thickness) * sa, z1)))
 
     for i in range(segs):
-        # Outer surface
         bm.faces.new((outer_bot[i], outer_bot[i + 1], outer_top[i + 1], outer_top[i]))
-        # Inner surface
         bm.faces.new((inner_bot[i + 1], inner_bot[i], inner_top[i], inner_top[i + 1]))
-        # Top rim
         bm.faces.new((outer_top[i], outer_top[i + 1], inner_top[i + 1], inner_top[i]))
-        # Bottom rim
         bm.faces.new((inner_bot[i], inner_bot[i + 1], outer_bot[i + 1], outer_bot[i]))
-    # Left & right end caps
     bm.faces.new((inner_bot[0], outer_bot[0], outer_top[0], inner_top[0]))
     bm.faces.new((outer_bot[-1], inner_bot[-1], inner_top[-1], outer_top[-1]))
 
@@ -225,7 +218,7 @@ def build_edo_armor_and_props(
     kabuto_stone_top: Vector,
     katana_ground_pos: Vector,
 ) -> dict[str, bpy.types.Object]:
-    """Build complete Edo do-maru armor, indigo odoshi lacing, brass mon, animated Iaido katana, and kabuto."""
+    """Build complete Edo do-maru armor, dense indigo odoshi lacing, framed brass mon, animated Iaido katana, and kabuto."""
     mats = _make_armor_materials()
     created = {}
 
@@ -233,119 +226,135 @@ def build_edo_armor_and_props(
     bm_ind = bmesh.new()
     bm_br = bmesh.new()
 
-    # --- 1. DO-MARU CUIRASS (6 overlapping curved lamellar horizontal tiers, z = 0.34 -> 0.72 local) ---
+    # --- 1. DO-MARU CUIRASS (6 overlapping smooth curved lamellar horizontal tiers + dense kebiki-odoshi lacing!) ---
     n_tiers = 6
     z_bot_cuirass = 0.34
     tier_h = 0.056
     for ti in range(n_tiers):
         z0 = z_bot_cuirass + ti * (tier_h - 0.006)
         z1 = z0 + tier_h
-        flare = 1.0 + 0.05 * math.sin(math.pi * ti / max(1, n_tiers - 1))
-        rx_b = 0.215 * flare
-        ry_b = 0.168 * flare
-        rx_t = 0.210 * flare
-        ry_t = 0.163 * flare
-        _add_curved_plate(bm_lac, z0, z1, rx_b, ry_b, rx_t, ry_t, math.radians(-168), math.radians(-12), thickness=0.011, segs=22)
-        _add_curved_plate(bm_lac, z0, z1, rx_b, ry_b, rx_t, ry_t, math.radians(12), math.radians(168), thickness=0.011, segs=22)
+        # Authentic stepped outer overlap on lower rim of each lamellar kozane tier!
+        flare = 1.0 + 0.055 * math.sin(math.pi * ti / max(1, n_tiers - 1))
+        rx_b = (0.214 + 0.005) * flare
+        ry_b = (0.168 + 0.005) * flare
+        rx_t = 0.207 * flare
+        ry_t = 0.161 * flare
+        _add_curved_plate(bm_lac, z0, z1, rx_b, ry_b, rx_t, ry_t, math.radians(-168), math.radians(-12), thickness=0.011, segs=32)
+        _add_curved_plate(bm_lac, z0, z1, rx_b, ry_b, rx_t, ry_t, math.radians(12), math.radians(168), thickness=0.011, segs=32)
 
+        # Dense horizontal rows of authentic twin-strand indigo silk odoshi lacing across every lamellar overlap!
         if ti < n_tiers - 1:
-            for arc_angles in (
-                [math.radians(a) for a in (-145, -122, -98, -82, -58, -35)],
-                [math.radians(a) for a in (35, 58, 82, 98, 122, 145)],
-            ):
-                for a in arc_angles:
-                    for da in (-0.032, 0.032):
+            for deg_list in (range(-154, -22, 13), range(26, 158, 13)):
+                for deg in deg_list:
+                    a = math.radians(deg)
+                    for da in (-0.026, 0.026):
                         aa = a + da
-                        r_out_x = rx_b + 0.004
-                        r_out_y = ry_b + 0.004
-                        p0 = Vector((r_out_x * math.cos(aa), r_out_y * math.sin(aa), z0 + 0.012))
-                        p1 = Vector((r_out_x * math.cos(aa), r_out_y * math.sin(aa), z1 + 0.014))
-                        _add_lacing_stitch(bm_ind, p0, p1, radius=0.0042)
+                        p0 = Vector(((rx_b + 0.0025) * math.cos(aa), (ry_b + 0.0025) * math.sin(aa), z0 + 0.010))
+                        p1 = Vector(((rx_t + 0.0045) * math.cos(aa), (ry_t + 0.0045) * math.sin(aa), z1 + 0.012))
+                        _add_lacing_stitch(bm_ind, p0, p1, radius=0.0036)
 
     # Upper chest Munaita plate + brass border trim + back Oshitsuke plate
-    _add_curved_plate(bm_lac, 0.645, 0.755, 0.205, 0.160, 0.185, 0.148, math.radians(-142), math.radians(-38), thickness=0.012, segs=18)
-    _add_curved_plate(bm_br, 0.746, 0.760, 0.189, 0.152, 0.187, 0.150, math.radians(-143), math.radians(-37), thickness=0.014, segs=18)
-    _add_curved_plate(bm_lac, 0.645, 0.755, 0.205, 0.160, 0.185, 0.148, math.radians(38), math.radians(142), thickness=0.012, segs=18)
-    _add_curved_plate(bm_br, 0.746, 0.760, 0.189, 0.152, 0.187, 0.150, math.radians(37), math.radians(143), thickness=0.014, segs=18)
+    _add_curved_plate(bm_lac, 0.642, 0.758, 0.206, 0.162, 0.186, 0.148, math.radians(-144), math.radians(-36), thickness=0.012, segs=28)
+    _add_curved_plate(bm_br, 0.748, 0.762, 0.190, 0.152, 0.188, 0.150, math.radians(-145), math.radians(-35), thickness=0.014, segs=28)
+    _add_curved_plate(bm_br, 0.640, 0.648, 0.210, 0.165, 0.209, 0.164, math.radians(-145), math.radians(-35), thickness=0.012, segs=28)
+    _add_curved_plate(bm_lac, 0.642, 0.758, 0.206, 0.162, 0.186, 0.148, math.radians(36), math.radians(144), thickness=0.012, segs=28)
+    _add_curved_plate(bm_br, 0.748, 0.762, 0.190, 0.152, 0.188, 0.150, math.radians(35), math.radians(145), thickness=0.014, segs=28)
 
-    # Twin indigo Watagami shoulder straps + brass lacing rings
+    # Twin indigo Watagami shoulder straps + aged-brass lacing rings
     for sx in (-1.0, 1.0):
         pts = [
-            Vector((sx * 0.115, -0.135, 0.750)),
-            Vector((sx * 0.125, -0.055, 0.805)),
-            Vector((sx * 0.125,  0.055, 0.805)),
-            Vector((sx * 0.115,  0.135, 0.750)),
+            Vector((sx * 0.115, -0.135, 0.752)),
+            Vector((sx * 0.125, -0.055, 0.808)),
+            Vector((sx * 0.125,  0.055, 0.808)),
+            Vector((sx * 0.115,  0.135, 0.752)),
         ]
         for k in range(len(pts) - 1):
             _add_lacing_stitch(bm_ind, pts[k], pts[k + 1], radius=0.013)
         bmesh.ops.create_icosphere(
-            bm_br, subdivisions=2, radius=0.012,
-            matrix=Matrix.Translation((sx * 0.112, -0.146, 0.745)) @ Matrix.Diagonal((1.0, 0.5, 1.0, 1.0)),
+            bm_br, subdivisions=2, radius=0.013,
+            matrix=Matrix.Translation((sx * 0.112, -0.148, 0.746)) @ Matrix.Diagonal((1.0, 0.5, 1.0, 1.0)),
         )
 
-    # --- 2. SCULPTED AGED-BRASS FOX + CHERRY BLOSSOM MON ON UPPER CHEST MUNAITA ---
-    fox_mon_c = Vector((-0.024, -0.157, 0.706))
+    # --- 2. HEROIC CIRCULAR FRAMED AGED-BRASS FOX + CHERRY BLOSSOM MON ON UPPER CHEST MUNAITA ---
+    mon_c = Vector((0.0, -0.159, 0.702))
+    # Circular heraldic brass outer maru-ni ring (r = 0.032 m)
+    n_ring = 24
+    for ri in range(n_ring):
+        a0 = 2.0 * math.pi * ri / n_ring
+        a1 = 2.0 * math.pi * ((ri + 1) % n_ring) / n_ring
+        p0 = mon_c + Vector((0.032 * math.cos(a0), 0.002 * abs(math.cos(a0)), 0.032 * math.sin(a0)))
+        p1 = mon_c + Vector((0.032 * math.cos(a1), 0.002 * abs(math.cos(a1)), 0.032 * math.sin(a1)))
+        _add_lacing_stitch(bm_br, p0, p1, radius=0.0026)
+    # Stylized heraldic Fox Head (left inside ring)
+    fox_mon_c = mon_c + Vector((-0.012, -0.001, -0.002))
     bmesh.ops.create_cone(
-        bm_br, cap_ends=True, cap_tris=False, segments=6, radius1=0.014, radius2=0.002, depth=0.022,
+        bm_br, cap_ends=True, cap_tris=False, segments=6, radius1=0.011, radius2=0.002, depth=0.019,
         matrix=Matrix.Translation(fox_mon_c) @ Matrix.Rotation(math.radians(180), 4, "X") @ Matrix.Diagonal((1.0, 0.35, 1.0, 1.0)),
     )
     for esx in (-1.0, 1.0):
         bmesh.ops.create_cone(
-            bm_br, cap_ends=True, cap_tris=False, segments=4, radius1=0.005, radius2=0.001, depth=0.012,
-            matrix=Matrix.Translation(fox_mon_c + Vector((esx * 0.008, 0.0, 0.012))) @ Matrix.Diagonal((1.0, 0.35, 1.0, 1.0)),
+            bm_br, cap_ends=True, cap_tris=False, segments=4, radius1=0.0045, radius2=0.001, depth=0.011,
+            matrix=Matrix.Translation(fox_mon_c + Vector((esx * 0.0068, 0.0, 0.010))) @ Matrix.Diagonal((1.0, 0.35, 1.0, 1.0)),
         )
-    sak_mon_c = Vector((0.024, -0.157, 0.706))
+    # Stylized 5-Petal Cherry Blossom (right inside ring)
+    sak_mon_c = mon_c + Vector((0.013, -0.001, 0.001))
     bmesh.ops.create_icosphere(
-        bm_br, subdivisions=2, radius=0.005,
+        bm_br, subdivisions=2, radius=0.004,
         matrix=Matrix.Translation(sak_mon_c) @ Matrix.Diagonal((1.0, 0.4, 1.0, 1.0)),
     )
     for pi in range(5):
         pa = math.radians(90 + pi * 72)
-        p_off = Vector((0.010 * math.cos(pa), 0.0, 0.010 * math.sin(pa)))
+        p_off = Vector((0.0085 * math.cos(pa), 0.0, 0.0085 * math.sin(pa)))
         bmesh.ops.create_icosphere(
-            bm_br, subdivisions=2, radius=0.0065,
+            bm_br, subdivisions=2, radius=0.0052,
             matrix=Matrix.Translation(sak_mon_c + p_off) @ Matrix.Diagonal((1.0, 0.35, 1.0, 1.0)),
         )
 
     # --- 3. BRAIDED INDIGO SILK OBI WAIST SASH (z = 0.31 -> 0.355) ---
     n_obi = 32
-    for row_z in (0.320, 0.336, 0.350):
+    for row_z in (0.318, 0.335, 0.351):
         for i in range(n_obi):
             a0 = 2.0 * math.pi * i / n_obi
             a1 = 2.0 * math.pi * ((i + 1) % n_obi) / n_obi
-            p0 = Vector((0.228 * math.cos(a0), 0.178 * math.sin(a0), row_z))
-            p1 = Vector((0.228 * math.cos(a1), 0.178 * math.sin(a1), row_z))
-            _add_lacing_stitch(bm_ind, p0, p1, radius=0.009)
+            p0 = Vector((0.232 * math.cos(a0), 0.180 * math.sin(a0), row_z))
+            p1 = Vector((0.232 * math.cos(a1), 0.180 * math.sin(a1), row_z))
+            _add_lacing_stitch(bm_ind, p0, p1, radius=0.0095)
 
-    # --- 4. SIX-TIER CURVED SODE SHOULDER GUARDS (matching Gate 1 Option A turnaround!) ---
+    # --- 4. SIX-TIER CURVED ARCHING SODE SHOULDER GUARDS (hugging upper arms naturally — NEVER flat cubes!) ---
     for sx in (-1.0, 1.0):
         for si in range(6):
-            sz0 = 0.755 - si * 0.039
-            sz1 = sz0 + 0.043
-            x_out = sx * (0.255 + si * 0.011)
-            mat_p = (
-                Matrix.Translation((x_out, 0.0, 0.5 * (sz0 + sz1)))
-                @ Matrix.Rotation(math.radians(sx * -14.0), 4, "Y")
-                @ Matrix.Diagonal((0.014, 0.165 - si * 0.003, 0.043, 1.0))
+            sz0 = 0.748 - si * 0.039
+            sz1 = sz0 + 0.044
+            # Curved elliptical arc wrapping around the outer shoulder (0 deg for +X, 180 deg for -X)!
+            a_mid = 0.0 if sx > 0 else math.pi
+            a_span = math.radians(40.0 - si * 1.2)
+            rx_s0 = 0.258 + si * 0.013
+            ry_s0 = 0.155 + si * 0.004
+            rx_s1 = 0.250 + si * 0.013
+            ry_s1 = 0.150 + si * 0.004
+            _add_curved_plate(
+                bm_lac, sz0, sz1,
+                rx_s0, ry_s0, rx_s1, ry_s1,
+                a_mid - a_span, a_mid + a_span,
+                thickness=0.010, segs=14, y_center=-0.015,
             )
-            bmesh.ops.create_cube(bm_lac, size=1.0, matrix=mat_p)
             if si == 0 or si == 5:
-                bmesh.ops.create_cube(
-                    bm_br, size=1.0,
-                    matrix=Matrix.Translation((x_out + sx * 0.002, 0.0, sz0 if si == 5 else sz1))
-                    @ Matrix.Rotation(math.radians(sx * -14.0), 4, "Y")
-                    @ Matrix.Diagonal((0.016, 0.168 - si * 0.003, 0.007, 1.0)),
+                zb = sz1 - 0.005 if si == 0 else sz0
+                _add_curved_plate(
+                    bm_br, zb, zb + 0.007,
+                    rx_s0 + 0.002, ry_s0 + 0.002, rx_s1 + 0.002, ry_s1 + 0.002,
+                    a_mid - a_span, a_mid + a_span,
+                    thickness=0.011, segs=14, y_center=-0.015,
                 )
             if si < 5:
-                for ly in (-0.052, 0.0, 0.052):
-                    _add_lacing_stitch(
-                        bm_ind,
-                        Vector((x_out + sx * 0.010, ly, sz0 - 0.014)),
-                        Vector((x_out + sx * 0.008, ly, sz0 + 0.016)),
-                        radius=0.0040,
-                    )
+                for frac in (-0.65, -0.22, 0.22, 0.65):
+                    aa = a_mid + a_span * frac
+                    for da in (-0.03, 0.03):
+                        p_top = Vector(((rx_s1 + 0.003) * math.cos(aa + da), -0.015 + (ry_s1 + 0.003) * math.sin(aa + da), sz0 + 0.014))
+                        p_bot = Vector(((rx_s0 + 0.005) * math.cos(aa + da), -0.015 + (ry_s0 + 0.005) * math.sin(aa + da), sz0 - 0.016))
+                        _add_lacing_stitch(bm_ind, p_top, p_bot, radius=0.0034)
 
-    # --- 5. FOUR-TIER KUSAZURI WAIST TASSETS ---
+    # --- 5. FOUR-TIER KUSAZURI WAIST TASSETS (dense indigo lacing + brass bottom trim) ---
     tasset_panels = [
         (-112, -68),
         (-160, -124),
@@ -359,26 +368,34 @@ def build_edo_armor_and_props(
             kz1 = 0.305 - ki * 0.042
             kz0 = kz1 - 0.044
             flare = 0.025 * ki
-            rx_k = 0.255 + flare
-            ry_k = 0.210 + flare * 1.15
+            rx_k = 0.258 + flare
+            ry_k = 0.212 + flare * 1.15
             _add_curved_plate(
                 bm_lac, kz0, kz1,
                 rx_k + 0.012, ry_k + 0.014, rx_k, ry_k,
                 math.radians(a0_deg), math.radians(a1_deg),
-                thickness=0.009, segs=8,
+                thickness=0.009, segs=12,
             )
-            for frac in (0.25, 0.50, 0.75):
+            if ki == panel_tiers - 1:
+                _add_curved_plate(
+                    bm_br, kz0 - 0.002, kz0 + 0.005,
+                    rx_k + 0.014, ry_k + 0.016, rx_k + 0.012, ry_k + 0.014,
+                    math.radians(a0_deg), math.radians(a1_deg),
+                    thickness=0.010, segs=12,
+                )
+            for frac in (0.18, 0.40, 0.60, 0.82):
                 ang = math.radians(a0_deg + (a1_deg - a0_deg) * frac)
-                p_top = Vector(((rx_k + 0.006) * math.cos(ang), (ry_k + 0.006) * math.sin(ang), kz1 + 0.010))
+                p_top = Vector(((rx_k + 0.005) * math.cos(ang), (ry_k + 0.005) * math.sin(ang), kz1 + 0.010))
                 p_bot = Vector(((rx_k + 0.014) * math.cos(ang), (ry_k + 0.014) * math.sin(ang), kz0 + 0.006))
-                _add_lacing_stitch(bm_ind, p_top, p_bot, radius=0.004)
+                _add_lacing_stitch(bm_ind, p_top, p_bot, radius=0.0036)
 
-    armor_lac = _finalize("Armor_DoMaru_Lacquer", bm_lac, col_hero, mats["lacquer"], loc=fox_origin, smooth=False)
+    # Smooth-shade curved lacquer shells + crisp angle-limited bevel (eliminates faceted vertical stripes!)
+    armor_lac = _finalize("Armor_DoMaru_Lacquer", bm_lac, col_hero, mats["lacquer"], loc=fox_origin, smooth=True)
     bev_a = armor_lac.modifiers.new("ArmorPlateBevel", "BEVEL")
-    bev_a.width = 0.0018
+    bev_a.width = 0.0020
     bev_a.segments = 2
     bev_a.limit_method = "ANGLE"
-    bev_a.angle_limit = math.radians(35.0)
+    bev_a.angle_limit = math.radians(32.0)
     armor_lac["qa_hero"] = True
     armor_lac["qa_role"] = "armor"
     created["armor_lacquer"] = armor_lac

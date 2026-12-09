@@ -1,5 +1,5 @@
 {
-  "blend_file": "/home/antigravity/raycoding1-collab/Fox-/build/scene_g2_iter3b.blend",
+  "blend_file": "/home/runner/work/Fox-/Fox-/build/scene.blend",
   "blender_version": "5.2.5 LTS",
   "working_space": "ACEScg",
   "pass": true,
@@ -8,7 +8,7 @@
       "check_id": "A8",
       "name": "Geometry hygiene",
       "threshold": "0 non-manifold edges, 0 flipped/inconsistent normals, 0 NaN verts, 0 degenerate faces on evaluated hero meshes",
-      "checked_count": 25,
+      "checked_count": 24,
       "pass": true,
       "meshes": [
         {
@@ -17,7 +17,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 0.00022,
+          "signed_volume": 0.00021,
           "flipped_normals": false,
           "pass": true
         },
@@ -27,7 +27,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 0.00708,
+          "signed_volume": 0.00712,
           "flipped_normals": false,
           "pass": true
         },
@@ -47,7 +47,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 4.79401,
+          "signed_volume": 5.54384,
           "flipped_normals": false,
           "pass": true
         },
@@ -57,7 +57,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 3e-05,
+          "signed_volume": 2e-05,
           "flipped_normals": false,
           "pass": true
         },
@@ -67,7 +67,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 3e-05,
+          "signed_volume": 2e-05,
           "flipped_normals": false,
           "pass": true
         },
@@ -77,7 +77,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 3e-05,
+          "signed_volume": 2e-05,
           "flipped_normals": false,
           "pass": true
         },
@@ -87,7 +87,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 3e-05,
+          "signed_volume": 2e-05,
           "flipped_normals": false,
           "pass": true
         },
@@ -97,7 +97,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 0.05196,
+          "signed_volume": 0.0577,
           "flipped_normals": false,
           "pass": true
         },
@@ -107,17 +107,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 0.0729,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_LipLine",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0,
+          "signed_volume": 0.07596,
           "flipped_normals": false,
           "pass": true
         },
@@ -247,7 +237,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 576723.75285,
+          "signed_volume": 3173255.22135,
           "flipped_normals": false,
           "pass": true
         },
@@ -268,8 +258,8 @@
       "name": "Interpenetration",
       "threshold": "0 armor-body overlaps; < 0.5% fur points inside armor",
       "armor_body_overlaps": [],
-      "fur_points_checked": 5205,
-      "fur_points_inside_percent": 0.0961,
+      "fur_points_checked": 4949,
+      "fur_points_inside_percent": 0.3031,
       "pass": true
     },
     "A10": {
@@ -285,9 +275,18 @@
           "metallic_linked": false,
           "sources": [
             {
+              "source": "constant",
+              "rgb": [
+                0.022,
+                0.022,
+                0.024
+              ],
+              "pass": true
+            },
+            {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.024,
-              "max_rgb": 0.66,
+              "min_rgb": 0.022,
+              "max_rgb": 0.72,
               "pass": true
             }
           ],
@@ -300,8 +299,8 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.042,
-              "max_rgb": 0.104,
+              "min_rgb": 0.036,
+              "max_rgb": 0.098,
               "pass": true
             }
           ],
@@ -366,7 +365,7 @@
             {
               "source": "VALTORGB:Color Ramp.001",
               "min_rgb": 0.024,
-              "max_rgb": 0.135,
+              "max_rgb": 0.145,
               "pass": true
             },
             {
@@ -403,8 +402,8 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.028,
-              "max_rgb": 0.095,
+              "min_rgb": 0.026,
+              "max_rgb": 0.091,
               "pass": true
             }
           ],
@@ -431,7 +430,7 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.72,
+              "min_rgb": 0.74,
               "max_rgb": 0.88,
               "pass": true
             }
@@ -569,6 +568,21 @@
               "pass": true
             },
             {
+              "source": "VALTORGB:Color Ramp.001",
+              "min_rgb": 0.03,
+              "max_rgb": 0.24,
+              "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.028,
+                0.032,
+                0.034
+              ],
+              "pass": true
+            },
+            {
               "source": "VALTORGB:Color Ramp.002",
               "min_rgb": 0.64,
               "max_rgb": 0.88,
@@ -654,9 +668,9 @@
             {
               "source": "constant",
               "rgb": [
-                0.38,
-                0.56,
-                0.5
+                0.62,
+                0.84,
+                0.72
               ],
               "pass": true
             }
@@ -744,8 +758,17 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.045,
-              "max_rgb": 0.27,
+              "min_rgb": 0.042,
+              "max_rgb": 0.255,
+              "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.62,
+                0.84,
+                0.72
+              ],
               "pass": true
             }
           ],
@@ -862,7 +885,7 @@
             {
               "source": "VALTORGB:Color Ramp",
               "min_rgb": 0.5,
-              "max_rgb": 0.85,
+              "max_rgb": 0.86,
               "pass": true
             }
           ],
@@ -915,8 +938,8 @@
           "object": "Fox_Hero",
           "metric": "height_z",
           "target_m": 1.15,
-          "measured_m": 1.153,
-          "rel_error_percent": 0.26,
+          "measured_m": 1.158,
+          "rel_error_percent": 0.69,
           "tolerance_percent": 10.0,
           "pass": true
         },
@@ -924,8 +947,8 @@
           "object": "CherryTree_Hero",
           "metric": "height_z",
           "target_m": 6.8,
-          "measured_m": 7.152,
-          "rel_error_percent": 5.18,
+          "measured_m": 7.1925,
+          "rel_error_percent": 5.77,
           "tolerance_percent": 10.0,
           "pass": true
         },

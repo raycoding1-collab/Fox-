@@ -61,7 +61,7 @@ def _add_tube_spline(
             ang = 2.0 * math.pi * s / segs
             flute = 1.0 + flute_amp * (1.0 - 0.55 * t_frac) * math.sin(3.0 * ang + t_frac * 5.2 + seed)
             gnarl = 1.0 + gnarl_amp * noise.noise(pt * 2.1 + Vector((seed, s * 0.4, 0.0)))
-            r_eff = max(0.0032, rad * flute * gnarl)
+            r_eff = max(0.0016, rad * flute * gnarl)
             offset = (n * math.cos(ang) + b * math.sin(ang)) * r_eff
             ring.append(bm.verts.new(pt + offset))
         rings.append(ring)
@@ -137,6 +137,20 @@ def _add_thin_leaf_mesh(bm: bmesh.types.BMesh, mat: Matrix, length: float, width
         bm.faces.new((vt[i], vb[i], vb[ni], vt[ni]))
 
 
+def _write_box_uvs(bm: bmesh.types.BMesh, scale: float = 4.0) -> None:
+    uv_l = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        ax, ay, az = abs(f.normal.x), abs(f.normal.y), abs(f.normal.z)
+        for lp in f.loops:
+            p = lp.vert.co
+            if az >= ax and az >= ay:
+                lp[uv_l].uv = (p.x * scale + 0.5, p.y * scale + 0.5)
+            elif ax >= ay:
+                lp[uv_l].uv = (p.y * scale + 0.5, p.z * scale + 0.5)
+            else:
+                lp[uv_l].uv = (p.x * scale + 0.5, p.z * scale + 0.5)
+
+
 def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: bpy.types.Material) -> bpy.types.Object:
     """Create a lush 12-flower cupped 5-petal Yoshino sakura umbel bouquet (~0.24 m across, cloud-like canopy)."""
     bm = bmesh.new()
@@ -169,6 +183,7 @@ def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: 
             _add_thin_petal_quad(bm, pm, length=0.028 * sc, width=0.020 * sc, cup=0.0062 * sc)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _write_box_uvs(bm, scale=4.5)
     mesh = bpy.data.meshes.new("Blossom_Cluster_Proto_Mesh")
     bm.to_mesh(mesh)
     bm.free()
@@ -207,6 +222,7 @@ def _build_leaf_cluster_proto(collection: bpy.types.Collection, mat_leaf: bpy.ty
         _add_thin_leaf_mesh(bm, lm, length=0.092 * sc, width=0.044 * sc)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _write_box_uvs(bm, scale=4.5)
     mesh = bpy.data.meshes.new("Leaf_Cluster_Proto_Mesh")
     bm.to_mesh(mesh)
     bm.free()
@@ -412,6 +428,7 @@ def _build_branch_snow_pillows(
                 sv.co.z += 0.008 * sn
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _write_box_uvs(bm, scale=2.0)
     mesh = bpy.data.meshes.new("CherryTree_BranchSnow_Mesh")
     bm.to_mesh(mesh)
     bm.free()
@@ -502,35 +519,70 @@ def build_cherry_tree(
     mat_leaf: bpy.types.Material,
     mat_snow: bpy.types.Material | None = None,
 ) -> bpy.types.Object:
-    """Build VOXEL-welded ancient ~6.8 m Yoshino cherry tree + 8 exposed boulder-gripping roots + winter twigs + lush canopy."""
-    bm_heavy = bmesh.new()   # Trunk + flared exposed roots + primary & secondary boughs -> VOXEL welded!
-    bm_twigs = bmesh.new()   # Fine 3rd/4th-order twisted dark twigs -> kept crisp & sharp!
+    """Build VOXEL-welded ancient ~6.8 m Yoshino cherry tree + organic terrain-hugging roots + tapered winter twigs."""
+    from scene.env_island import _island_surface_z
+
+    bm_heavy = bmesh.new()   # Trunk + flared buttress roots + primary & secondary boughs -> VOXEL welded!
+    bm_twigs = bmesh.new()   # Fine 3rd/4th/5th-order twisted tapered twigs -> kept razor sharp down to 1.6 mm tips!
     rng = random.Random(2026)
     base = Vector((-2.05, 1.12, 0.34))
     twig_tips: list[tuple[Vector, Vector]] = []
     snow_boughs: list[tuple[list[Vector], list[float]]] = []
 
-    # 1. Eight sculptural EXPOSED twisting surface roots arching visibly over mossy boulders & dipping into jade water!
+    # 1. Nine deeply gnarled, terrain-hugging serpentine buttress roots wrapping boulders & dipping naturally into water!
     root_specs = [
-        (Vector((-4.15,  2.25, -0.28)), 0.34, 0.055,  0.34),  # thick NW boulder-gripping root dipping deep into lake
-        (Vector((-4.05,  0.05, -0.26)), 0.32, 0.052,  0.32),  # W sculptural root clamping shoreline boulder into water
-        (Vector((-3.20, -1.65, -0.14)), 0.28, 0.045,  0.28),  # front-left hero root gripping Boulder_Shore_FrontL!
-        (Vector((-2.35, -1.25,  0.20)), 0.24, 0.040,  0.24),  # gnarled front surface root curling over moss toward clearing
-        (Vector((-1.05,  0.42,  0.22)), 0.24, 0.038,  0.20),  # ancient serpentine root behind fox clearing
-        (Vector((-0.95,  2.85, -0.18)), 0.26, 0.044,  0.26),  # N shoreline root dipping toward water
-        (Vector((-2.65,  3.55, -0.28)), 0.25, 0.042,  0.24),  # N-NW submerged lake root
-        (Vector((-3.45, -0.78, -0.18)), 0.24, 0.040,  0.26),  # SW rock-hugging claw root
+        (Vector((-4.20,  2.22, -0.32)), 0.36, 0.032,  0.48),  # thick NW boulder-gripping root dipping into lake
+        (Vector((-4.08,  0.12, -0.30)), 0.34, 0.030, -0.52),  # W sculptural root clamping shoreline boulder into water
+        (Vector((-3.28, -1.68, -0.22)), 0.30, 0.026,  0.45),  # front-left hero root gripping Boulder_Shore_FrontL
+        (Vector((-2.32, -1.22,  0.12)), 0.25, 0.022, -0.38),  # gnarled front surface root curling into moss
+        (Vector((-0.98,  0.40,  0.14)), 0.24, 0.020,  0.34),  # ancient serpentine root behind fox clearing
+        (Vector((-0.88,  2.88, -0.24)), 0.27, 0.024, -0.44),  # N shoreline root dipping toward water
+        (Vector((-2.62,  3.58, -0.32)), 0.26, 0.024,  0.40),  # N-NW submerged lake root
+        (Vector((-3.48, -0.76, -0.24)), 0.25, 0.022, -0.36),  # SW rock-hugging claw root
+        (Vector((-1.32, -0.55,  0.22)), 0.20, 0.018,  0.28),  # subtle medial root knotting into mossy humus
     ]
-    for r_idx, (end_pt, r0, r1, arch_h) in enumerate(root_specs):
-        start_pt = base + Vector((0.0, 0.0, 0.42))
-        mid1 = start_pt.lerp(end_pt, 0.32) + Vector((rng.uniform(-0.16, 0.16), rng.uniform(-0.16, 0.16), arch_h))
-        mid2 = start_pt.lerp(end_pt, 0.70) + Vector((rng.uniform(-0.24, 0.24), rng.uniform(-0.24, 0.24), arch_h * 0.35))
-        pts = _sample_cubic(start_pt, mid1, mid2, end_pt, steps=14)
-        rads = [r0 * ((1.0 - t) ** 1.12) + r1 * t for t in [i / 14.0 for i in range(15)]]
-        _add_tube_spline(bm_heavy, pts, rads, segs=12, flute_amp=0.22, gnarl_amp=0.14, seed=r_idx * 1.9)
+    for r_idx, (end_pt, r0, r1, bend_lat) in enumerate(root_specs):
+        start_pt = base + Vector((0.0, 0.0, 0.36))
+        d_xy = Vector((end_pt.x - start_pt.x, end_pt.y - start_pt.y, 0.0))
+        lat_xy = Vector((-d_xy.y, d_xy.x, 0.0)).normalized()
+        pts = []
+        rads = []
+        n_st = 16
+        for i in range(n_st + 1):
+            t = i / n_st
+            # Organic serpentine S-bend + height conforming directly to terrain surface (ZERO floating straight fingers!)
+            swirl = math.sin(math.pi * t * 1.65 + r_idx * 0.7) * bend_lat * (0.28 + 0.55 * t) * (1.0 - 0.35 * t)
+            xy = start_pt.lerp(end_pt, t) + lat_xy * swirl
+            z_g = _island_surface_z(xy.x, xy.y)
+            r_cur = r0 * ((1.0 - t) ** 1.35) + r1 * t
+            # Broad buttress flare at trunk base -> embedded halfway into soil/moss -> tapering gently underground/underwater
+            flare = 0.42 * ((1.0 - t) ** 2.6)
+            knuckle = 0.045 * max(0.0, math.sin(t * 7.5 + r_idx)) * (1.0 - t)
+            z_cur = (start_pt.z * (1.0 - t) + end_pt.z * t) * (1.0 - min(1.0, t * 2.2)) + (z_g + r_cur * 0.42 + knuckle) * min(1.0, t * 2.2) + flare * 0.35
+            if t > 0.85:
+                z_cur -= (t - 0.85) * 0.65  # tuck root tips cleanly beneath moss/water
+            pts.append(Vector((xy.x, xy.y, z_cur)))
+            rads.append(r_cur)
+        _add_tube_spline(bm_heavy, pts, rads, segs=12, flute_amp=0.26, gnarl_amp=0.16, seed=r_idx * 1.9)
+
+        # Secondary forking rootlet branching off mid-root to break up single-tube silhouette!
+        fk_idx = 6 + (r_idx % 4)
+        fp_start = pts[fk_idx]
+        f_dir = ((pts[fk_idx + 1] - pts[fk_idx - 1]).normalized() + lat_xy * (0.55 if r_idx % 2 == 0 else -0.55)).normalized()
+        f_pts = []
+        f_rads = []
+        fr0 = rads[fk_idx] * 0.58
+        for k in range(7):
+            u = k / 6.0
+            p_k = fp_start + f_dir * (0.62 * u) + lat_xy * (0.08 * math.sin(u * 4.0))
+            zg_k = _island_surface_z(p_k.x, p_k.y)
+            rk = max(0.008, fr0 * ((1.0 - u) ** 1.25))
+            f_pts.append(Vector((p_k.x, p_k.y, zg_k + rk * 0.30 - (0.08 if u > 0.7 else 0.0))))
+            f_rads.append(rk)
+        _add_tube_spline(bm_heavy, f_pts, f_rads, segs=8, flute_amp=0.12, gnarl_amp=0.14, seed=r_idx * 5.3)
 
     # 2. Centuries-old leaning, organically twisted main trunk (dramatic sculptural S-lean overarching the fox!)
-    t_p0 = base + Vector((0.0, 0.0, -0.25))
+    t_p0 = base + Vector((0.0, 0.0, -0.28))
     t_p1 = base + Vector((0.36, -0.04, 0.98))
     t_p2 = base + Vector((1.04, -0.26, 1.98))
     t_p3 = base + Vector((1.65, -0.46, 2.84))
@@ -542,20 +594,34 @@ def build_cherry_tree(
     _add_tube_spline(bm_heavy, trunk_pts, trunk_rads, segs=16, flute_amp=0.24, gnarl_amp=0.15, seed=0.4)
     snow_boughs.append((trunk_pts[6:], trunk_rads[6:]))
 
-    # 3. Six sculptural serpentine primary boughs (graceful arching S-curves — ZERO stiff straight lower-right stick!)
+    def _add_tapering_terminal_fan(tip_pt: Vector, tip_dir: Vector, start_rad: float, seed_base: float, n_forks: int = 3) -> None:
+        """Seamlessly extend ANY bough or secondary limb tip into pointed 1.6 mm tapered cherry shoots (ZERO blunt stubs!)."""
+        for fi in range(n_forks):
+            ang_f = (fi - 0.5 * (n_forks - 1)) * 0.58 + rng.uniform(-0.18, 0.18)
+            rot_z = Matrix.Rotation(ang_f, 3, "Z")
+            f_dir = (rot_z @ tip_dir + Vector((0.0, 0.0, rng.uniform(-0.12, 0.34)))).normalized()
+            f_len = rng.uniform(0.45, 0.85) * (0.75 + 0.35 * (start_rad / 0.035))
+            p0 = tip_pt - tip_dir * (start_rad * 1.8)
+            p1 = tip_pt + f_dir * (f_len * 0.40) + Vector((0.0, 0.0, 0.07))
+            p2 = tip_pt + f_dir * (f_len * 0.76) + Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), -0.02))
+            p3 = tip_pt + f_dir * f_len
+            if p3.z > 6.72:
+                p3.z = 6.72 - rng.uniform(0.0, 0.18)
+            c_pts = _sample_cubic(p0, p1, p2, p3, steps=6)
+            r_start = start_rad * (0.96 if fi == n_forks // 2 else 0.72)
+            c_rads = [max(0.0016, r_start * ((1.0 - i / 6.0) ** 1.25)) for i in range(7)]
+            _add_tube_spline(bm_twigs, c_pts, c_rads, segs=6, flute_amp=0.0, gnarl_amp=0.06, seed=seed_base + fi * 1.7)
+            twig_tips.append((c_pts[-1], f_dir))
+            twig_tips.append((c_pts[-3], f_dir))
+
+    # 3. Six sculptural serpentine primary boughs (graceful arching S-curves — ZERO blunt cut-off tips!)
     bough_specs = [
-        # Hero overarching lakeward bough — graceful serpentine S-arch sweeping over fox & curving gently upward toward lake sky!
-        (0.84, Vector((1.12, -0.18, 0.88)), Vector((2.58, -0.48, 0.38)), Vector((4.35, -0.35, 3.25)), 0.26, 0.046, 6),
-        # Upper-right sweeping crown bough — fills right canopy gracefully above the hero arch
-        (0.92, Vector((0.88,  0.12, 1.32)), Vector((2.20, -0.08, 2.35)), Vector((3.48, -0.22, 5.45)), 0.24, 0.042, 6),
-        # Central-high sculptural crown bough — closes center gap cleanly & hits ~6.65 m (A11 6.8m +/-10%)
-        (0.96, Vector((0.15,  0.22, 1.48)), Vector((0.75,  0.15, 2.75)), Vector((1.35,  0.05, 6.15)), 0.22, 0.038, 6),
-        # Upper-left sculptural counter-balance bough
-        (0.76, Vector((-0.82, 0.42, 1.15)), Vector((-1.95, 0.68, 2.15)), Vector((-3.15, 0.92, 5.45)), 0.22, 0.038, 5),
-        # Rear-north arching bough framing the misty alpine mountains
-        (0.84, Vector((0.35,  1.15, 1.05)), Vector((1.15,  2.25, 1.85)), Vector((1.95,  3.35, 4.85)), 0.20, 0.036, 5),
-        # Front-left low gnarled branch framing foreground mossy boulders
-        (0.66, Vector((-0.64,-0.86, 0.72)), Vector((-1.50,-1.80, 1.24)), Vector((-2.35,-2.58, 3.55)), 0.19, 0.034, 4),
+        (0.84, Vector((1.12, -0.18, 0.88)), Vector((2.58, -0.48, 0.38)), Vector((4.35, -0.35, 3.25)), 0.26, 0.036, 6),
+        (0.92, Vector((0.88,  0.12, 1.32)), Vector((2.20, -0.08, 2.35)), Vector((3.48, -0.22, 5.45)), 0.24, 0.034, 6),
+        (0.96, Vector((0.15,  0.22, 1.48)), Vector((0.75,  0.15, 2.75)), Vector((1.35,  0.05, 6.12)), 0.22, 0.032, 6),
+        (0.76, Vector((-0.82, 0.42, 1.15)), Vector((-1.95, 0.68, 2.15)), Vector((-3.15, 0.92, 5.45)), 0.22, 0.032, 5),
+        (0.84, Vector((0.35,  1.15, 1.05)), Vector((1.15,  2.25, 1.85)), Vector((1.95,  3.35, 4.85)), 0.20, 0.030, 5),
+        (0.66, Vector((-0.64,-0.86, 0.72)), Vector((-1.50,-1.80, 1.24)), Vector((-2.35,-2.58, 3.55)), 0.19, 0.028, 4),
     ]
 
     for b_idx, (t_start, o1, o2, end_abs, r0, r1, sub_n) in enumerate(bough_specs):
@@ -565,11 +631,13 @@ def build_cherry_tree(
         p1 = trunk_pts[s_idx] + o1
         p2 = trunk_pts[s_idx] + o2
         b_pts = _sample_cubic(p0, p1, p2, end_abs, steps=14)
-        b_rads = [r0 * (1.0 - i / 14.0) + r1 * (i / 14.0) for i in range(15)]
+        b_rads = [r0 * ((1.0 - i / 14.0) ** 1.15) + r1 * (i / 14.0) for i in range(15)]
         _add_tube_spline(bm_heavy, b_pts, b_rads, segs=12, flute_amp=0.14, gnarl_amp=0.11, seed=10.0 + b_idx * 2.3)
         snow_boughs.append((b_pts[2:], b_rads[2:]))
+        # Extend primary bough tip cleanly into tapered terminal shoots!
+        _add_tapering_terminal_fan(b_pts[-1], (b_pts[-1] - b_pts[-2]).normalized(), b_rads[-1], seed_base=500.0 + b_idx * 17, n_forks=3)
 
-        # Secondary limbs (also VOXEL-welded into primary boughs!)
+        # Secondary limbs (VOXEL-welded into primary boughs + seamlessly extended into pointed terminal tips!)
         for s_i in range(sub_n):
             frac = 0.22 + 0.72 * (s_i / max(1, sub_n - 1))
             k = min(len(b_pts) - 2, max(1, int(frac * (len(b_pts) - 1))))
@@ -582,18 +650,20 @@ def build_cherry_tree(
 
             s_dir = (b_dir * 0.62 + lat * rng.uniform(0.55, 0.95) + Vector((0.0, 0.0, lift))).normalized()
             sp3 = b_pts[k] + s_dir * length
-            if sp3.z > 6.55:
-                sp3.z = 6.55 - rng.uniform(0.0, 0.30)
+            if sp3.z > 6.45:
+                sp3.z = 6.45 - rng.uniform(0.0, 0.30)
             sp1 = b_pts[k] + (s_dir + Vector((0.0, 0.0, 0.22))).normalized() * (length * 0.36)
             sp2 = b_pts[k] + (s_dir + Vector((rng.uniform(-0.22, 0.22), rng.uniform(-0.22, 0.22), 0.10))).normalized() * (length * 0.74)
             s_pts = _sample_cubic(sp0, sp1, sp2, sp3, steps=8)
             sr0 = b_rads[k] * 0.76
-            sr1 = max(0.020, sr0 * 0.32)
-            s_rads = [sr0 * (1.0 - i / 8.0) + sr1 * (i / 8.0) for i in range(9)]
+            sr1 = max(0.016, sr0 * 0.26)
+            s_rads = [sr0 * ((1.0 - i / 8.0) ** 1.15) + sr1 * (i / 8.0) for i in range(9)]
             _add_tube_spline(bm_heavy, s_pts, s_rads, segs=8, flute_amp=0.06, gnarl_amp=0.09, seed=30.0 + b_idx * 9 + s_i)
             snow_boughs.append((s_pts[1:], s_rads[1:]))
+            # Extend secondary limb tip seamlessly into pointed tapered shoots (ZERO blunt stubs!)
+            _add_tapering_terminal_fan(s_pts[-1], (s_pts[-1] - s_pts[-2]).normalized(), s_rads[-1], seed_base=700.0 + b_idx * 31 + s_i * 5, n_forks=3)
 
-            # 3rd-order gnarled twigs + 4th-order fine Japanese weeping filigree (bm_twigs!)
+            # 3rd-order gnarled twigs + 4th-order ultra-fine Japanese weeping filigree (tapering to 1.6 mm points!)
             for tw_i in range(4):
                 tk = min(len(s_pts) - 2, 2 + tw_i * 2)
                 tp_base = s_pts[tk]
@@ -604,32 +674,32 @@ def build_cherry_tree(
                 t_dir = (t_base_dir * 0.50 + tlat * rng.uniform(0.45, 0.90) + Vector((0.0, 0.0, rng.uniform(0.10, 0.55)))).normalized()
                 t_len = rng.uniform(0.55, 1.05)
                 tp3 = tp_base + t_dir * t_len
-                if tp3.z > 6.68:
-                    tp3.z = 6.68 - rng.uniform(0.0, 0.22)
+                if tp3.z > 6.66:
+                    tp3.z = 6.66 - rng.uniform(0.0, 0.22)
                 tp1 = tp_base + t_dir * (t_len * 0.42) + Vector((0.0, 0.0, 0.10))
                 tp2 = tp_base + t_dir * (t_len * 0.76) + Vector((rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), -0.02))
                 t_pts = _sample_cubic(tp0, tp1, tp2, tp3, steps=6)
-                tr0 = max(0.014, s_rads[min(len(s_rads) - 1, tk)] * 0.58)
-                t_rads = [max(0.0055, tr0 * (1.0 - 0.72 * (i / 6.0))) for i in range(7)]
+                tr0 = max(0.012, s_rads[min(len(s_rads) - 1, tk)] * 0.56)
+                t_rads = [max(0.0018, tr0 * ((1.0 - i / 6.0) ** 1.35)) for i in range(7)]
                 _add_tube_spline(bm_twigs, t_pts, t_rads, segs=6, flute_amp=0.0, gnarl_amp=0.06, seed=100.0 + tw_i)
                 twig_tips.append((t_pts[-1], t_dir))
                 twig_tips.append((t_pts[-3], t_dir))
 
-                # 4th-order ultra-fine twisting cherry twiglets (gives iconic lacy bare winter silhouette!)
-                for f_i in range(2):
-                    fk = 3 + f_i * 2
-                    fp0 = t_pts[min(len(t_pts) - 2, fk)]
+                # 4th-order ultra-fine twisting cherry twiglets (1.6 mm lacy bare winter tips!)
+                for f_i in range(3):
+                    fk = min(len(t_pts) - 2, 2 + f_i * 2)
+                    fp0 = t_pts[fk]
                     fside = 1.0 if ((tw_i + f_i) % 2 == 0) else -1.0
                     flat = Vector((-t_dir.y * fside, t_dir.x * fside, 0.0)).normalized()
-                    f_dir = (t_dir * 0.55 + flat * rng.uniform(0.50, 0.92) + Vector((0.0, 0.0, rng.uniform(-0.18, 0.36)))).normalized()
-                    f_len = rng.uniform(0.28, 0.58)
+                    f_dir = (t_dir * 0.55 + flat * rng.uniform(0.48, 0.92) + Vector((0.0, 0.0, rng.uniform(-0.22, 0.36)))).normalized()
+                    f_len = rng.uniform(0.28, 0.56)
                     fp3 = fp0 + f_dir * f_len
                     if fp3.z > 6.74:
                         fp3.z = 6.74 - rng.uniform(0.0, 0.16)
                     fp1 = fp0 + f_dir * (f_len * 0.45) + Vector((0.0, 0.0, 0.05))
                     fp2 = fp0 + f_dir * (f_len * 0.78) + Vector((rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06), -0.04))
                     f_pts = _sample_cubic(fp0, fp1, fp2, fp3, steps=4)
-                    f_rads = [max(0.0032, 0.0075 * (1.0 - 0.65 * (i / 4.0))) for i in range(5)]
+                    f_rads = [max(0.0016, 0.0062 * ((1.0 - i / 4.0) ** 1.3)) for i in range(5)]
                     _add_tube_spline(bm_twigs, f_pts, f_rads, segs=5, flute_amp=0.0, gnarl_amp=0.0, seed=300.0 + f_i)
                     twig_tips.append((f_pts[-1], f_dir))
 

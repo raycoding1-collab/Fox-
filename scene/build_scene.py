@@ -76,7 +76,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", default=str(REPO_ROOT / "build" / "scene.blend"))
     parser.add_argument("--view-transform", default=DEFAULT_VIEW_TRANSFORM, choices=["AgX", "ACES 2.0"])
     parser.add_argument("--fox-mode", default="hero", choices=["hero", "standin"])
-    parser.add_argument("--fur-strands", type=int, default=54000)
+    parser.add_argument("--fur-strands", type=int, default=64000)
     return parser.parse_args(argv)
 
 
@@ -120,13 +120,15 @@ def configure_render_and_color(scene: bpy.types.Scene, view_transform: str) -> N
     scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
     scene.cycles.denoising_prefilter = "ACCURATE"
 
-    # Bounce limits (generous diffuse/transmission for white fur and clear water)
+    # Bounce limits & firefly-safe HDR clamping (preserves rich AgX highlights while eliminating 500x specular EXR spikes!)
     scene.cycles.max_bounces = DEFAULT_MAX_BOUNCES
     scene.cycles.diffuse_bounces = DEFAULT_DIFFUSE_BOUNCES
     scene.cycles.glossy_bounces = DEFAULT_GLOSSY_BOUNCES
     scene.cycles.transmission_bounces = DEFAULT_TRANSMISSION_BOUNCES
     scene.cycles.volume_bounces = DEFAULT_VOLUME_BOUNCES
     scene.cycles.transparent_max_bounces = DEFAULT_TRANSPARENT_MAX_BOUNCES
+    scene.cycles.sample_clamp_direct = 18.0
+    scene.cycles.sample_clamp_indirect = 8.0
 
     # Memory management: 5.2 texture cache + tiled rendering
     tx_dir = (REPO_ROOT / "build" / "tx_cache").resolve()

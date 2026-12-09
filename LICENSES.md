@@ -22,13 +22,24 @@ This repository is public and ships **only** CC0, self-made, or freely redistrib
 |---|---|---|---|---|---|
 | `phase0-calibration-scene` | Scene scripts & geometric calibration blockout | CC0 / Self-made | This repository (`scene/build_scene.py`) | Phase 0 | Procedural scale-calibrated island, lake volume, stand-in fox, armor/katana/kabuto proxies, tree stand-in, stone lantern, `SeasonController`, and 6 fixed QA cameras |
 | `phase1-concept-art` | Mood board, Option A 5-view turnaround, Option B sketch, 4 season key frames, 4 mid-transition frames | Self-made (project generated) | This repository (`qa/evidence/gate-1/`) | Phase 1 | Generated via built-in image generator per owner directive |
-| `mossy_rock` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/mossy_rock | Phase 2 | Island terrain & mossy shoreline granite (downloaded at build time via `scripts/fetch_assets.py`) |
-| `rock_boulder_cracked` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/rock_boulder_cracked | Phase 2 | Weathered granite boulders & stone *toro* lantern |
+| `mossy_rock` | PBR Texture (4K) | CC0 1.0 Universal | https://polyhaven.com/a/mossy_rock | Phase 2 | Island terrain & mossy shoreline granite (downloaded at build time via `scripts/fetch_assets.py`) |
+| `rock_boulder_cracked` | PBR Texture (4K) | CC0 1.0 Universal | https://polyhaven.com/a/rock_boulder_cracked | Phase 2 | Weathered granite boulders & stone *toro* lantern |
 | `ganges_river_pebbles` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/ganges_river_pebbles | Phase 2 | Shallow lakebed shelf & shoreline pebbles |
-| `sakura_bark` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/sakura_bark | Phase 2 | Ancient Yoshino cherry trunk, roots & gnarled branches |
-| `snow_02` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/snow_02 | Phase 2 | Winter snow blanket & branch snow lining |
+| `sakura_bark` | PBR Texture (4K) | CC0 1.0 Universal | https://polyhaven.com/a/sakura_bark | Phase 2 | Ancient Yoshino cherry trunk, roots & gnarled branches |
+| `snow_02` | PBR Texture (4K) | CC0 1.0 Universal | https://polyhaven.com/a/snow_02 | Phase 2 | Winter snow blanket & branch snow lining |
+| `aerial_rocks_04` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/aerial_rocks_04 | Phase 2 (Esc. 1) | Alpine granite cliff faces on distant mountain ridges |
+| `forest_ground_04` | PBR Texture (2K) | CC0 1.0 Universal | https://polyhaven.com/a/forest_ground_04 | Phase 2 (Esc. 1) | Natural forest duff & humus beneath hero cherry tree |
 | `rock_moss_set_01` | 3D Model (2K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/rock_moss_set_01 | Phase 2 | Scanned mossy granite shoreline boulders |
 | `rock_moss_set_02` | 3D Model (2K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/rock_moss_set_02 | Phase 2 | Scanned mossy granite hero island boulders |
+| `rock_07` | 3D Model (1K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/rock_07 | Phase 2 (Esc. 1) | Scanned angular weathered granite outcrop |
+| `rock_09` | 3D Model (1K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/rock_09 | Phase 2 (Esc. 1) | Scanned granite boulder for geological variety |
+| `rock_face_01` | 3D Model (1K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/rock_face_01 | Phase 2 (Esc. 1) | Scanned fractured cliff rock for foreground framing |
+| `fern_02` | 3D Model (1K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/fern_02 | Phase 2 (Esc. 1) | Scanned 3D woodland fern replacing procedural wedges |
+| `grass_medium_01` | 3D Model (1K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/grass_medium_01 | Phase 2 (Esc. 1) | Scanned 3D woodland grass tufts |
+| `grass_medium_02` | 3D Model (1K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/grass_medium_02 | Phase 2 (Esc. 1) | Scanned 3D fine island meadow grass tufts |
+| `moss_01` | 3D Model (1K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/moss_01 | Phase 2 (Esc. 1) | Scanned 3D plush moss cushions for rocks & stone lantern roof |
+| `shrub_02` | 3D Model (1K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/shrub_02 | Phase 2 (Esc. 1) | Scanned 3D island shoreline woodland shrub |
+| `shrub_04` | 3D Model (1K glTF) | CC0 1.0 Universal | https://polyhaven.com/a/shrub_04 | Phase 2 (Esc. 1) | Scanned 3D woodland undergrowth shrub |
 | `kloofendal_misty_morning_puresky` | HDRI (4K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/kloofendal_misty_morning_puresky | Phase 1–2 | Spring morning haze environment lighting |
 | `kloofendal_48d_partly_cloudy_puresky` | HDRI (4K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Phase 1–2 | Summer daylight/dusk environment lighting |
 | `belfast_sunset_puresky` | HDRI (4K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/belfast_sunset_puresky | Phase 1–2 | Autumn low golden sunset lighting |

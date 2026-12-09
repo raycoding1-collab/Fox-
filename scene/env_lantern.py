@@ -70,7 +70,7 @@ def build_stone_lantern(
             (0.122, 0.42), (0.122, 0.45), (0.104, 0.48),
             (0.110, 0.61), (0.132, 0.66),
         ],
-        segs=12,
+        segs=24,
     )
 
     # 3. Chudai (flared hexagonal lotus platform): z = 0.65 -> 0.80 m
@@ -81,7 +81,6 @@ def build_stone_lantern(
     )
 
     # 4. Hibukuro (open 6-pillar hexagonal firebox chamber): z = 0.80 -> 1.04 m
-    # Lower rim ring + 6 corner stone pillars + upper lintel ring
     _add_hex_frustum(bm, 0.80, 0.835, 0.195, 0.195, segs=6)
     _add_hex_frustum(bm, 1.005, 1.04, 0.198, 0.198, segs=6)
     for i in range(6):
@@ -95,7 +94,7 @@ def build_stone_lantern(
             @ Matrix.Diagonal((0.042, 0.042, 0.18, 1.0)),
         )
 
-    # 5. Kasa (sweeping curved hexagonal umbrella roof with upturned eaves): z = 1.035 -> 1.24 m
+    # 5. Kasa (sweeping curved hexagonal umbrella roof with upturned eaves): z = 1.035 -> 1.245 m
     _add_lathe_profile(
         bm,
         [
@@ -104,22 +103,28 @@ def build_stone_lantern(
         ],
         segs=6,
     )
-    # 6 upturned warabite corner scrolls on the roof tips
+    # 6 high-resolution smooth upturned warabite corner scrolls on the roof tips (NEVER faceted icospheres!)
+    scroll_faces: set = set()
     for i in range(6):
         ang = 2.0 * math.pi * i / 6.0
-        rx, ry = 0.375 * math.cos(ang), 0.375 * math.sin(ang)
-        bmesh.ops.create_icosphere(
+        rx, ry = 0.374 * math.cos(ang), 0.374 * math.sin(ang)
+        ret = bmesh.ops.create_icosphere(
             bm,
-            subdivisions=2,
-            radius=0.026,
-            matrix=Matrix.Translation((rx, ry, 1.095)) @ Matrix.Diagonal((1.2, 0.9, 1.1, 1.0)),
+            subdivisions=4,
+            radius=0.024,
+            matrix=Matrix.Translation((rx, ry, 1.096))
+            @ Matrix.Rotation(ang, 4, "Z")
+            @ Matrix.Diagonal((1.28, 0.85, 1.15, 1.0)),
         )
+        for v in ret["verts"]:
+            for f in v.link_faces:
+                scroll_faces.add(f)
 
-    # 6. Hoju (sacred lotus-bud finial jewel on top): z = 1.24 -> 1.35 m (exact 1.35 m total height!)
+    # 6. Hoju (sacred lotus-bud finial jewel on top, 24 segments): z = 1.24 -> 1.35 m
     _add_lathe_profile(
         bm,
-        [(0.092, 1.24), (0.070, 1.265), (0.076, 1.295), (0.048, 1.325), (0.012, 1.350)],
-        segs=12,
+        [(0.092, 1.24), (0.070, 1.265), (0.076, 1.295), (0.048, 1.325), (0.014, 1.350)],
+        segs=24,
     )
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -134,12 +139,13 @@ def build_stone_lantern(
                 lp[uv_l].uv = (co.y * 1.4 + 0.5, co.z * 1.4)
             else:
                 lp[uv_l].uv = (co.x * 1.4 + 0.5, co.z * 1.4)
+        # Smooth-shade curved scrolls, shaft & finial while preserving crisp hand-carved hexagonal stone facets
+        cz = f.calc_center_median().z
+        f.smooth = (f in scroll_faces) or (0.19 < cz < 0.65) or (cz > 1.245)
+
     mesh = bpy.data.meshes.new("StoneLantern_Hero_Mesh")
     bm.to_mesh(mesh)
     bm.free()
-
-    for poly in mesh.polygons:
-        poly.use_smooth = False
 
     obj = bpy.data.objects.new("StoneLantern_Hero", mesh)
     obj.location = location
@@ -147,21 +153,25 @@ def build_stone_lantern(
     obj.data.materials.append(mat_stone)
     collection.objects.link(obj)
 
-    # Add smooth weathered stone bevel for authentic hand-carved edges (clean 0 degenerate faces for A8!)
+    # Smooth weathered stone bevel for authentic hand-carved edges (clean 0 degenerate faces for A8!)
     bev = obj.modifiers.new(name="StoneBevel", type="BEVEL")
     bev.width = 0.0055
     bev.segments = 4
     bev.limit_method = "ANGLE"
     bev.angle_limit = math.radians(28.0)
 
-    # Carved ceramic/stone oil dish + cotton wick resting inside the hibukuro chamber (z = 0.835..0.868 m)
+    # Carved ceramic/stone oil dish + dark charred cotton wick resting inside the hibukuro chamber (z = 0.835..0.878 m)
     bm_d = bmesh.new()
     _add_lathe_profile(
         bm_d,
         [(0.042, 0.835), (0.056, 0.848), (0.058, 0.862), (0.044, 0.864), (0.014, 0.854), (0.005, 0.869)],
-        segs=16,
+        segs=20,
     )
     bmesh.ops.recalc_face_normals(bm_d, faces=bm_d.faces)
+    uv_d = bm_d.loops.layers.uv.verify()
+    for f in bm_d.faces:
+        for lp in f.loops:
+            lp[uv_d].uv = (lp.vert.co.x * 4.0 + 0.5, lp.vert.co.y * 4.0 + 0.5)
     dmesh = bpy.data.meshes.new("Lantern_OilDish_Mesh")
     bm_d.to_mesh(dmesh)
     bm_d.free()
@@ -172,20 +182,47 @@ def build_stone_lantern(
     dish_obj.data.materials.append(mat_stone)
     collection.objects.link(dish_obj)
 
-    # Glowing organic teardrop oil-lamp flame inside firebox chamber (z = 0.866 m local)
-    bm_f = bmesh.new()
-    bmesh.ops.create_uvsphere(
-        bm_f,
-        u_segments=20,
-        v_segments=16,
-        radius=1.0,
+    # Dark charred cotton wick (z = 0.864..0.880 m)
+    bm_wk = bmesh.new()
+    bmesh.ops.create_cone(
+        bm_wk, cap_ends=True, cap_tris=False, segments=10,
+        radius1=0.0028, radius2=0.0018, depth=0.016,
+        matrix=Matrix.Translation((0.0, 0.0, 0.872)),
     )
+    bmesh.ops.recalc_face_normals(bm_wk, faces=bm_wk.faces)
+    uv_w = bm_wk.loops.layers.uv.verify()
+    for f in bm_wk.faces:
+        for lp in f.loops:
+            lp[uv_w].uv = (lp.vert.co.x * 20.0 + 0.5, lp.vert.co.z * 20.0)
+    wmesh = bpy.data.meshes.new("Lantern_Wick_Mesh")
+    bm_wk.to_mesh(wmesh)
+    bm_wk.free()
+    mat_wk = bpy.data.materials.get("Mat_LanternWick") or bpy.data.materials.new("Mat_LanternWick")
+    nt_wk = mat_wk.node_tree
+    nt_wk.nodes.clear()
+    out_wk = nt_wk.nodes.new("ShaderNodeOutputMaterial")
+    bsdf_wk = nt_wk.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf_wk.inputs["Base Color"].default_value = (0.032, 0.028, 0.025, 1.0)
+    bsdf_wk.inputs["Roughness"].default_value = 0.90
+    nt_wk.links.new(bsdf_wk.outputs["BSDF"], out_wk.inputs["Surface"])
+    wick_obj = bpy.data.objects.new("Lantern_Wick", wmesh)
+    wick_obj.parent = obj
+    wick_obj.data.materials.append(mat_wk)
+    collection.objects.link(wick_obj)
+
+    # True 3D Volumetric Fire Bounding Domain inside firebox chamber (z = 0.874..0.952 m local — NO solid plastic teardrop!)
+    bm_f = bmesh.new()
+    bmesh.ops.create_uvsphere(bm_f, u_segments=20, v_segments=14, radius=1.0)
     for v in bm_f.verts:
         z = v.co.z
         t_up = max(0.0, (z + 1.0) * 0.5)
-        rad_xy = 0.014 * ((1.0 - t_up) ** 0.48) * (0.35 + 1.15 * math.sin(math.pi * t_up))
-        v.co = Vector((v.co.x * rad_xy + 0.003 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.058))
+        rad_xy = 0.024 * ((1.0 - t_up * 0.65) ** 0.55) * (0.45 + 0.95 * math.sin(math.pi * t_up))
+        v.co = Vector((v.co.x * rad_xy + 0.004 * (t_up ** 2), v.co.y * rad_xy, t_up * 0.078))
     bmesh.ops.recalc_face_normals(bm_f, faces=bm_f.faces)
+    uv_f = bm_f.loops.layers.uv.verify()
+    for f in bm_f.faces:
+        for lp in f.loops:
+            lp[uv_f].uv = (lp.vert.co.x * 12.0 + 0.5, lp.vert.co.z * 12.0)
     fmesh = bpy.data.meshes.new("Lantern_Flame_Mesh")
     bm_f.to_mesh(fmesh)
     bm_f.free()
@@ -194,20 +231,20 @@ def build_stone_lantern(
 
     flame_obj = bpy.data.objects.new("Lantern_Flame", fmesh)
     flame_obj.parent = obj
-    flame_obj.location = (0.0, 0.0, 0.866)
+    flame_obj.location = (0.0, 0.0, 0.872)
     flame_obj.data.materials.append(mat_flame)
     flame_obj.visible_shadow = False
     collection.objects.link(flame_obj)
 
-    # Warm amber candle Point light keyframed cleanly across seasonal holds (soft dusk glow in Summer, warm 22 W in Winter -> A7 <= 0.1%!)
+    # Warm amber candle Point light keyframed cleanly across seasonal holds (soft dusk glow in Summer, warm 24 W in Winter -> A7 <= 0.1%!)
     lt_data = bpy.data.lights.new(name="Lantern_PointLight", type="POINT")
-    lt_data.color = (1.0, 0.54, 0.18)
-    lt_data.shadow_soft_size = 0.14
+    lt_data.color = (1.0, 0.52, 0.16)
+    lt_data.shadow_soft_size = 0.12
     for f, en in [
         (1, 0.0), (576, 0.0),
-        (865, 2.0), (1100, 6.5), (1440, 10.0),  # warm dusk storm-break lantern glow in Summer
+        (865, 2.0), (1100, 7.5), (1440, 11.0),  # warm dusk storm-break lantern glow in Summer
         (1729, 0.0), (2304, 0.0),
-        (2593, 22.0), (3168, 22.0),             # rich warm amber winter lantern glow without blowing out firebox granite!
+        (2593, 24.0), (3168, 24.0),             # rich warm amber winter lantern glow without blowing out firebox granite!
         (3456, 0.0),
     ]:
         lt_data.energy = en

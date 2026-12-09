@@ -1,9 +1,9 @@
 # Production Progress Log
 
 ## Next action
-1. Finalize Gate 2 Iteration 3 evidence bundle (`task-1165` rendering `detail_lantern_winter` + Layer A on full Iter 3 set), inspect `detail_lantern_winter`, archive into `qa/evidence/gate-2/`, and invoke Fresh Independent Gate 2 Critic (`C5–C8, C10 >= 9`) -> tag `gate-2`.
-2. Download sculpted Hero Fox `.glb` meshes from `Hunyuan3D-2mini` run `48189032159` (`assets-fox-base-v1`), integrate into `scene/fox_anatomy.py` + `scene/fox_fur.py` (54k+ Huang 3D Hair Curves, smooth eyelid-margin falloff, recessed amber eyes, animated iaido katana blade flash) -> run Gate 3 3-light turntables & 4K macros -> tag `gate-3`.
-3. Pass Gate 4 (effects `step=1` @ 48 spp + static mask `A4 >= 0.99`), Gate 5 (4 transitions on Iter 3 env + sculpted fox), Gate 6 (4K benchmark & full preview), and Gate 7 (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
+1. Push **Gate 2 Rule 4 Escalation Option 1** (4K Poly Haven PBR + 9 real CC0 photogrammetry 3D nature models + 12,000 tiered cedar conifers + tapered 1.6 mm cherry twigs + volumetric lantern fire + Cartesian lake UVs + AO caustics + Cycles HDR clamping) & **Hero Fox v6** (fixed `Fox_Whiskers` curve allocation + curved lamellar *sode* + smooth glossy black *do-maru* + dense indigo *odoshi* + circular framed brass *mon* + dark charcoal pleated *hakama* & draped kimono sleeves).
+2. Dispatch 20-job parallel GitHub Actions burst (`gate2_seasons` 8 shards + `gate2_orbit` 4 shards + `gate3_lookdev` 8 shards), verify 100% Layer A/EXR PASS, update `progress_snapshot.md` with new Gate 2 + Hero Fox v6 renders, and run Fresh Independent Critics to tag **`gate-2`** and **`gate-3`**.
+3. Continue autonomously through **Gate 4** (`gate4_effects` `step=1` @ 48 spp + static mask `A4 >= 0.99`), **Gate 5** (`gate5_transitions`), **Gate 6** (`bench.yml` + full preview), and **Gate 7** (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
 
 Chronological log of completed tasks, commits, and gate outcomes.
 

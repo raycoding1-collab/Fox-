@@ -7,7 +7,7 @@
   "pass": true,
   "frames": [
     {
-      "file": "build/g2_iter3_preview/detail_canopy_spring_f0288.png",
+      "file": "build/merged/detail_canopy_spring_f0288.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -15,7 +15,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/detail_lantern_winter_f2880.png",
+      "file": "build/merged/detail_lantern_winter_f2880.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -23,7 +23,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/detail_water_spring_f0288.png",
+      "file": "build/merged/detail_water_spring_f0288.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -31,7 +31,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/detail_winter_bare_tree_f2880.png",
+      "file": "build/merged/detail_winter_bare_tree_f2880.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -39,7 +39,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_autumn_wide_f2016_aces_2_0.png",
+      "file": "build/merged/season_autumn_wide_f2016.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -47,7 +47,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_autumn_wide_f2016_agx.png",
+      "file": "build/merged/season_autumn_wide_f2016_aces_2_0.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -55,7 +55,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_autumn_wide_f2016.png",
+      "file": "build/merged/season_autumn_wide_f2016_agx.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -63,7 +63,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_spring_wide_f0288_aces_2_0.png",
+      "file": "build/merged/season_spring_wide_f0288.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -71,7 +71,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_spring_wide_f0288_agx.png",
+      "file": "build/merged/season_spring_wide_f0288_aces_2_0.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -79,7 +79,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_spring_wide_f0288.png",
+      "file": "build/merged/season_spring_wide_f0288_agx.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -87,7 +87,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_summer_wide_f1152_aces_2_0.png",
+      "file": "build/merged/season_summer_wide_f1152.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -95,7 +95,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_summer_wide_f1152_agx.png",
+      "file": "build/merged/season_summer_wide_f1152_aces_2_0.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -103,7 +103,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_summer_wide_f1152.png",
+      "file": "build/merged/season_summer_wide_f1152_agx.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -111,7 +111,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_winter_wide_f2880_aces_2_0.png",
+      "file": "build/merged/season_winter_wide_f2880.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -119,7 +119,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_winter_wide_f2880_agx.png",
+      "file": "build/merged/season_winter_wide_f2880_aces_2_0.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -127,7 +127,7 @@
       "pass": true
     },
     {
-      "file": "build/g2_iter3_preview/season_winter_wide_f2880.png",
+      "file": "build/merged/season_winter_wide_f2880_agx.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,

@@ -21,11 +21,13 @@ UA = {"User-Agent": "FoxFourSeasons/1.0 (https://github.com/raycoding1-collab/Fo
 
 ASSET_MANIFEST = {
     "textures": {
-        "mossy_rock": {"res": "2k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
-        "rock_boulder_cracked": {"res": "2k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
+        "mossy_rock": {"res": "4k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
+        "rock_boulder_cracked": {"res": "4k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
         "ganges_river_pebbles": {"res": "2k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
-        "sakura_bark": {"res": "2k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
-        "snow_02": {"res": "2k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
+        "sakura_bark": {"res": "4k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
+        "snow_02": {"res": "4k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
+        "aerial_rocks_04": {"res": "2k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
+        "forest_ground_04": {"res": "2k", "maps": ["Diffuse", "nor_gl", "Rough", "Displacement"]},
     },
     "hdris": {
         "kloofendal_misty_morning_puresky": {"res": "4k"},
@@ -38,6 +40,15 @@ ASSET_MANIFEST = {
     "models": {
         "rock_moss_set_01": {"res": "2k"},
         "rock_moss_set_02": {"res": "2k"},
+        "rock_07": {"res": "1k"},
+        "rock_09": {"res": "1k"},
+        "rock_face_01": {"res": "1k"},
+        "fern_02": {"res": "1k"},
+        "grass_medium_01": {"res": "1k"},
+        "grass_medium_02": {"res": "1k"},
+        "moss_01": {"res": "1k"},
+        "shrub_02": {"res": "1k"},
+        "shrub_04": {"res": "1k"},
     },
 }
 

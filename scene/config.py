@@ -57,11 +57,11 @@ SCALE_TARGETS = {
 # Fox kneels at (0.0, -0.30, ~0.52) facing -Y (towards south/front QA cameras).
 QA_CAMERAS = {
     "qa_wide": {
-        "location": (3.55, -8.35, 1.38),
-        "target": (-0.18, 0.25, 1.82),
-        "lens": 26.0,
+        "location": (3.45, -9.05, 1.48),
+        "target": (-0.28, 0.35, 2.08),
+        "lens": 25.0,
         "fstop": 4.0,
-        "description": "Heroic low-angle asymmetric rule-of-thirds wide establishing view matching Gate 1: foreground wet mossy boulders & clear shallow river pebbles, stone lantern right, commanding kneeling fox, uncropped overarching cherry canopy anchoring left third, and open misty multi-range alpine lake vista.",
+        "description": "Heroic low-angle asymmetric rule-of-thirds wide establishing view matching Gate 1: foreground wet mossy boulders & clear shallow river pebbles, stone lantern right, commanding kneeling fox, uncropped overarching cherry canopy with generous sky headroom anchoring left third, and open misty multi-range alpine lake vista.",
     },
     "qa_medium_fox": {
         "location": (1.55, -3.55, 1.38),
@@ -71,18 +71,18 @@ QA_CAMERAS = {
         "description": "Medium framing of kneeling fox, full bare ears, Edo do-maru armor, katana, kabuto on flat stone, and curled white tail.",
     },
     "qa_face_closeup": {
-        "location": (0.42, -1.78, 1.54),
-        "target": (0.0, -0.42, 1.50),
-        "lens": 85.0,
+        "location": (0.46, -2.02, 1.56),
+        "target": (0.0, -0.36, 1.53),
+        "lens": 78.0,
         "fstop": 5.6,
-        "description": "Portrait close-up of fox head, full bare ears with headroom, muzzle, nose pores, whiskers, amber eyes, and chest ruff + brass mon.",
+        "description": "Portrait close-up of fox head, full bare furry ears with generous headroom, slender vulpine muzzle, nose pores, whiskers, recessed amber almond eyes, and layered chest ruff + brass mon.",
     },
     "qa_eye_macro": {
-        "location": (0.13, -0.88, 1.54),
-        "target": (0.044, -0.420, 1.525),
+        "location": (0.12, -0.84, 1.53),
+        "target": (0.041, -0.415, 1.522),
         "lens": 100.0,
         "fstop": 4.0,
-        "description": "100 mm macro shot targeting left eye cornea, tear meniscus, radial amber iris, lashes, and adjacent velvety muzzle fur.",
+        "description": "100 mm macro shot targeting recessed left eye cornea, tear meniscus, radial amber iris, slanted almond waterline, lashes, and adjacent velvety muzzle fur.",
     },
     "qa_water_edge": {
         "location": (5.6, -5.4, 1.38),

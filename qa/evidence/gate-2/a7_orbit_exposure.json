@@ -7,9 +7,9 @@
   "frames": [
     {
       "file": "build/merged/orbit_0000.png",
-      "clipped_pixels": 4,
+      "clipped_pixels": 0,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.00174,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
@@ -79,45 +79,45 @@
     },
     {
       "file": "build/merged/orbit_0008.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 7,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00304,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0009.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 9,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00391,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0010.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 14,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00608,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0011.png",
-      "clipped_pixels": 1,
+      "clipped_pixels": 14,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.00043,
+      "clipped_percent": 0.00608,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0012.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 9,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00391,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
@@ -133,36 +133,36 @@
     },
     {
       "file": "build/merged/orbit_0014.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 1,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00043,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0015.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 2,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00087,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0016.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 94,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.0408,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0017.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 14,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00608,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
@@ -178,27 +178,27 @@
     },
     {
       "file": "build/merged/orbit_0019.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 39,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.01693,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0020.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 1,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00043,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0021.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 1,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00043,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
@@ -214,36 +214,36 @@
     },
     {
       "file": "build/merged/orbit_0023.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 5,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00217,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0024.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 13,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00564,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0025.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 50,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.0217,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0026.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 2,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00087,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
@@ -259,45 +259,45 @@
     },
     {
       "file": "build/merged/orbit_0028.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 1,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00043,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0029.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 1,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00043,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0030.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 2,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00087,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0031.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 7,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00304,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0032.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 5,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.00217,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
@@ -331,18 +331,18 @@
     },
     {
       "file": "build/merged/orbit_0036.png",
-      "clipped_pixels": 1,
+      "clipped_pixels": 0,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.00043,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0037.png",
-      "clipped_pixels": 1,
+      "clipped_pixels": 0,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.00043,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
@@ -358,15 +358,33 @@
     },
     {
       "file": "build/merged/orbit_0039.png",
-      "clipped_pixels": 2,
+      "clipped_pixels": 0,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.00087,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0040.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 230400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0041.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 230400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0042.png",
       "clipped_pixels": 1,
       "evaluated_pixels": 230400,
       "clipped_percent": 0.00043,
@@ -375,37 +393,19 @@
       "pass": true
     },
     {
-      "file": "build/merged/orbit_0041.png",
-      "clipped_pixels": 4,
-      "evaluated_pixels": 230400,
-      "clipped_percent": 0.00174,
-      "max_allowed_percent": 0.1,
-      "fur_clipped_pixels": 0,
-      "pass": true
-    },
-    {
-      "file": "build/merged/orbit_0042.png",
-      "clipped_pixels": 6,
-      "evaluated_pixels": 230400,
-      "clipped_percent": 0.0026,
-      "max_allowed_percent": 0.1,
-      "fur_clipped_pixels": 0,
-      "pass": true
-    },
-    {
       "file": "build/merged/orbit_0043.png",
-      "clipped_pixels": 3,
+      "clipped_pixels": 0,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0013,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
       "file": "build/merged/orbit_0044.png",
-      "clipped_pixels": 3,
+      "clipped_pixels": 0,
       "evaluated_pixels": 230400,
-      "clipped_percent": 0.0013,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
