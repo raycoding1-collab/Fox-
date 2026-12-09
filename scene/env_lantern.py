@@ -255,4 +255,23 @@ def build_stone_lantern(
     lt_obj.location = (0.0, 0.0, 0.925)
     collection.objects.link(lt_obj)
 
+    # Secondary wide-radius warm bounce outside the granite pillars so Winter snowdrifts & fox catch warm amber glow with ZERO firebox clipping!
+    bnc_data = bpy.data.lights.new(name="Lantern_WarmBounce", type="POINT")
+    bnc_data.color = (1.0, 0.62, 0.26)
+    bnc_data.shadow_soft_size = 0.55
+    for f, en in [
+        (1, 0.0), (576, 0.0),
+        (865, 0.0), (1100, 3.0), (1440, 4.5),
+        (1729, 0.0), (2304, 0.0),
+        (2593, 9.5), (3168, 9.5),
+        (3456, 0.0),
+    ]:
+        bnc_data.energy = en
+        bnc_data.keyframe_insert("energy", frame=f)
+    bnc_obj = bpy.data.objects.new("Lantern_WarmBounce", bnc_data)
+    bnc_obj.parent = obj
+    bnc_obj.location = (-0.52, -0.10, 0.92)
+    bnc_obj.visible_glossy = False  # diffuse warm snow/fur bounce only — ZERO fake light-orb reflection in winter lake ice!
+    collection.objects.link(bnc_obj)
+
     return obj

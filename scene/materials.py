@@ -423,8 +423,8 @@ def build_environment_materials() -> dict:
 
     patch_r = nt.nodes.new("ShaderNodeMapRange")
     patch_r.clamp = True
-    patch_r.inputs["From Min"].default_value = 0.34
-    patch_r.inputs["From Max"].default_value = 0.66
+    patch_r.inputs["From Min"].default_value = 0.24
+    patch_r.inputs["From Max"].default_value = 0.58
     nt.links.new(patch_n.outputs["Fac"], patch_r.inputs["Value"])
 
     mix_mh = _make_mix_color(nt, loc=(-400, 360))
@@ -736,20 +736,20 @@ def build_environment_materials() -> dict:
     n_furrow.inputs["Roughness"].default_value = 0.78
     nt_tk.links.new(mp_furrow.outputs["Vector"], n_furrow.inputs["Vector"])
 
-    # Horizontal cherry-bark lenticel striations (distinct pale silver-copper horizontal dashes on dark bark!)
+    # Horizontal cherry-bark lenticel striations (crisp pale silver-copper horizontal dashes on dark ancient bark!)
     mp_lent = nt_tk.nodes.new("ShaderNodeMapping")
-    mp_lent.inputs["Scale"].default_value = (1.6, 1.6, 28.0)
+    mp_lent.inputs["Scale"].default_value = (1.8, 1.8, 36.0)
     nt_tk.links.new(gt.outputs["Position"], mp_lent.inputs["Vector"])
     n_lent = nt_tk.nodes.new("ShaderNodeTexNoise")
-    n_lent.inputs["Scale"].default_value = 2.8
-    n_lent.inputs["Detail"].default_value = 7.0
+    n_lent.inputs["Scale"].default_value = 3.2
+    n_lent.inputs["Detail"].default_value = 8.0
     nt_tk.links.new(mp_lent.outputs["Vector"], n_lent.inputs["Vector"])
     lent_m = nt_tk.nodes.new("ShaderNodeMapRange")
     lent_m.clamp = True
-    lent_m.inputs["From Min"].default_value = 0.60
+    lent_m.inputs["From Min"].default_value = 0.62
     lent_m.inputs["From Max"].default_value = 0.72
     lent_m.inputs["To Min"].default_value = 0.0
-    lent_m.inputs["To Max"].default_value = 0.64
+    lent_m.inputs["To Max"].default_value = 0.72
     nt_tk.links.new(n_lent.outputs["Fac"], lent_m.inputs["Value"])
 
     fur_ramp = nt_tk.nodes.new("ShaderNodeValToRGB")
@@ -760,14 +760,14 @@ def build_environment_materials() -> dict:
     nt_tk.links.new(n_furrow.outputs["Fac"], fur_ramp.inputs["Fac"])
 
     mix_bk_detail = _make_mix_color(nt_tk, loc=(-420, 260))
-    mix_bk_detail.inputs["Factor"].default_value = 0.42
+    mix_bk_detail.inputs["Factor"].default_value = 0.34
     nt_tk.links.new(bark_tex, mix_bk_detail.inputs["A"])
     nt_tk.links.new(fur_ramp.outputs["Color"], mix_bk_detail.inputs["B"])
 
     mix_bk_lent = _make_mix_color(nt_tk, loc=(-290, 260))
     nt_tk.links.new(lent_m.outputs["Result"], mix_bk_lent.inputs["Factor"])
     nt_tk.links.new(mix_bk_detail.outputs["Result"], mix_bk_lent.inputs["A"])
-    mix_bk_lent.inputs["B"].default_value = (0.28, 0.22, 0.185, 1.0)
+    mix_bk_lent.inputs["B"].default_value = (0.31, 0.23, 0.19, 1.0)
 
     snt = nt_tk.nodes.new("ShaderNodeSeparateXYZ")
     nt_tk.links.new(gt.outputs["Normal"], snt.inputs["Vector"])
@@ -823,15 +823,15 @@ def build_environment_materials() -> dict:
     nt_tk.links.new(sn_col, mix_tk.inputs["B"])
     nt_tk.links.new(mix_tk.outputs["Result"], bsdf_tk.inputs["Base Color"])
 
-    _attach_bump_and_rough(nt_tk, bsdf_tk, bark_files, mp_tk.outputs["Vector"], base_rough=0.88, bump_strength=1.35)
+    _attach_bump_and_rough(nt_tk, bsdf_tk, bark_files, mp_tk.outputs["Vector"], base_rough=0.86, bump_strength=0.95)
     bk_bump_comb = nt_tk.nodes.new("ShaderNodeMath")
     bk_bump_comb.operation = "ADD"
     nt_tk.links.new(n_furrow.outputs["Fac"], bk_bump_comb.inputs[0])
     nt_tk.links.new(lent_m.outputs["Result"], bk_bump_comb.inputs[1])
 
     bk_bump2 = nt_tk.nodes.new("ShaderNodeBump")
-    bk_bump2.inputs["Strength"].default_value = 0.85
-    bk_bump2.inputs["Distance"].default_value = 0.032
+    bk_bump2.inputs["Strength"].default_value = 0.52
+    bk_bump2.inputs["Distance"].default_value = 0.018
     nt_tk.links.new(bk_bump_comb.outputs["Value"], bk_bump2.inputs["Height"])
     if bsdf_tk.inputs["Normal"].is_linked:
         prev_n = bsdf_tk.inputs["Normal"].links[0].from_socket

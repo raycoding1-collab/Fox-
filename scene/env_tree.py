@@ -85,30 +85,39 @@ def _sample_cubic(p0: Vector, p1: Vector, p2: Vector, p3: Vector, steps: int) ->
 
 
 def _add_thin_petal_quad(bm: bmesh.types.BMesh, mat: Matrix, length: float, width: float, cup: float) -> None:
-    """Create a wafer-thin, manifold double-sided cupped cherry blossom petal (NEVER a bead/sphere!)."""
-    t_h = 0.0008
-    # 4-point notched sakura petal profile on top & bottom surfaces
+    """Create a wafer-thin, manifold double-sided rounded obovate cherry blossom petal with delicate apical V-notch."""
+    t_h = 0.0006
+    # Smooth 10-vertex rounded obovate Yoshino sakura petal profile (ZERO sharp star corners!)
     pts_top = [
-        Vector((0.0, 0.0, t_h)),
-        Vector((length * 0.45, width * 0.52, cup + t_h)),
-        Vector((length * 0.92, width * 0.28, cup * 1.45 + t_h)),
-        Vector((length * 0.80, 0.0, cup * 1.30 + t_h)),  # characteristic cherry-petal apical notch!
-        Vector((length * 0.92, -width * 0.28, cup * 1.45 + t_h)),
-        Vector((length * 0.45, -width * 0.52, cup + t_h)),
+        Vector((0.0,           0.0,           t_h)),
+        Vector((length * 0.24,  width * 0.34, cup * 0.42 + t_h)),
+        Vector((length * 0.54,  width * 0.54, cup * 0.92 + t_h)),
+        Vector((length * 0.80,  width * 0.46, cup * 1.30 + t_h)),
+        Vector((length * 0.96,  width * 0.22, cup * 1.46 + t_h)),
+        Vector((length * 0.88,  0.0,          cup * 1.38 + t_h)),  # delicate characteristic sakura apical notch
+        Vector((length * 0.96, -width * 0.22, cup * 1.46 + t_h)),
+        Vector((length * 0.80, -width * 0.46, cup * 1.30 + t_h)),
+        Vector((length * 0.54, -width * 0.54, cup * 0.92 + t_h)),
+        Vector((length * 0.24, -width * 0.34, cup * 0.42 + t_h)),
     ]
     pts_bot = [Vector((p.x, p.y, p.z - 2.0 * t_h)) for p in pts_top]
     vt = [bm.verts.new(mat @ p) for p in pts_top]
     vb = [bm.verts.new(mat @ p) for p in pts_bot]
 
-    # Top fan (4 quads/tris cleanly closed)
-    bm.faces.new((vt[0], vt[1], vt[2], vt[3]))
-    bm.faces.new((vt[0], vt[3], vt[4], vt[5]))
-    # Bottom fan (reversed)
-    bm.faces.new((vb[3], vb[2], vb[1], vb[0]))
-    bm.faces.new((vb[5], vb[4], vb[3], vb[0]))
+    # Clean quad/tri top fan from base center
+    bm.faces.new((vt[0], vt[1], vt[2], vt[9]))
+    bm.faces.new((vt[9], vt[2], vt[3], vt[8]))
+    bm.faces.new((vt[8], vt[3], vt[4], vt[5]))
+    bm.faces.new((vt[8], vt[5], vt[6], vt[7]))
+    # Reversed bottom fan
+    bm.faces.new((vb[9], vb[2], vb[1], vb[0]))
+    bm.faces.new((vb[8], vb[3], vb[2], vb[9]))
+    bm.faces.new((vb[5], vb[4], vb[3], vb[8]))
+    bm.faces.new((vb[7], vb[6], vb[5], vb[8]))
     # Closed thin rim for 100% A8 manifoldness
-    for i in range(len(vt)):
-        ni = (i + 1) % len(vt)
+    n_p = len(vt)
+    for i in range(n_p):
+        ni = (i + 1) % n_p
         bm.faces.new((vt[i], vb[i], vb[ni], vt[ni]))
 
 
@@ -152,7 +161,7 @@ def _write_box_uvs(bm: bmesh.types.BMesh, scale: float = 4.0) -> None:
 
 
 def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: bpy.types.Material) -> bpy.types.Object:
-    """Create a lush 12-flower cupped 5-petal Yoshino sakura umbel bouquet (~0.24 m across, cloud-like canopy)."""
+    """Create a lush 12-flower cupped rounded 5-petal Yoshino sakura umbel bouquet (~0.24 m across, cloud-like canopy)."""
     bm = bmesh.new()
     rng = random.Random(101)
     flower_centers = [
@@ -178,9 +187,12 @@ def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: 
         )
         sc = rng.uniform(0.88, 1.28)
         for p_idx in range(5):
-            ang = 2.0 * math.pi * p_idx / 5.0 + rng.uniform(-0.08, 0.08)
+            ang = 2.0 * math.pi * p_idx / 5.0 + rng.uniform(-0.06, 0.06)
             pm = Matrix.Translation(c) @ rot_tilt @ Matrix.Rotation(ang, 4, "Z")
-            _add_thin_petal_quad(bm, pm, length=0.028 * sc, width=0.020 * sc, cup=0.0062 * sc)
+            _add_thin_petal_quad(bm, pm, length=0.029 * sc, width=0.024 * sc, cup=0.0068 * sc)
+        # Tiny cupped stamen crown in center of each sakura flower for macro realism
+        st_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation((0.0, 0.0, 0.0045 * sc)) @ Matrix.Diagonal((0.0042 * sc, 0.0042 * sc, 0.0032 * sc, 1.0))
+        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=st_m)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     _write_box_uvs(bm, scale=4.5)
@@ -398,34 +410,110 @@ def _build_branch_snow_pillows(
     mat_snow: bpy.types.Material,
     collection: bpy.types.Collection,
 ) -> bpy.types.Object:
-    """Create real 3D snow pillows resting physically atop upper branch faces in Winter (ring-front driven!)."""
+    """Create continuous, sculpted 3D wind-drifted snow ridges crowning every sloping cherry bough in Winter (ZERO discrete oval pills!)."""
     bm = bmesh.new()
-    rng = random.Random(888)
+
+    def _emit_snow_ribbon(run_pts: list[Vector], run_rads: list[float]) -> None:
+        """Sweep one continuous, manifold, smoothly tapered 8-vertex rounded-arch snow cap along a polyline run."""
+        if len(run_pts) < 2:
+            return
+        # Subdivide polyline 2x via linear+catmull-style midpoint smoothing for silky-smooth ribbon silhouettes
+        sub_pts: list[Vector] = []
+        sub_rads: list[float] = []
+        for idx in range(len(run_pts) - 1):
+            p0, p1 = run_pts[idx], run_pts[idx + 1]
+            r0, r1 = run_rads[idx], run_rads[idx + 1]
+            sub_pts.append(p0)
+            sub_rads.append(r0)
+            sub_pts.append(0.5 * (p0 + p1))
+            sub_rads.append(0.5 * (r0 + r1))
+        sub_pts.append(run_pts[-1])
+        sub_rads.append(run_rads[-1])
+
+        n_ring = 8
+        rings: list[list[bmesh.types.BMVert]] = []
+        n_s = len(sub_pts)
+        for k, (pt, rad) in enumerate(zip(sub_pts, sub_rads)):
+            if k == 0:
+                tang = (sub_pts[1] - sub_pts[0]).normalized()
+            elif k == n_s - 1:
+                tang = (sub_pts[-1] - sub_pts[-2]).normalized()
+            else:
+                tang = (sub_pts[k + 1] - sub_pts[k - 1]).normalized()
+            if tang.length < 1e-6:
+                tang = Vector((1.0, 0.0, 0.0))
+
+            # Lateral horizontal axis perpendicular to branch tangent; crown rises along world +Z
+            side = Vector((-tang.y, tang.x, 0.0))
+            if side.length < 1e-4:
+                side = Vector((1.0, 0.0, 0.0))
+            else:
+                side.normalize()
+            up_n = side.cross(tang).normalized()
+            if up_n.z < 0.0:
+                up_n = -up_n
+
+            # Smooth organic taper at both ends of each snow run (0.18 -> 1.0 -> 0.18) + wind-drift thickness undulation
+            t_run = k / max(1, n_s - 1)
+            end_taper = math.sin(math.pi * min(1.0, max(0.0, t_run))) ** 0.42
+            end_taper = max(0.16, end_taper)
+            drift_n = 0.84 + 0.34 * (0.5 + 0.5 * noise.noise(pt * 2.8 + Vector((1.7, -0.9, 0.4))))
+
+            w_half = max(0.016, rad * 0.92) * end_taper
+            h_top = max(0.020, min(0.068, rad * 0.52 + 0.014)) * end_taper * drift_n
+            # Seat bottom edge slightly INSIDE upper bark (rad * 0.62) so snow hugs bark seamlessly with ZERO gap!
+            base_c = pt + up_n * (rad * 0.62)
+
+            ring = []
+            for s in range(n_ring):
+                # Closed arch cross-section: flat tucked base (angles pi..2pi compressed) + plump rounded snow dome (0..pi)
+                ang = 2.0 * math.pi * s / n_ring
+                ca = math.cos(ang)
+                sa = math.sin(ang)
+                local_w = ca * w_half
+                local_h = (sa * h_top) if sa >= 0.0 else (sa * h_top * 0.28)
+                v_pos = base_c + side * local_w + up_n * local_h
+                ring.append(bm.verts.new(v_pos))
+            rings.append(ring)
+
+        # Rounded end-cap vertices
+        t_start = (sub_pts[1] - sub_pts[0]).normalized()
+        t_end = (sub_pts[-1] - sub_pts[-2]).normalized()
+        v_cap0 = bm.verts.new(sub_pts[0] + Vector((0.0, 0.0, sub_rads[0] * 0.68)) - t_start * (sub_rads[0] * 0.35))
+        v_cap1 = bm.verts.new(sub_pts[-1] + Vector((0.0, 0.0, sub_rads[-1] * 0.68)) + t_end * (sub_rads[-1] * 0.35))
+
+        for s in range(n_ring):
+            ns = (s + 1) % n_ring
+            bm.faces.new((v_cap0, rings[0][ns], rings[0][s]))
+            bm.faces.new((v_cap1, rings[-1][s], rings[-1][ns]))
+        for k in range(len(rings) - 1):
+            ra, rb = rings[k], rings[k + 1]
+            for s in range(n_ring):
+                ns = (s + 1) % n_ring
+                bm.faces.new((ra[s], ra[ns], rb[ns], rb[s]))
+
     for pts, rads in bough_polylines:
+        run_pts: list[Vector] = []
+        run_rads: list[float] = []
         for i in range(len(pts) - 1):
             p0, p1 = pts[i], pts[i + 1]
-            tang = (p1 - p0)
+            tang = p1 - p0
             seg_len = tang.length
-            if seg_len < 0.05:
-                continue
-            tang_n = tang.normalized()
-            # Only accumulate thick 3D snow on reasonably horizontal / leaning branches (abs(tang_n.z) < 0.78)
-            if abs(tang_n.z) > 0.78 or p0.z < 0.55:
-                continue
+            tang_n = tang.normalized() if seg_len > 1e-5 else Vector((0.0, 0.0, 1.0))
             r_mid = 0.5 * (rads[i] + rads[i + 1])
-            if r_mid < 0.016:
-                continue
-            mid = 0.5 * (p0 + p1) + Vector((0.0, 0.0, r_mid * 0.86))
-            quat = tang_n.to_track_quat("X", "Z")
-            # Sculpted wind-drifted 3D snow ribbons (3.0..6.8 cm thick!) crowning every upper cherry bough in Winter
-            sx = seg_len * 0.76
-            sy = max(0.022, r_mid * 0.96)
-            sz = max(0.024, min(0.068, r_mid * 0.52 + 0.014)) * rng.uniform(0.84, 1.18)
-            mat_m = Matrix.Translation(mid) @ quat.to_matrix().to_4x4() @ Matrix.Diagonal((sx, sy, sz, 1.0))
-            ret_s = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=mat_m)
-            for sv in ret_s["verts"]:
-                sn = noise.noise(sv.co * 4.2 + Vector((i * 0.3, 1.2, 0.7)))
-                sv.co.z += 0.012 * sn
+            ok = (seg_len >= 0.04 and abs(tang_n.z) <= 0.80 and p0.z >= 0.55 and r_mid >= 0.015)
+            if ok:
+                if not run_pts:
+                    run_pts.append(p0)
+                    run_rads.append(rads[i])
+                run_pts.append(p1)
+                run_rads.append(rads[i + 1])
+            else:
+                if len(run_pts) >= 2:
+                    _emit_snow_ribbon(run_pts, run_rads)
+                run_pts, run_rads = [], []
+        if len(run_pts) >= 2:
+            _emit_snow_ribbon(run_pts, run_rads)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     _write_box_uvs(bm, scale=2.0)

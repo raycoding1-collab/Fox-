@@ -57,9 +57,9 @@ SCALE_TARGETS = {
 # Fox kneels at (0.0, -0.30, ~0.52) facing -Y (towards south/front QA cameras).
 QA_CAMERAS = {
     "qa_wide": {
-        "location": (4.35, -11.95, 1.56),
-        "target": (-0.18, 0.45, 2.75),
-        "lens": 25.0,
+        "location": (4.65, -13.05, 1.62),
+        "target": (-0.18, 0.45, 3.04),
+        "lens": 24.2,
         "fstop": 4.0,
         "description": "Heroic low-angle asymmetric rule-of-thirds wide establishing view matching Gate 1: foreground wet mossy granite boulders & sunlit river pebbles, stone lantern right, commanding kneeling fox, 100% uncropped overarching cherry canopy with generous sky headroom anchoring left third, and open misty multi-range alpine lake vista.",
     },

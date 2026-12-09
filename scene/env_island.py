@@ -377,8 +377,8 @@ def _clamp_foliage_material_a10(mat: bpy.types.Material, season_autumn_tint: boo
         nt.links.remove(lk)
 
     if orig_node is not None and orig_node.type == "TEX_IMAGE" and orig_node.image is not None:
-        # Preserve 100% real full-color botanical photograph strictly bounded in [0.025, 0.86] linear!
-        safe_img = make_bpy_image_a10_safe(orig_node.image, tag="fol_sp", tint_rgb=(0.94, 1.00, 0.90))
+        # Preserve 100% real full-color botanical photograph strictly bounded in [0.025, 0.86] linear, gently freshened for Spring!
+        safe_img = make_bpy_image_a10_safe(orig_node.image, tag="fol_sp", tint_rgb=(0.86, 1.18, 0.72))
         orig_node.image = safe_img
         orig_node.image.colorspace_settings.name = "sRGB"
 
@@ -497,20 +497,114 @@ def _load_polyhaven_foliage_proto(
     return proto
 
 
+def _make_velvet_moss_cushion_proto(collection: bpy.types.Collection) -> bpy.types.Object:
+    """Build a true 3D multi-lobe plush Kyoto velvet moss cushion prototype (ZERO alpha-less black JPEG cards!)."""
+    from scene.materials import _add_ring_front_channel, _make_mix_color
+
+    mat_moss = bpy.data.materials.get("Mat_VelvetMoss3D") or bpy.data.materials.new("Mat_VelvetMoss3D")
+    nt = mat_moss.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    n_col = nt.nodes.new("ShaderNodeTexNoise")
+    n_col.inputs["Scale"].default_value = 3.8
+    n_col.inputs["Detail"].default_value = 10.0
+    n_col.inputs["Roughness"].default_value = 0.72
+    nt.links.new(geom.outputs["Position"], n_col.inputs["Vector"])
+
+    ramp_sp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp_sp.color_ramp.elements[0].position = 0.25
+    ramp_sp.color_ramp.elements[0].color = (0.026, 0.048, 0.021, 1.0)   # deep damp Kyoto temple moss shadow
+    e_mid = ramp_sp.color_ramp.elements.new(0.55)
+    e_mid.color = (0.048, 0.078, 0.030, 1.0)                            # natural muted woodland moss
+    ramp_sp.color_ramp.elements[2].position = 0.85
+    ramp_sp.color_ramp.elements[2].color = (0.074, 0.106, 0.039, 1.0)   # soft sunlit moss velvet
+    nt.links.new(n_col.outputs["Fac"], ramp_sp.inputs["Fac"])
+
+    ramp_au = nt.nodes.new("ShaderNodeValToRGB")
+    ramp_au.color_ramp.elements[0].position = 0.25
+    ramp_au.color_ramp.elements[0].color = (0.042, 0.056, 0.024, 1.0)
+    ramp_au.color_ramp.elements[1].position = 0.82
+    ramp_au.color_ramp.elements[1].color = (0.118, 0.098, 0.038, 1.0)   # warm golden-olive autumn moss
+    nt.links.new(n_col.outputs["Fac"], ramp_au.inputs["Fac"])
+
+    au_f = _add_ring_front_channel(nt, "from_autumn", "to_autumn", loc=(-300, -180))
+    mix_sa = _make_mix_color(nt, loc=(-80, 120))
+    nt.links.new(au_f, mix_sa.inputs["Factor"])
+    nt.links.new(ramp_sp.outputs["Color"], mix_sa.inputs["A"])
+    nt.links.new(ramp_au.outputs["Color"], mix_sa.inputs["B"])
+    nt.links.new(mix_sa.outputs["Result"], bsdf.inputs["Base Color"])
+
+    bsdf.inputs["Roughness"].default_value = 0.92
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.14
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = 0.35
+        bsdf.inputs["Sheen Roughness"].default_value = 0.72
+        bsdf.inputs["Sheen Tint"].default_value = (0.18, 0.26, 0.12, 1.0)
+
+    # Fine high-frequency velvety moss-fiber micro-bump
+    n_vel = nt.nodes.new("ShaderNodeTexNoise")
+    n_vel.inputs["Scale"].default_value = 58.0
+    n_vel.inputs["Detail"].default_value = 12.0
+    n_vel.inputs["Roughness"].default_value = 0.80
+    nt.links.new(geom.outputs["Position"], n_vel.inputs["Vector"])
+    bmp = nt.nodes.new("ShaderNodeBump")
+    bmp.inputs["Strength"].default_value = 0.82
+    bmp.inputs["Distance"].default_value = 0.008
+    nt.links.new(n_vel.outputs["Fac"], bmp.inputs["Height"])
+    nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
+
+    # Sculpt low-profile irregular organic moss mat (blends seamlessly into mossy ground & rocks — NEVER thick bright green pancakes!)
+    bm = bmesh.new()
+    lobes = [
+        (0.000,  0.000, 0.000, 0.155, 0.125, 0.020),
+        (0.088,  0.054, 0.000, 0.110, 0.092, 0.016),
+        (-0.082, 0.044, 0.000, 0.105, 0.088, 0.015),
+    ]
+    for lx, ly, lz, rx, ry, rz in lobes:
+        mat_l = Matrix.Translation((lx, ly, lz)) @ Matrix.Diagonal((rx, ry, rz, 1.0))
+        ret = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=mat_l)
+        for v in ret["verts"]:
+            if v.co.z < -0.005:
+                v.co.z = -0.005
+            n_xy = noise.noise(v.co * 8.5 + Vector((lx * 6.0, ly * 6.0, 2.7)))
+            v.co.x *= 1.0 + 0.24 * n_xy
+            v.co.y *= 1.0 - 0.22 * n_xy
+            n_d = noise.noise(v.co * 18.0 + Vector((lx * 5.0, ly * 5.0, 1.3)))
+            v.co.z += 0.0055 * n_d
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _apply_world_box_uvs(bm, scale=4.5)
+    mesh = bpy.data.meshes.new("VelvetMossCushion_Proto_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+    mesh.materials.append(mat_moss)
+    proto = bpy.data.objects.new("VelvetMossCushion_Proto", mesh)
+    proto.hide_render = True
+    proto.hide_viewport = True
+    collection.objects.link(proto)
+    return proto
+
+
 def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.types.Material) -> bpy.types.Object:
-    """Scatter organically clustered wild arching `grass_medium_01` colonies (around rocks, roots & shoreline — ZERO sparse dots on bare moss!) + plush 3D `moss_01` cushions & mossy woodland stones."""
+    """Scatter organically clustered short wild `grass_medium_01` colonies (around rocks, roots & shoreline) + low velvety Kyoto moss pads nestled around boulders/roots & mossy woodland stones."""
     import random
     from scene.season_controller import keyframe_season_value
 
-    proto = _load_polyhaven_foliage_proto("grass_medium_01", "GrassTuft_Proto", target_height=0.24, collection=collection, season_autumn_tint=True)
+    proto = _load_polyhaven_foliage_proto("grass_medium_01", "GrassTuft_Proto", target_height=0.17, collection=collection, season_autumn_tint=True)
     if proto is None:
         bm = bmesh.new()
         rng_p = random.Random(311)
         for bi in range(7):
             ang = 2.0 * math.pi * bi / 7.0 + rng_p.uniform(-0.3, 0.3)
             lean = rng_p.uniform(0.28, 0.58)
-            h = rng_p.uniform(0.14, 0.24)
-            w = 0.0085
+            h = rng_p.uniform(0.11, 0.17)
+            w = 0.0075
             dx, dy = math.cos(ang), math.sin(ang)
             px, py = -dy * w, dx * w
             base = Vector((dx * 0.016, dy * 0.016, 0.0))
@@ -636,36 +730,36 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
     links.new(sc_mul.outputs["Value"], inst.inputs["Scale"])
     links.new(inst.outputs["Instances"], n_out.inputs["Geometry"])
 
-    # Also scatter abundant plush velvety 3D scanned CC0 `moss_01` cushions carpeting island clearing, roots & StoneLantern_Hero roof!
-    moss_proto = _load_polyhaven_foliage_proto("moss_01", "MossTuft_Proto", target_height=0.058, collection=collection, season_autumn_tint=False)
+    # Cluster low muted Kyoto moss carpets ONLY around boulder rims, tree roots & StoneLantern_Hero roof (keeps open ground seamless!)
+    moss_proto = _make_velvet_moss_cushion_proto(collection)
     if moss_proto is not None:
         m_pts = []
         rng_m = random.Random(319)
-        for _ in range(1750):
-            ang = rng_m.uniform(0.0, 2.0 * math.pi)
-            rad = math.sqrt(rng_m.uniform(0.04, 1.0)) * 4.15
-            x, y = rad * math.cos(ang), rad * math.sin(ang)
-            if math.hypot(x, y + 0.30) < 0.72:
-                continue
-            z = _island_surface_z(x, y)
-            if z < 0.14:
-                continue
-            if noise.noise(Vector((x * 1.15, y * 1.15, 2.1))) < -0.24:
-                continue
-            m_pts.append((x, y, z - 0.010))
-        # Physical 3D moss cushions nestled on StoneLantern_Hero umbrella roof & plinth
+        for ax, ay, spread, count in colony_anchors:
+            for _ in range(max(10, count // 3)):
+                r_loc = abs(rng_m.gauss(0.0, spread * 0.42))
+                ang_loc = rng_m.uniform(0.0, 2.0 * math.pi)
+                x = ax + r_loc * math.cos(ang_loc)
+                y = ay + r_loc * math.sin(ang_loc)
+                if math.hypot(x, y + 0.30) < 1.15:
+                    continue
+                z = _island_surface_z(x, y)
+                if z < 0.14:
+                    continue
+                m_pts.append((x, y, z - 0.011))
+        # Physical 3D velvet moss nestled on StoneLantern_Hero umbrella roof & plinth
         lt_obj = bpy.data.objects.get("StoneLantern_Hero")
         if lt_obj is not None:
             lx, ly, lz = lt_obj.location
-            for mi in range(18):
-                ang_m = 2.0 * math.pi * mi / 18.0 + rng_m.uniform(-0.12, 0.12)
-                rr = rng_m.uniform(0.14, 0.31)
-                hz = 1.21 - (rr - 0.12) * 0.62
+            for mi in range(12):
+                ang_m = 2.0 * math.pi * mi / 12.0 + rng_m.uniform(-0.12, 0.12)
+                rr = rng_m.uniform(0.14, 0.29)
+                hz = 1.20 - (rr - 0.12) * 0.62
                 m_pts.append((lx + rr * math.cos(ang_m), ly + rr * math.sin(ang_m), lz + hz))
-            for mi in range(10):
-                ang_m = 2.0 * math.pi * mi / 10.0
-                rr = rng_m.uniform(0.20, 0.28)
-                m_pts.append((lx + rr * math.cos(ang_m), ly + rr * math.sin(ang_m), lz + 0.11))
+            for mi in range(6):
+                ang_m = 2.0 * math.pi * mi / 6.0
+                rr = rng_m.uniform(0.20, 0.26)
+                m_pts.append((lx + rr * math.cos(ang_m), ly + rr * math.sin(ang_m), lz + 0.09))
 
         mp_mesh = bpy.data.meshes.new("Island_Moss_Tufts_Pts")
         mp_mesh.from_pydata(m_pts, [], [])
@@ -690,8 +784,8 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
         ml.new(m_sn.outputs[0], m_inv.inputs["Value"])
         m_rsc = mn.new("FunctionNodeRandomValue")
         m_rsc.data_type = "FLOAT"
-        m_rsc.inputs["Min"].default_value = 0.90
-        m_rsc.inputs["Max"].default_value = 1.85
+        m_rsc.inputs["Min"].default_value = 0.65
+        m_rsc.inputs["Max"].default_value = 1.35
         m_rsc.inputs["Seed"].default_value = 321
         m_sm = mn.new("ShaderNodeMath")
         m_sm.operation = "MULTIPLY"
@@ -699,8 +793,8 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
         ml.new(m_inv.outputs["Result"], m_sm.inputs[1])
         m_rot = mn.new("FunctionNodeRandomValue")
         m_rot.data_type = "FLOAT_VECTOR"
-        m_rot.inputs["Min"].default_value = (-0.18, -0.18, 0.0)
-        m_rot.inputs["Max"].default_value = (0.18, 0.18, 6.283)
+        m_rot.inputs["Min"].default_value = (-0.10, -0.10, 0.0)
+        m_rot.inputs["Max"].default_value = (0.10, 0.10, 6.283)
         m_rot.inputs["Seed"].default_value = 322
         m_oi = mn.new("GeometryNodeObjectInfo")
         m_oi.inputs["Object"].default_value = moss_proto

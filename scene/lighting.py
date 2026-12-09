@@ -139,8 +139,8 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
         (1440,  7.5, (1.00, 0.66, 0.30), 78.0,  -42.0, 1.8),
         (1729, 15.5, (1.00, 0.68, 0.28), 78.0,  -42.0, 1.5),  # Autumn 3/4 golden backlighting kissing fox, crimson canopy & mist god rays!
         (2304, 15.5, (1.00, 0.68, 0.28), 78.0,  -42.0, 1.5),
-        (2593,  1.45,(0.62, 0.80, 1.00), 64.0,  -78.0, 7.5),  # Winter soft 3/4 moonlight rimming 3D branch snow & sastrugi drifts!
-        (3168,  1.45,(0.62, 0.80, 1.00), 64.0,  -78.0, 7.5),
+        (2593,  2.15,(0.66, 0.83, 1.00), 62.0,  -62.0, 6.2),  # Winter crisp 3/4 moonlight rimming white fox, continuous branch snow & sastrugi drifts!
+        (3168,  2.15,(0.66, 0.83, 1.00), 62.0,  -62.0, 6.2),
         (3456,  8.8, (1.00, 0.92, 0.81), 73.0,  -56.0, 2.4),  # Seamless loop back to Spring
     ]
     for f, energy, col, rx, rz, ang in sun_keys:
