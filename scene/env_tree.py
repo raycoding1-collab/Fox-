@@ -409,23 +409,23 @@ def _build_branch_snow_pillows(
             if seg_len < 0.05:
                 continue
             tang_n = tang.normalized()
-            # Only accumulate thick 3D snow on reasonably horizontal / leaning branches (abs(tang_n.z) < 0.72)
-            if abs(tang_n.z) > 0.74 or p0.z < 0.65:
+            # Only accumulate thick 3D snow on reasonably horizontal / leaning branches (abs(tang_n.z) < 0.78)
+            if abs(tang_n.z) > 0.78 or p0.z < 0.55:
                 continue
             r_mid = 0.5 * (rads[i] + rads[i + 1])
-            if r_mid < 0.020:
+            if r_mid < 0.016:
                 continue
-            mid = 0.5 * (p0 + p1) + Vector((0.0, 0.0, r_mid * 0.78))
+            mid = 0.5 * (p0 + p1) + Vector((0.0, 0.0, r_mid * 0.86))
             quat = tang_n.to_track_quat("X", "Z")
-            # Flatter organic wind-sculpted snow ribbon along upper branch bark (never round beads!)
-            sx = seg_len * 0.65
-            sy = max(0.014, r_mid * 0.78)
-            sz = max(0.010, min(0.032, r_mid * 0.34)) * rng.uniform(0.82, 1.18)
+            # Sculpted wind-drifted 3D snow ribbons (3.0..6.8 cm thick!) crowning every upper cherry bough in Winter
+            sx = seg_len * 0.76
+            sy = max(0.022, r_mid * 0.96)
+            sz = max(0.024, min(0.068, r_mid * 0.52 + 0.014)) * rng.uniform(0.84, 1.18)
             mat_m = Matrix.Translation(mid) @ quat.to_matrix().to_4x4() @ Matrix.Diagonal((sx, sy, sz, 1.0))
             ret_s = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=mat_m)
             for sv in ret_s["verts"]:
-                sn = noise.noise(sv.co * 4.5 + Vector((i * 0.3, 1.2, 0.7)))
-                sv.co.z += 0.008 * sn
+                sn = noise.noise(sv.co * 4.2 + Vector((i * 0.3, 1.2, 0.7)))
+                sv.co.z += 0.012 * sn
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     _write_box_uvs(bm, scale=2.0)
@@ -663,7 +663,7 @@ def build_cherry_tree(
             # Extend secondary limb tip seamlessly into pointed tapered shoots (ZERO blunt stubs!)
             _add_tapering_terminal_fan(s_pts[-1], (s_pts[-1] - s_pts[-2]).normalized(), s_rads[-1], seed_base=700.0 + b_idx * 31 + s_i * 5, n_forks=3)
 
-            # 3rd-order gnarled twigs + 4th-order ultra-fine Japanese weeping filigree (tapering to 1.6 mm points!)
+            # 3rd-order gnarled twigs + 4th-order ultra-fine Japanese weeping filigree (graceful S-arcs — ZERO spiky straight sticks!)
             for tw_i in range(4):
                 tk = min(len(s_pts) - 2, 2 + tw_i * 2)
                 tp_base = s_pts[tk]
@@ -671,36 +671,36 @@ def build_cherry_tree(
                 tp0 = tp_base - t_base_dir * 0.06
                 tside = 1.0 if (tw_i % 2 == 0) else -1.0
                 tlat = Vector((-t_base_dir.y * tside, t_base_dir.x * tside, 0.0)).normalized()
-                t_dir = (t_base_dir * 0.50 + tlat * rng.uniform(0.45, 0.90) + Vector((0.0, 0.0, rng.uniform(0.10, 0.55)))).normalized()
-                t_len = rng.uniform(0.55, 1.05)
-                tp3 = tp_base + t_dir * t_len
-                if tp3.z > 6.66:
-                    tp3.z = 6.66 - rng.uniform(0.0, 0.22)
-                tp1 = tp_base + t_dir * (t_len * 0.42) + Vector((0.0, 0.0, 0.10))
-                tp2 = tp_base + t_dir * (t_len * 0.76) + Vector((rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), -0.02))
-                t_pts = _sample_cubic(tp0, tp1, tp2, tp3, steps=6)
+                t_dir = (t_base_dir * 0.56 + tlat * rng.uniform(0.42, 0.86) + Vector((0.0, 0.0, rng.uniform(0.06, 0.42)))).normalized()
+                t_len = rng.uniform(0.58, 1.08)
+                tp3 = tp_base + t_dir * t_len + Vector((0.0, 0.0, -rng.uniform(0.06, 0.18)))
+                if tp3.z > 6.62:
+                    tp3.z = 6.62 - rng.uniform(0.0, 0.24)
+                tp1 = tp_base + t_dir * (t_len * 0.36) + tlat * (0.09 * tside) + Vector((0.0, 0.0, 0.14))
+                tp2 = tp_base + t_dir * (t_len * 0.74) - tlat * (0.07 * tside) + Vector((0.0, 0.0, 0.03))
+                t_pts = _sample_cubic(tp0, tp1, tp2, tp3, steps=7)
                 tr0 = max(0.012, s_rads[min(len(s_rads) - 1, tk)] * 0.56)
-                t_rads = [max(0.0018, tr0 * ((1.0 - i / 6.0) ** 1.35)) for i in range(7)]
-                _add_tube_spline(bm_twigs, t_pts, t_rads, segs=6, flute_amp=0.0, gnarl_amp=0.06, seed=100.0 + tw_i)
+                t_rads = [max(0.0018, tr0 * ((1.0 - i / 7.0) ** 1.35)) for i in range(8)]
+                _add_tube_spline(bm_twigs, t_pts, t_rads, segs=6, flute_amp=0.0, gnarl_amp=0.07, seed=100.0 + tw_i)
                 twig_tips.append((t_pts[-1], t_dir))
                 twig_tips.append((t_pts[-3], t_dir))
 
-                # 4th-order ultra-fine twisting cherry twiglets (1.6 mm lacy bare winter tips!)
+                # 4th-order ultra-fine weeping cherry twiglets (1.6 mm lacy curving winter silhouette!)
                 for f_i in range(3):
                     fk = min(len(t_pts) - 2, 2 + f_i * 2)
                     fp0 = t_pts[fk]
                     fside = 1.0 if ((tw_i + f_i) % 2 == 0) else -1.0
                     flat = Vector((-t_dir.y * fside, t_dir.x * fside, 0.0)).normalized()
-                    f_dir = (t_dir * 0.55 + flat * rng.uniform(0.48, 0.92) + Vector((0.0, 0.0, rng.uniform(-0.22, 0.36)))).normalized()
-                    f_len = rng.uniform(0.28, 0.56)
-                    fp3 = fp0 + f_dir * f_len
-                    if fp3.z > 6.74:
-                        fp3.z = 6.74 - rng.uniform(0.0, 0.16)
-                    fp1 = fp0 + f_dir * (f_len * 0.45) + Vector((0.0, 0.0, 0.05))
-                    fp2 = fp0 + f_dir * (f_len * 0.78) + Vector((rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06), -0.04))
-                    f_pts = _sample_cubic(fp0, fp1, fp2, fp3, steps=4)
-                    f_rads = [max(0.0016, 0.0062 * ((1.0 - i / 4.0) ** 1.3)) for i in range(5)]
-                    _add_tube_spline(bm_twigs, f_pts, f_rads, segs=5, flute_amp=0.0, gnarl_amp=0.0, seed=300.0 + f_i)
+                    f_dir = (t_dir * 0.58 + flat * rng.uniform(0.42, 0.85) + Vector((0.0, 0.0, rng.uniform(-0.18, 0.24)))).normalized()
+                    f_len = rng.uniform(0.32, 0.62)
+                    fp3 = fp0 + f_dir * f_len + Vector((0.0, 0.0, -rng.uniform(0.08, 0.20)))
+                    if fp3.z > 6.70:
+                        fp3.z = 6.70 - rng.uniform(0.0, 0.18)
+                    fp1 = fp0 + f_dir * (f_len * 0.38) + flat * (0.05 * fside) + Vector((0.0, 0.0, 0.08))
+                    fp2 = fp0 + f_dir * (f_len * 0.74) - flat * (0.04 * fside) + Vector((0.0, 0.0, -0.02))
+                    f_pts = _sample_cubic(fp0, fp1, fp2, fp3, steps=7)
+                    f_rads = [max(0.0016, 0.0062 * ((1.0 - i / 7.0) ** 1.35)) for i in range(8)]
+                    _add_tube_spline(bm_twigs, f_pts, f_rads, segs=5, flute_amp=0.0, gnarl_amp=0.05, seed=300.0 + f_i)
                     twig_tips.append((f_pts[-1], f_dir))
 
         twig_tips.append((b_pts[-1], (b_pts[-1] - b_pts[-2]).normalized()))

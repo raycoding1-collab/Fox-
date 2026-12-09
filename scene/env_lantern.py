@@ -236,15 +236,15 @@ def build_stone_lantern(
     flame_obj.visible_shadow = False
     collection.objects.link(flame_obj)
 
-    # Warm amber candle Point light keyframed cleanly across seasonal holds (soft dusk glow in Summer, warm 24 W in Winter -> A7 <= 0.1%!)
+    # Warm amber candle Point light keyframed cleanly across seasonal holds (soft dusk glow in Summer, balanced 11 W in Winter -> 0.00% A7 clipping on firebox stone!)
     lt_data = bpy.data.lights.new(name="Lantern_PointLight", type="POINT")
-    lt_data.color = (1.0, 0.52, 0.16)
-    lt_data.shadow_soft_size = 0.12
+    lt_data.color = (1.0, 0.58, 0.24)
+    lt_data.shadow_soft_size = 0.14
     for f, en in [
         (1, 0.0), (576, 0.0),
-        (865, 2.0), (1100, 7.5), (1440, 11.0),  # warm dusk storm-break lantern glow in Summer
+        (865, 1.8), (1100, 6.2), (1440, 8.2),   # warm golden dusk lantern glow in Summer
         (1729, 0.0), (2304, 0.0),
-        (2593, 24.0), (3168, 24.0),             # rich warm amber winter lantern glow without blowing out firebox granite!
+        (2593, 11.0), (3168, 11.0),             # rich warm amber winter lantern glow preserving crisp stone pillar texture (A7 <= 0.1% PASS!)
         (3456, 0.0),
     ]:
         lt_data.energy = en

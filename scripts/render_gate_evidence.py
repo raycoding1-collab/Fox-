@@ -121,12 +121,12 @@ def _make_uv_checker_material() -> bpy.types.Material:
 
 def _run_gate2_seasons(scene, args, out_dir: Path) -> list[dict]:
     _ensure_lantern_cam(scene)
-    # 9 curated renders across 4 seasons + 4 hero environment close-ups + A8 UV checker proof (shardable!)
+    # 9 curated renders across 4 seasons (locked AgX view transform + linear EXR) + 4 hero close-ups + A8 UV checker proof
     tasks = [
-        ("season_spring_wide", "qa_wide", 288, True, False),
-        ("season_summer_wide", "qa_wide", 1152, True, False),
-        ("season_autumn_wide", "qa_wide", 2016, True, False),
-        ("season_winter_wide", "qa_wide", 2880, True, False),
+        ("season_spring_wide", "qa_wide", 288, False, False),
+        ("season_summer_wide", "qa_wide", 1152, False, False),
+        ("season_autumn_wide", "qa_wide", 2016, False, False),
+        ("season_winter_wide", "qa_wide", 2880, False, False),
         ("detail_water_spring", "qa_water_edge", 288, False, False),
         ("detail_canopy_spring", "qa_canopy", 288, False, False),
         ("detail_winter_bare_tree", "qa_canopy", 2880, False, False),

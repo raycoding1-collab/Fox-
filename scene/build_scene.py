@@ -329,7 +329,7 @@ def main() -> None:
     build_island_winter_snowdrifts(col_env, env_mats["snow3d"])
     build_winter_shore_ice(col_env, env_mats["shore_ice"])
     build_distant_mountains(col_env, env_mats["mountains"])
-    build_mountain_forest_canopy(col_env, env_mats["mountain_forest"])
+    build_mountain_forest_canopy(col_env, env_mats["mountain_evergreen"], env_mats["mountain_deciduous"])
 
     tree = build_cherry_tree(
         col_env,

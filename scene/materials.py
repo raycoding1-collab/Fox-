@@ -399,9 +399,9 @@ def build_environment_materials() -> dict:
     humus_files = tex_db.get("forest_ground_04", {}).get("files", {})
     cliff_files = tex_db.get("aerial_rocks_04", {}).get("files", {})
 
-    granite_col = _bounded_tex_albedo(nt, granite_files.get("Diffuse"), mp.outputs["Vector"], (0.048, 0.052, 0.056), (0.21, 0.215, 0.22), loc=(-620, 420))
-    moss_col = _bounded_tex_albedo(nt, moss_files.get("Diffuse"), mp.outputs["Vector"], (0.028, 0.068, 0.022), (0.115, 0.195, 0.052), loc=(-620, 180))
-    humus_col = _bounded_tex_albedo(nt, humus_files.get("Diffuse"), mp.outputs["Vector"], (0.032, 0.026, 0.022), (0.115, 0.092, 0.068), loc=(-620, 560))
+    granite_col = _bounded_tex_albedo(nt, granite_files.get("Diffuse"), mp.outputs["Vector"], (0.042, 0.046, 0.050), (0.19, 0.20, 0.21), loc=(-620, 420), tint_override=(0.36, 0.40, 0.44))
+    moss_col = _bounded_tex_albedo(nt, moss_files.get("Diffuse"), mp.outputs["Vector"], (0.026, 0.068, 0.022), (0.105, 0.190, 0.048), loc=(-620, 180))
+    humus_col = _bounded_tex_albedo(nt, humus_files.get("Diffuse"), mp.outputs["Vector"], (0.028, 0.032, 0.024), (0.095, 0.105, 0.072), loc=(-620, 560), tint_override=(0.36, 0.42, 0.34))
     snow_col = _bounded_tex_albedo(nt, snow_files.get("Diffuse"), mp.outputs["Vector"], (0.62, 0.67, 0.74), (0.82, 0.85, 0.88), loc=(-620, -40))
 
     geom = nt.nodes.new("ShaderNodeNewGeometry")
@@ -502,14 +502,14 @@ def build_environment_materials() -> dict:
     nt.links.new(r_mix.outputs["Result"], bsdf.inputs["Roughness"])
     mats["island"] = mat
 
-    # 2. Granite Boulders (crisp 4K fractured granite + organic patchy moss + strictly matte dry rock + wet shoreline sheen)
+    # 2. Granite Boulders (cool weathered Japanese river granite + mossy shoulders + glossy dark wet capillary shoreline band)
     mat_b, nt_b, bsdf_b, _ = _create_or_clear_material("Mat_GraniteBoulder")
     tc_b = nt_b.nodes.new("ShaderNodeTexCoord")
     mp_b = nt_b.nodes.new("ShaderNodeMapping")
     mp_b.inputs["Scale"].default_value = (0.85, 0.85, 0.85)
     nt_b.links.new(tc_b.outputs["Object"], mp_b.inputs["Vector"])
-    g_col = _bounded_tex_albedo(nt_b, granite_files.get("Diffuse"), mp_b.outputs["Vector"], (0.048, 0.052, 0.056), (0.24, 0.245, 0.25), loc=(-540, 320), tint_override=(0.48, 0.54, 0.60))
-    m_col = _bounded_tex_albedo(nt_b, moss_files.get("Diffuse"), mp_b.outputs["Vector"], (0.028, 0.068, 0.022), (0.105, 0.195, 0.050), loc=(-540, 120))
+    g_col = _bounded_tex_albedo(nt_b, granite_files.get("Diffuse"), mp_b.outputs["Vector"], (0.042, 0.046, 0.050), (0.20, 0.21, 0.22), loc=(-540, 320), tint_override=(0.40, 0.44, 0.48))
+    m_col = _bounded_tex_albedo(nt_b, moss_files.get("Diffuse"), mp_b.outputs["Vector"], (0.026, 0.068, 0.022), (0.095, 0.190, 0.046), loc=(-540, 120))
     s_col = _bounded_tex_albedo(nt_b, snow_files.get("Diffuse"), mp_b.outputs["Vector"], (0.64, 0.68, 0.75), (0.82, 0.85, 0.88), loc=(-540, -80))
     gb = nt_b.nodes.new("ShaderNodeNewGeometry")
     snb = nt_b.nodes.new("ShaderNodeSeparateXYZ")
@@ -524,20 +524,20 @@ def build_environment_materials() -> dict:
     nt_b.links.new(gb.outputs["Position"], bm_n.inputs["Vector"])
     bm_r = nt_b.nodes.new("ShaderNodeMapRange")
     bm_r.clamp = True
-    bm_r.inputs["From Min"].default_value = 0.36
-    bm_r.inputs["From Max"].default_value = 0.68
+    bm_r.inputs["From Min"].default_value = 0.32
+    bm_r.inputs["From Max"].default_value = 0.66
     nt_b.links.new(bm_n.outputs["Fac"], bm_r.inputs["Value"])
 
     b_above = nt_b.nodes.new("ShaderNodeMapRange")
     b_above.clamp = True
-    b_above.inputs["From Min"].default_value = 0.16
-    b_above.inputs["From Max"].default_value = 0.36
+    b_above.inputs["From Min"].default_value = 0.14
+    b_above.inputs["From Max"].default_value = 0.32
     nt_b.links.new(spb.outputs["Z"], b_above.inputs["Value"])
 
     mrb = nt_b.nodes.new("ShaderNodeMapRange")
     mrb.clamp = True
-    mrb.inputs["From Min"].default_value = 0.58
-    mrb.inputs["From Max"].default_value = 0.86
+    mrb.inputs["From Min"].default_value = 0.54
+    mrb.inputs["From Max"].default_value = 0.84
     nt_b.links.new(snb.outputs["Z"], mrb.inputs["Value"])
 
     mrb_dry0 = nt_b.nodes.new("ShaderNodeMath")
@@ -557,20 +557,20 @@ def build_environment_materials() -> dict:
     nt_b.links.new(g_col, mgb.inputs["A"])
     nt_b.links.new(m_col, mgb.inputs["B"])
 
-    # Darkened glossy wet-stone waterline band (z = -0.10..+0.24 m) strictly at capillary splash zone!
+    # Darkened glossy wet-stone waterline band (z = -0.08..+0.28 m) strictly at capillary splash zone!
     b_wet = nt_b.nodes.new("ShaderNodeMapRange")
     b_wet.clamp = True
     b_wet.interpolation_type = "SMOOTHSTEP"
     b_wet.inputs["From Min"].default_value = 0.00
-    b_wet.inputs["From Max"].default_value = 0.24
-    b_wet.inputs["To Min"].default_value = 0.72
+    b_wet.inputs["From Max"].default_value = 0.28
+    b_wet.inputs["To Min"].default_value = 0.82
     b_wet.inputs["To Max"].default_value = 0.0
     nt_b.links.new(spb.outputs["Z"], b_wet.inputs["Value"])
 
     mix_bwet = _make_mix_color(nt_b, loc=(-60, 200))
     nt_b.links.new(b_wet.outputs["Result"], mix_bwet.inputs["Factor"])
     nt_b.links.new(mgb.outputs["Result"], mix_bwet.inputs["A"])
-    mix_bwet.inputs["B"].default_value = (0.026, 0.030, 0.032, 1.0)
+    mix_bwet.inputs["B"].default_value = (0.024, 0.027, 0.030, 1.0)
 
     sdb_front = _add_ring_front_channel(nt_b, "from_snow", "to_snow", loc=(-360, -320))
     sfb = nt_b.nodes.new("ShaderNodeMath")
@@ -583,18 +583,18 @@ def build_environment_materials() -> dict:
     nt_b.links.new(mix_bwet.outputs["Result"], msb.inputs["A"])
     nt_b.links.new(s_col, msb.inputs["B"])
     nt_b.links.new(msb.outputs["Result"], bsdf_b.inputs["Base Color"])
-    _attach_bump_and_rough(nt_b, bsdf_b, granite_files, mp_b.outputs["Vector"], base_rough=0.82, bump_strength=0.76)
+    _attach_bump_and_rough(nt_b, bsdf_b, granite_files, mp_b.outputs["Vector"], base_rough=0.84, bump_strength=0.82)
 
-    # Strictly matte dry granite (0.84 — ZERO plastic clay glare!) -> glossy wet stone (0.12) ONLY at waterline!
+    # Strictly matte dry granite (0.86 — ZERO plastic clay glare!) -> glossy wet stone (0.08) ONLY at waterline!
     br_mix = nt_b.nodes.new("ShaderNodeMix")
     br_mix.data_type = "FLOAT"
     br_mix.clamp_factor = True
     nt_b.links.new(b_wet.outputs["Result"], br_mix.inputs["Factor"])
-    br_mix.inputs["A"].default_value = 0.84
-    br_mix.inputs["B"].default_value = 0.12
+    br_mix.inputs["A"].default_value = 0.86
+    br_mix.inputs["B"].default_value = 0.08
     nt_b.links.new(br_mix.outputs["Result"], bsdf_b.inputs["Roughness"])
     nt_b.links.new(b_wet.outputs["Result"], bsdf_b.inputs["Coat Weight"])
-    bsdf_b.inputs["Coat Roughness"].default_value = 0.06
+    bsdf_b.inputs["Coat Roughness"].default_value = 0.04
     mats["boulder"] = mat_b
 
     # 3. Shallow Lakebed Pebbles
@@ -640,8 +640,8 @@ def build_environment_materials() -> dict:
     ice_r_map.clamp = True
     ice_r_map.inputs["From Min"].default_value = 0.0
     ice_r_map.inputs["From Max"].default_value = 1.0
-    ice_r_map.inputs["To Min"].default_value = 4.6
-    ice_r_map.inputs["To Max"].default_value = 12.5
+    ice_r_map.inputs["To Min"].default_value = 4.2
+    ice_r_map.inputs["To Max"].default_value = 8.4
     nt_w.links.new(ice_raw.outputs[0], ice_r_map.inputs["Value"])
 
     ice_rad = nt_w.nodes.new("ShaderNodeMath")
@@ -649,107 +649,125 @@ def build_environment_materials() -> dict:
     nt_w.links.new(ice_on.outputs["Result"], ice_rad.inputs[0])
     nt_w.links.new(ice_r_map.outputs["Result"], ice_rad.inputs[1])
 
+    # Perturb water ice boundary organically (+/- 1.6 m dendritic noise) so Winter ice edge is NEVER a smooth circle!
+    ice_w_n = nt_w.nodes.new("ShaderNodeTexNoise")
+    ice_w_n.inputs["Scale"].default_value = 0.65
+    ice_w_n.inputs["Detail"].default_value = 6.0
+    nt_w.links.new(geom_w.outputs["Position"], ice_w_n.inputs["Vector"])
+    ice_w_p = nt_w.nodes.new("ShaderNodeMapRange")
+    ice_w_p.inputs["From Min"].default_value = 0.0
+    ice_w_p.inputs["From Max"].default_value = 1.0
+    ice_w_p.inputs["To Min"].default_value = -1.6
+    ice_w_p.inputs["To Max"].default_value = 1.6
+    nt_w.links.new(ice_w_n.outputs["Fac"], ice_w_p.inputs["Value"])
+
+    len_w_pert = nt_w.nodes.new("ShaderNodeMath")
+    len_w_pert.operation = "ADD"
+    nt_w.links.new(len_w.outputs["Value"], len_w_pert.inputs[0])
+    nt_w.links.new(ice_w_p.outputs["Result"], len_w_pert.inputs[1])
+
     ice_sub = nt_w.nodes.new("ShaderNodeMath")
     ice_sub.operation = "SUBTRACT"
     nt_w.links.new(ice_rad.outputs["Value"], ice_sub.inputs[0])
-    nt_w.links.new(len_w.outputs["Value"], ice_sub.inputs[1])
+    nt_w.links.new(len_w_pert.outputs["Value"], ice_sub.inputs[1])
 
     ice_mask = nt_w.nodes.new("ShaderNodeMapRange")
     ice_mask.clamp = True
     ice_mask.interpolation_type = "SMOOTHSTEP"
-    ice_mask.inputs["From Min"].default_value = -0.6
-    ice_mask.inputs["From Max"].default_value = 0.9
+    ice_mask.inputs["From Min"].default_value = -0.8
+    ice_mask.inputs["From Max"].default_value = 1.1
     nt_w.links.new(ice_sub.outputs["Value"], ice_mask.inputs["Value"])
 
     r_water = nt_w.nodes.new("ShaderNodeMix")
     r_water.data_type = "FLOAT"
     r_water.clamp_factor = True
     nt_w.links.new(ice_mask.outputs["Result"], r_water.inputs["Factor"])
-    r_water.inputs["A"].default_value = 0.012
+    r_water.inputs["A"].default_value = 0.015
     r_water.inputs["B"].default_value = 0.24
     nt_w.links.new(r_water.outputs["Result"], bsdf_w.inputs["Roughness"])
 
     rip1 = nt_w.nodes.new("ShaderNodeTexNoise")
-    rip1.inputs["Scale"].default_value = 3.2
+    rip1.inputs["Scale"].default_value = 2.6
     rip1.inputs["Detail"].default_value = 6.0
-    rip1.inputs["Roughness"].default_value = 0.42
+    rip1.inputs["Roughness"].default_value = 0.46
     nt_w.links.new(geom_w.outputs["Position"], rip1.inputs["Vector"])
 
     bump_w = nt_w.nodes.new("ShaderNodeBump")
-    bump_w.inputs["Distance"].default_value = 0.012
+    bump_w.inputs["Distance"].default_value = 0.015
     nt_w.links.new(rip1.outputs["Fac"], bump_w.inputs["Height"])
     b_str = nt_w.nodes.new("ShaderNodeMix")
     b_str.data_type = "FLOAT"
     b_str.clamp_factor = True
     nt_w.links.new(ice_mask.outputs["Result"], b_str.inputs["Factor"])
-    b_str.inputs["A"].default_value = 0.048
+    b_str.inputs["A"].default_value = 0.075
     b_str.inputs["B"].default_value = 0.26
     nt_w.links.new(b_str.outputs["Result"], bump_w.inputs["Strength"])
     nt_w.links.new(bump_w.outputs["Normal"], bsdf_w.inputs["Normal"])
 
     vol_abs = nt_w.nodes.new("ShaderNodeVolumeAbsorption")
     vol_abs.location = (260, -280)
-    vol_abs.inputs["Color"].default_value = (0.04, 0.38, 0.34, 1.0)
+    vol_abs.inputs["Color"].default_value = (0.04, 0.36, 0.34, 1.0)
     vol_abs.inputs["Density"].default_value = 0.85
     nt_w.links.new(vol_abs.outputs["Volume"], out_w.inputs["Volume"])
     mats["water"] = mat_w
 
-    # 5. Ancient Yoshino Cherry Bark (4K sakura_bark + horizontal lenticels + deep vertical bark fissures + mossy roots)
+    # 5. Ancient Yoshino Cherry Bark (TRUE 3D Object triplanar 4K sakura_bark + bold horizontal lenticels + deep fissures + lush mossy roots)
     mat_tk, nt_tk, bsdf_tk, _ = _create_or_clear_material("Mat_SakuraBark")
     tc_tk = nt_tk.nodes.new("ShaderNodeTexCoord")
     gt = nt_tk.nodes.new("ShaderNodeNewGeometry")
 
+    # CRITICAL FIX: Feed 3D Object coordinates (NOT 2D UV with Z=0!) into BOX triplanar projection -> ZERO vertical bough smearing!
     mp_tk = nt_tk.nodes.new("ShaderNodeMapping")
-    mp_tk.inputs["Scale"].default_value = (3.2, 3.2, 3.2)
-    nt_tk.links.new(tc_tk.outputs["UV"], mp_tk.inputs["Vector"])
+    mp_tk.inputs["Scale"].default_value = (0.72, 0.72, 0.72)
+    nt_tk.links.new(tc_tk.outputs["Object"], mp_tk.inputs["Vector"])
 
     bark_files = tex_db.get("sakura_bark", {}).get("files", {})
-    bark_tex = _bounded_tex_albedo(nt_tk, bark_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.032, 0.026, 0.024), (0.145, 0.122, 0.108), loc=(-680, 320))
+    bark_tex = _bounded_tex_albedo(nt_tk, bark_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.028, 0.024, 0.022), (0.145, 0.120, 0.105), loc=(-680, 320))
     sn_col = _bounded_tex_albedo(nt_tk, snow_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.64, 0.69, 0.76), (0.83, 0.86, 0.88), loc=(-680, -40))
-    root_moss_col = _bounded_tex_albedo(nt_tk, moss_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.028, 0.068, 0.022), (0.105, 0.195, 0.048), loc=(-680, 140))
+    root_moss_col = _bounded_tex_albedo(nt_tk, moss_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.026, 0.072, 0.022), (0.105, 0.210, 0.046), loc=(-680, 140))
 
-    # Deep vertical ancient fissures + authentic horizontal Yoshino cherry lenticel bands!
+    # Deep vertical ancient fissures + bold authentic horizontal Yoshino cherry lenticel bands!
     mp_furrow = nt_tk.nodes.new("ShaderNodeMapping")
-    mp_furrow.inputs["Scale"].default_value = (7.2, 7.2, 1.3)
+    mp_furrow.inputs["Scale"].default_value = (8.0, 8.0, 1.4)
     nt_tk.links.new(gt.outputs["Position"], mp_furrow.inputs["Vector"])
     n_furrow = nt_tk.nodes.new("ShaderNodeTexNoise")
     n_furrow.inputs["Scale"].default_value = 3.8
     n_furrow.inputs["Detail"].default_value = 14.0
-    n_furrow.inputs["Roughness"].default_value = 0.76
+    n_furrow.inputs["Roughness"].default_value = 0.78
     nt_tk.links.new(mp_furrow.outputs["Vector"], n_furrow.inputs["Vector"])
 
-    # Horizontal cherry-bark lenticel striations (stretched horizontally in XY, compressed in Z)
+    # Horizontal cherry-bark lenticel striations (distinct pale silver-copper horizontal dashes on dark bark!)
     mp_lent = nt_tk.nodes.new("ShaderNodeMapping")
-    mp_lent.inputs["Scale"].default_value = (1.4, 1.4, 24.0)
+    mp_lent.inputs["Scale"].default_value = (1.6, 1.6, 28.0)
     nt_tk.links.new(gt.outputs["Position"], mp_lent.inputs["Vector"])
     n_lent = nt_tk.nodes.new("ShaderNodeTexNoise")
-    n_lent.inputs["Scale"].default_value = 2.6
-    n_lent.inputs["Detail"].default_value = 6.0
+    n_lent.inputs["Scale"].default_value = 2.8
+    n_lent.inputs["Detail"].default_value = 7.0
     nt_tk.links.new(mp_lent.outputs["Vector"], n_lent.inputs["Vector"])
     lent_m = nt_tk.nodes.new("ShaderNodeMapRange")
     lent_m.clamp = True
-    lent_m.inputs["From Min"].default_value = 0.62
-    lent_m.inputs["From Max"].default_value = 0.74
+    lent_m.inputs["From Min"].default_value = 0.60
+    lent_m.inputs["From Max"].default_value = 0.72
     lent_m.inputs["To Min"].default_value = 0.0
-    lent_m.inputs["To Max"].default_value = 0.42
+    lent_m.inputs["To Max"].default_value = 0.64
     nt_tk.links.new(n_lent.outputs["Fac"], lent_m.inputs["Value"])
 
     fur_ramp = nt_tk.nodes.new("ShaderNodeValToRGB")
     fur_ramp.color_ramp.elements[0].position = 0.28
-    fur_ramp.color_ramp.elements[0].color = (0.022, 0.022, 0.022, 1.0)
-    fur_ramp.color_ramp.elements[1].position = 0.72
-    fur_ramp.color_ramp.elements[1].color = (0.175, 0.152, 0.135, 1.0)
+    fur_ramp.color_ramp.elements[0].color = (0.022, 0.021, 0.021, 1.0)
+    fur_ramp.color_ramp.elements[1].position = 0.74
+    fur_ramp.color_ramp.elements[1].color = (0.165, 0.142, 0.125, 1.0)
     nt_tk.links.new(n_furrow.outputs["Fac"], fur_ramp.inputs["Fac"])
 
     mix_bk_detail = _make_mix_color(nt_tk, loc=(-420, 260))
-    mix_bk_detail.inputs["Factor"].default_value = 0.48
+    mix_bk_detail.inputs["Factor"].default_value = 0.42
     nt_tk.links.new(bark_tex, mix_bk_detail.inputs["A"])
     nt_tk.links.new(fur_ramp.outputs["Color"], mix_bk_detail.inputs["B"])
 
     mix_bk_lent = _make_mix_color(nt_tk, loc=(-290, 260))
     nt_tk.links.new(lent_m.outputs["Result"], mix_bk_lent.inputs["Factor"])
     nt_tk.links.new(mix_bk_detail.outputs["Result"], mix_bk_lent.inputs["A"])
-    mix_bk_lent.inputs["B"].default_value = (0.24, 0.195, 0.165, 1.0)
+    mix_bk_lent.inputs["B"].default_value = (0.28, 0.22, 0.185, 1.0)
 
     snt = nt_tk.nodes.new("ShaderNodeSeparateXYZ")
     nt_tk.links.new(gt.outputs["Normal"], snt.inputs["Vector"])
@@ -757,22 +775,22 @@ def build_environment_materials() -> dict:
     nt_tk.links.new(gt.outputs["Position"], spt.inputs["Vector"])
 
     moss_patch = nt_tk.nodes.new("ShaderNodeTexNoise")
-    moss_patch.inputs["Scale"].default_value = 2.8
-    moss_patch.inputs["Detail"].default_value = 7.0
+    moss_patch.inputs["Scale"].default_value = 2.6
+    moss_patch.inputs["Detail"].default_value = 8.0
     nt_tk.links.new(gt.outputs["Position"], moss_patch.inputs["Vector"])
 
     low_z = nt_tk.nodes.new("ShaderNodeMapRange")
     low_z.clamp = True
-    low_z.inputs["From Min"].default_value = 0.25
-    low_z.inputs["From Max"].default_value = 2.40
-    low_z.inputs["To Min"].default_value = 0.85
-    low_z.inputs["To Max"].default_value = 0.18
+    low_z.inputs["From Min"].default_value = 0.15
+    low_z.inputs["From Max"].default_value = 2.30
+    low_z.inputs["To Min"].default_value = 0.95
+    low_z.inputs["To Max"].default_value = 0.22
     nt_tk.links.new(spt.outputs["Z"], low_z.inputs["Value"])
 
     up_t = nt_tk.nodes.new("ShaderNodeMapRange")
     up_t.clamp = True
-    up_t.inputs["From Min"].default_value = 0.35
-    up_t.inputs["From Max"].default_value = 0.78
+    up_t.inputs["From Min"].default_value = 0.28
+    up_t.inputs["From Max"].default_value = 0.72
     nt_tk.links.new(snt.outputs["Z"], up_t.inputs["Value"])
 
     rm_0 = nt_tk.nodes.new("ShaderNodeMath")
@@ -805,30 +823,35 @@ def build_environment_materials() -> dict:
     nt_tk.links.new(sn_col, mix_tk.inputs["B"])
     nt_tk.links.new(mix_tk.outputs["Result"], bsdf_tk.inputs["Base Color"])
 
-    _attach_bump_and_rough(nt_tk, bsdf_tk, bark_files, mp_tk.outputs["Vector"], base_rough=0.88, bump_strength=1.25)
+    _attach_bump_and_rough(nt_tk, bsdf_tk, bark_files, mp_tk.outputs["Vector"], base_rough=0.88, bump_strength=1.35)
+    bk_bump_comb = nt_tk.nodes.new("ShaderNodeMath")
+    bk_bump_comb.operation = "ADD"
+    nt_tk.links.new(n_furrow.outputs["Fac"], bk_bump_comb.inputs[0])
+    nt_tk.links.new(lent_m.outputs["Result"], bk_bump_comb.inputs[1])
+
     bk_bump2 = nt_tk.nodes.new("ShaderNodeBump")
-    bk_bump2.inputs["Strength"].default_value = 0.78
-    bk_bump2.inputs["Distance"].default_value = 0.028
-    nt_tk.links.new(n_furrow.outputs["Fac"], bk_bump2.inputs["Height"])
+    bk_bump2.inputs["Strength"].default_value = 0.85
+    bk_bump2.inputs["Distance"].default_value = 0.032
+    nt_tk.links.new(bk_bump_comb.outputs["Value"], bk_bump2.inputs["Height"])
     if bsdf_tk.inputs["Normal"].is_linked:
         prev_n = bsdf_tk.inputs["Normal"].links[0].from_socket
         nt_tk.links.new(prev_n, bk_bump2.inputs["Normal"])
     nt_tk.links.new(bk_bump2.outputs["Normal"], bsdf_tk.inputs["Normal"])
     mats["bark"] = mat_tk
 
-    # 6. Yoshino Cherry Blossoms (pale pastel pink & cream-white with backlit thin-petal translucency)
+    # 6. Yoshino Cherry Blossoms (luminous pure snow-white to delicate sakura blush pink with silky backlit translucency!)
     mat_bl, nt_bl, bsdf_bl, out_bl = _create_or_clear_material("Mat_CherryBlossom")
     oi_bl = nt_bl.nodes.new("ShaderNodeObjectInfo")
     ramp_bl = nt_bl.nodes.new("ShaderNodeValToRGB")
     ramp_bl.color_ramp.elements[0].position = 0.0
-    ramp_bl.color_ramp.elements[0].color = (0.80, 0.56, 0.64, 1.0)
-    e_bl_m = ramp_bl.color_ramp.elements.new(0.45)
-    e_bl_m.color = (0.88, 0.74, 0.80, 1.0)
+    ramp_bl.color_ramp.elements[0].color = (0.78, 0.54, 0.62, 1.0)
+    e_bl_m = ramp_bl.color_ramp.elements.new(0.42)
+    e_bl_m.color = (0.87, 0.74, 0.80, 1.0)
     ramp_bl.color_ramp.elements[2].position = 1.0
-    ramp_bl.color_ramp.elements[2].color = (0.90, 0.85, 0.87, 1.0)
+    ramp_bl.color_ramp.elements[2].color = (0.90, 0.87, 0.88, 1.0)
     nt_bl.links.new(oi_bl.outputs["Random"], ramp_bl.inputs["Fac"])
     nt_bl.links.new(ramp_bl.outputs["Color"], bsdf_bl.inputs["Base Color"])
-    bsdf_bl.inputs["Roughness"].default_value = 0.42
+    bsdf_bl.inputs["Roughness"].default_value = 0.44
     bsdf_bl.inputs["Subsurface Weight"].default_value = 0.0
 
     tr_bl = nt_bl.nodes.new("ShaderNodeBsdfTranslucent")
@@ -836,27 +859,31 @@ def build_environment_materials() -> dict:
     nt_bl.links.new(ramp_bl.outputs["Color"], tr_bl.inputs["Color"])
     ms_bl = nt_bl.nodes.new("ShaderNodeMixShader")
     ms_bl.location = (460, 0)
-    ms_bl.inputs["Fac"].default_value = 0.44
+    ms_bl.inputs["Fac"].default_value = 0.52
     nt_bl.links.new(bsdf_bl.outputs["BSDF"], ms_bl.inputs[1])
     nt_bl.links.new(tr_bl.outputs["BSDF"], ms_bl.inputs[2])
     nt_bl.links.new(ms_bl.outputs["Shader"], out_bl.inputs["Surface"])
     mats["blossom"] = mat_bl
 
-    # 7. Seasonal Cherry Leaves (Summer lush emerald -> Autumn crimson/amber via ring front + true leaf translucency!)
+    # 7. Seasonal Cherry Leaves (matte Summer emerald -> rich multi-hue Autumn crimson, vermilion & burnished gold!)
     mat_lf, nt_lf, bsdf_lf, out_lf = _create_or_clear_material("Mat_CherryLeaf")
     oi_lf = nt_lf.nodes.new("ShaderNodeObjectInfo")
     r_sum = nt_lf.nodes.new("ShaderNodeValToRGB")
-    r_sum.color_ramp.elements[0].color = (0.042, 0.145, 0.032, 1.0)
+    r_sum.color_ramp.elements[0].color = (0.038, 0.135, 0.030, 1.0)
     e_sm = r_sum.color_ramp.elements.new(0.55)
-    e_sm.color = (0.095, 0.255, 0.048, 1.0)
-    r_sum.color_ramp.elements[2].color = (0.165, 0.345, 0.065, 1.0)
+    e_sm.color = (0.088, 0.235, 0.044, 1.0)
+    r_sum.color_ramp.elements[2].color = (0.155, 0.320, 0.062, 1.0)
     nt_lf.links.new(oi_lf.outputs["Random"], r_sum.inputs["Fac"])
 
     r_aut = nt_lf.nodes.new("ShaderNodeValToRGB")
-    r_aut.color_ramp.elements[0].color = (0.36, 0.032, 0.022, 1.0)
-    e_mid = r_aut.color_ramp.elements.new(0.52)
-    e_mid.color = (0.64, 0.145, 0.024, 1.0)
-    r_aut.color_ramp.elements[2].color = (0.76, 0.34, 0.038, 1.0)
+    r_aut.color_ramp.elements[0].position = 0.0
+    r_aut.color_ramp.elements[0].color = (0.32, 0.026, 0.022, 1.0)     # deep wine crimson
+    e_mid = r_aut.color_ramp.elements.new(0.45)
+    e_mid.color = (0.62, 0.125, 0.024, 1.0)                            # vermilion maple red
+    e_gld = r_aut.color_ramp.elements.new(0.76)
+    e_gld.color = (0.76, 0.34, 0.036, 1.0)                             # glowing autumn amber
+    r_aut.color_ramp.elements[3].position = 1.0
+    r_aut.color_ramp.elements[3].color = (0.80, 0.52, 0.055, 1.0)      # burnished autumn gold
     nt_lf.links.new(oi_lf.outputs["Random"], r_aut.inputs["Fac"])
 
     aut_front = _add_ring_front_channel(nt_lf, "from_autumn", "to_autumn", loc=(-260, -180))
@@ -865,7 +892,7 @@ def build_environment_materials() -> dict:
     nt_lf.links.new(r_sum.outputs["Color"], mix_lf.inputs["A"])
     nt_lf.links.new(r_aut.outputs["Color"], mix_lf.inputs["B"])
     nt_lf.links.new(mix_lf.outputs["Result"], bsdf_lf.inputs["Base Color"])
-    bsdf_lf.inputs["Roughness"].default_value = 0.34
+    bsdf_lf.inputs["Roughness"].default_value = 0.46
     bsdf_lf.inputs["Subsurface Weight"].default_value = 0.0
 
     tr_lf = nt_lf.nodes.new("ShaderNodeBsdfTranslucent")
@@ -873,19 +900,19 @@ def build_environment_materials() -> dict:
     nt_lf.links.new(mix_lf.outputs["Result"], tr_lf.inputs["Color"])
     ms_lf = nt_lf.nodes.new("ShaderNodeMixShader")
     ms_lf.location = (460, 0)
-    ms_lf.inputs["Fac"].default_value = 0.36
+    ms_lf.inputs["Fac"].default_value = 0.40
     nt_lf.links.new(bsdf_lf.outputs["BSDF"], ms_lf.inputs[1])
     nt_lf.links.new(tr_lf.outputs["BSDF"], ms_lf.inputs[2])
     nt_lf.links.new(ms_lf.outputs["Shader"], out_lf.inputs["Surface"])
     mats["leaf"] = mat_lf
 
-    # 8. Stone Lantern (weathered carved 4K granite + subtle noise-broken lichen/moss crevices + winter snow cap; 3D moss_01 sits on roof!)
+    # 8. Stone Lantern (weathered carved 4K granite + subtle noise-broken lichen/moss crevices + winter snow cap; A7-safe firebox reflectance!)
     mat_lt, nt_lt, bsdf_lt, _ = _create_or_clear_material("Mat_StoneLantern")
     tc_lt = nt_lt.nodes.new("ShaderNodeTexCoord")
     mp_lt = nt_lt.nodes.new("ShaderNodeMapping")
     mp_lt.inputs["Scale"].default_value = (1.8, 1.8, 1.8)
     nt_lt.links.new(tc_lt.outputs["Object"], mp_lt.inputs["Vector"])
-    lt_col = _bounded_tex_albedo(nt_lt, granite_files.get("Diffuse"), mp_lt.outputs["Vector"], (0.068, 0.072, 0.070), (0.24, 0.245, 0.238), loc=(-520, 260))
+    lt_col = _bounded_tex_albedo(nt_lt, granite_files.get("Diffuse"), mp_lt.outputs["Vector"], (0.058, 0.062, 0.062), (0.19, 0.195, 0.195), loc=(-520, 260), tint_override=(0.48, 0.50, 0.52))
     lt_moss = _bounded_tex_albedo(nt_lt, moss_files.get("Diffuse"), mp_lt.outputs["Vector"], (0.036, 0.072, 0.028), (0.095, 0.155, 0.048), loc=(-520, 40))
     lt_snow = _bounded_tex_albedo(nt_lt, snow_files.get("Diffuse"), mp_lt.outputs["Vector"], (0.65, 0.70, 0.76), (0.83, 0.86, 0.88), loc=(-520, -180))
     gl = nt_lt.nodes.new("ShaderNodeNewGeometry")
@@ -932,49 +959,57 @@ def build_environment_materials() -> dict:
     nt_lt.links.new(mlm.outputs["Result"], mls.inputs["A"])
     nt_lt.links.new(lt_snow, mls.inputs["B"])
     nt_lt.links.new(mls.outputs["Result"], bsdf_lt.inputs["Base Color"])
-    _attach_bump_and_rough(nt_lt, bsdf_lt, granite_files, mp_lt.outputs["Vector"], base_rough=0.84, bump_strength=0.78)
+    _attach_bump_and_rough(nt_lt, bsdf_lt, granite_files, mp_lt.outputs["Vector"], base_rough=0.86, bump_strength=0.82)
     mats["lantern"] = mat_lt
 
-    # 9. Lantern Flame — TRUE 3D VOLUMETRIC FIRE SHADER (zero solid shell, soft turbulent optical candle flame!)
+    # 9. Lantern Flame — CRISP 3D VOLUMETRIC OIL-WICK FIRE SHADER (defined blue wick base + tight luminous amber tongue!)
     mat_fl = bpy.data.materials.get("Mat_LanternFlame") or bpy.data.materials.new("Mat_LanternFlame")
     nt_fl = mat_fl.node_tree
     nt_fl.nodes.clear()
     out_fl = nt_fl.nodes.new("ShaderNodeOutputMaterial")
     out_fl.location = (600, 0)
 
-    # Invisible surface boundary so rays pass seamlessly into the volumetric candle fire
     tr_surf = nt_fl.nodes.new("ShaderNodeBsdfTransparent")
     tr_surf.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     nt_fl.links.new(tr_surf.outputs["BSDF"], out_fl.inputs["Surface"])
 
     tc_fl = nt_fl.nodes.new("ShaderNodeTexCoord")
     mp_fl = nt_fl.nodes.new("ShaderNodeMapping")
-    mp_fl.inputs["Location"].default_value = (-1.0, -1.0, -1.0)
-    mp_fl.inputs["Scale"].default_value = (2.0, 2.0, 2.0)
+    mp_fl.inputs["Location"].default_value = (-1.2, -1.2, -1.0)
+    mp_fl.inputs["Scale"].default_value = (2.4, 2.4, 2.0)
     nt_fl.links.new(tc_fl.outputs["Generated"], mp_fl.inputs["Vector"])
 
-    # Soft 3D spherical density falloff fading smoothly to 0 before bounding shell
+    # Tighter sculpted flame profile (high contrast core -> crisp clean silhouette!)
     grad_fl = nt_fl.nodes.new("ShaderNodeTexGradient")
     grad_fl.gradient_type = "QUADRATIC_SPHERE"
     nt_fl.links.new(mp_fl.outputs["Vector"], grad_fl.inputs["Vector"])
 
+    fl_sharp = nt_fl.nodes.new("ShaderNodeMapRange")
+    fl_sharp.clamp = True
+    fl_sharp.interpolation_type = "SMOOTHSTEP"
+    fl_sharp.inputs["From Min"].default_value = 0.14
+    fl_sharp.inputs["From Max"].default_value = 0.72
+    fl_sharp.inputs["To Min"].default_value = 0.0
+    fl_sharp.inputs["To Max"].default_value = 1.0
+    nt_fl.links.new(grad_fl.outputs["Fac"], fl_sharp.inputs["Value"])
+
     # Upward turbulent flame lick noise
     noise_fl = nt_fl.nodes.new("ShaderNodeTexNoise")
-    noise_fl.inputs["Scale"].default_value = 5.5
-    noise_fl.inputs["Detail"].default_value = 5.0
+    noise_fl.inputs["Scale"].default_value = 7.5
+    noise_fl.inputs["Detail"].default_value = 6.0
     nt_fl.links.new(tc_fl.outputs["Generated"], noise_fl.inputs["Vector"])
 
     fl_turb = nt_fl.nodes.new("ShaderNodeMapRange")
     fl_turb.clamp = True
     fl_turb.inputs["From Min"].default_value = 0.25
-    fl_turb.inputs["From Max"].default_value = 0.85
-    fl_turb.inputs["To Min"].default_value = 0.45
+    fl_turb.inputs["From Max"].default_value = 0.82
+    fl_turb.inputs["To Min"].default_value = 0.55
     fl_turb.inputs["To Max"].default_value = 1.25
     nt_fl.links.new(noise_fl.outputs["Fac"], fl_turb.inputs["Value"])
 
     fl_dens0 = nt_fl.nodes.new("ShaderNodeMath")
     fl_dens0.operation = "MULTIPLY"
-    nt_fl.links.new(grad_fl.outputs["Fac"], fl_dens0.inputs[0])
+    nt_fl.links.new(fl_sharp.outputs["Result"], fl_dens0.inputs[0])
     nt_fl.links.new(fl_turb.outputs["Result"], fl_dens0.inputs[1])
 
     fl_val = nt_fl.nodes.new("ShaderNodeValue")
@@ -987,20 +1022,20 @@ def build_environment_materials() -> dict:
 
     fl_str = nt_fl.nodes.new("ShaderNodeMath")
     fl_str.operation = "MULTIPLY"
-    fl_str.inputs[1].default_value = 260.0  # optical volumetric emission density over ~3 cm flame core
+    fl_str.inputs[1].default_value = 185.0
     nt_fl.links.new(fl_dens1.outputs["Value"], fl_str.inputs[0])
 
     sep_fl = nt_fl.nodes.new("ShaderNodeSeparateXYZ")
     nt_fl.links.new(tc_fl.outputs["Generated"], sep_fl.inputs["Vector"])
     fl_ramp = nt_fl.nodes.new("ShaderNodeValToRGB")
-    fl_ramp.color_ramp.elements[0].position = 0.06
-    fl_ramp.color_ramp.elements[0].color = (0.35, 0.52, 0.95, 1.0)   # authentic blue-violet wick zone
+    fl_ramp.color_ramp.elements[0].position = 0.08
+    fl_ramp.color_ramp.elements[0].color = (0.30, 0.50, 0.96, 1.0)   # crisp blue-violet wick base
     e_fl1 = fl_ramp.color_ramp.elements.new(0.28)
-    e_fl1.color = (1.00, 0.88, 0.55, 1.0)                            # incandescent cream-gold heart
+    e_fl1.color = (1.00, 0.90, 0.58, 1.0)                            # incandescent cream-gold heart
     e_fl2 = fl_ramp.color_ramp.elements.new(0.58)
-    e_fl2.color = (1.00, 0.52, 0.10, 1.0)                            # luminous amber flame tongue
-    fl_ramp.color_ramp.elements[3].position = 0.92
-    fl_ramp.color_ramp.elements[3].color = (0.85, 0.18, 0.02, 1.0)   # glowing ember tip
+    e_fl2.color = (1.00, 0.48, 0.09, 1.0)                            # luminous amber flame tongue
+    fl_ramp.color_ramp.elements[3].position = 0.88
+    fl_ramp.color_ramp.elements[3].color = (0.85, 0.16, 0.02, 1.0)   # deep crimson-orange tip
     nt_fl.links.new(sep_fl.outputs["Z"], fl_ramp.inputs["Fac"])
 
     em_vol = nt_fl.nodes.new("ShaderNodeEmission")
@@ -1009,19 +1044,19 @@ def build_environment_materials() -> dict:
     nt_fl.links.new(em_vol.outputs["Emission"], out_fl.inputs["Volume"])
     mats["flame"] = mat_fl
 
-    # 10. Distant Rocky Alpine Mountains (real 2K aerial_rocks_04 granite cliffs + shadowed cedar slopes + winter snow peaks)
+    # 10. Distant Rocky Alpine Mountains (TRUE 3D Object triplanar 2K aerial_rocks_04 cliffs — ZERO vertical cliff smearing!)
     mat_m, nt_m, bsdf_m, _ = _create_or_clear_material("Mat_DistantMountains")
     gm = nt_m.nodes.new("ShaderNodeNewGeometry")
     tc_m = nt_m.nodes.new("ShaderNodeTexCoord")
     mp_m = nt_m.nodes.new("ShaderNodeMapping")
-    mp_m.inputs["Scale"].default_value = (1.4, 1.4, 1.4)
-    nt_m.links.new(tc_m.outputs["UV"], mp_m.inputs["Vector"])
+    mp_m.inputs["Scale"].default_value = (0.016, 0.016, 0.016)
+    nt_m.links.new(tc_m.outputs["Object"], mp_m.inputs["Vector"])
     spm = nt_m.nodes.new("ShaderNodeSeparateXYZ")
     nt_m.links.new(gm.outputs["Position"], spm.inputs["Vector"])
     snm = nt_m.nodes.new("ShaderNodeSeparateXYZ")
     nt_m.links.new(gm.outputs["Normal"], snm.inputs["Vector"])
 
-    cliff_col = _bounded_tex_albedo(nt_m, cliff_files.get("Diffuse"), mp_m.outputs["Vector"], (0.042, 0.046, 0.052), (0.19, 0.195, 0.21), loc=(-580, 420))
+    cliff_col = _bounded_tex_albedo(nt_m, cliff_files.get("Diffuse"), mp_m.outputs["Vector"], (0.036, 0.040, 0.046), (0.16, 0.17, 0.185), loc=(-580, 420), tint_override=(0.45, 0.48, 0.52))
 
     nm = nt_m.nodes.new("ShaderNodeTexNoise")
     nm.inputs["Scale"].default_value = 0.032
@@ -1031,17 +1066,17 @@ def build_environment_materials() -> dict:
 
     gr_r = nt_m.nodes.new("ShaderNodeValToRGB")
     gr_r.color_ramp.elements[0].color = (0.022, 0.038, 0.030, 1.0)
-    gr_r.color_ramp.elements[1].color = (0.045, 0.075, 0.048, 1.0)
+    gr_r.color_ramp.elements[1].color = (0.042, 0.072, 0.046, 1.0)
     nt_m.links.new(nm.outputs["Fac"], gr_r.inputs["Fac"])
 
     au_r = nt_m.nodes.new("ShaderNodeValToRGB")
-    au_r.color_ramp.elements[0].color = (0.028, 0.032, 0.028, 1.0)
-    au_r.color_ramp.elements[1].color = (0.145, 0.052, 0.024, 1.0)
+    au_r.color_ramp.elements[0].color = (0.024, 0.036, 0.028, 1.0)
+    au_r.color_ramp.elements[1].color = (0.088, 0.052, 0.026, 1.0)
     nt_m.links.new(nm.outputs["Fac"], au_r.inputs["Fac"])
 
     wi_r = nt_m.nodes.new("ShaderNodeValToRGB")
     wi_r.color_ramp.elements[0].color = (0.026, 0.038, 0.058, 1.0)
-    wi_r.color_ramp.elements[1].color = (0.078, 0.098, 0.135, 1.0)
+    wi_r.color_ramp.elements[1].color = (0.072, 0.092, 0.130, 1.0)
     nt_m.links.new(nm.outputs["Fac"], wi_r.inputs["Fac"])
 
     aut_m = nt_m.nodes.new("ShaderNodeValue")
@@ -1058,12 +1093,12 @@ def build_environment_materials() -> dict:
     nt_m.links.new(mix_ga.outputs["Result"], mix_wbase.inputs["A"])
     nt_m.links.new(wi_r.outputs["Color"], mix_wbase.inputs["B"])
 
-    # Steep rocky granite cliff faces using real 2K aerial_rocks_04!
+    # Steep rocky granite cliff faces using triplanar 2K aerial_rocks_04!
     cliff_m = nt_m.nodes.new("ShaderNodeMapRange")
     cliff_m.clamp = True
-    cliff_m.inputs["From Min"].default_value = 0.64
-    cliff_m.inputs["From Max"].default_value = 0.86
-    cliff_m.inputs["To Min"].default_value = 0.88
+    cliff_m.inputs["From Min"].default_value = 0.62
+    cliff_m.inputs["From Max"].default_value = 0.85
+    cliff_m.inputs["To Min"].default_value = 0.86
     cliff_m.inputs["To Max"].default_value = 0.0
     nt_m.links.new(snm.outputs["Z"], cliff_m.inputs["Value"])
 
@@ -1074,14 +1109,14 @@ def build_environment_materials() -> dict:
 
     elev = nt_m.nodes.new("ShaderNodeMapRange")
     elev.clamp = True
-    elev.inputs["From Min"].default_value = 24.0
-    elev.inputs["From Max"].default_value = 88.0
+    elev.inputs["From Min"].default_value = 22.0
+    elev.inputs["From Max"].default_value = 82.0
     nt_m.links.new(spm.outputs["Z"], elev.inputs["Value"])
 
     slope_up = nt_m.nodes.new("ShaderNodeMapRange")
     slope_up.clamp = True
-    slope_up.inputs["From Min"].default_value = 0.54
-    slope_up.inputs["From Max"].default_value = 0.84
+    slope_up.inputs["From Min"].default_value = 0.50
+    slope_up.inputs["From Max"].default_value = 0.82
     nt_m.links.new(snm.outputs["Z"], slope_up.inputs["Value"])
 
     ridge_sn = nt_m.nodes.new("ShaderNodeMath")
@@ -1099,51 +1134,111 @@ def build_environment_materials() -> dict:
     mix_ms = _make_mix_color(nt_m, loc=(120, 140))
     nt_m.links.new(sn_fac.outputs["Value"], mix_ms.inputs["Factor"])
     nt_m.links.new(mix_cliff.outputs["Result"], mix_ms.inputs["A"])
-    mix_ms.inputs["B"].default_value = (0.64, 0.70, 0.78, 1.0)
+    mix_ms.inputs["B"].default_value = (0.62, 0.68, 0.76, 1.0)
     nt_m.links.new(mix_ms.outputs["Result"], bsdf_m.inputs["Base Color"])
     bsdf_m.inputs["Roughness"].default_value = 0.92
 
     _attach_bump_and_rough(nt_m, bsdf_m, cliff_files, mp_m.outputs["Vector"], base_rough=0.92, bump_strength=1.10)
     mats["mountains"] = mat_m
 
-    # 11. Distant Foothill Forest Clusters (muted deep Japanese cedar & autumn foliage blending naturally into alpine slopes)
-    mat_mf, nt_mf, bsdf_mf, _ = _create_or_clear_material("Mat_MountainForest")
-    oi_mf = nt_mf.nodes.new("ShaderNodeObjectInfo")
-    mf_gr = nt_mf.nodes.new("ShaderNodeValToRGB")
-    mf_gr.color_ramp.elements[0].color = (0.022, 0.044, 0.032, 1.0)
-    mf_gr.color_ramp.elements[1].color = (0.044, 0.082, 0.046, 1.0)
-    nt_mf.links.new(oi_mf.outputs["Random"], mf_gr.inputs["Fac"])
+    # 11a. Distant Foothill Evergreen Conifers (Japanese Sugi/Hinoki — STAYS DEEP DARK EVERGREEN IN AUTUMN, crisp needle bump!)
+    mat_ev, nt_ev, bsdf_ev, _ = _create_or_clear_material("Mat_MountainEvergreen")
+    oi_ev = nt_ev.nodes.new("ShaderNodeObjectInfo")
+    g_ev = nt_ev.nodes.new("ShaderNodeNewGeometry")
+    sn_ev_n = nt_ev.nodes.new("ShaderNodeSeparateXYZ")
+    nt_ev.links.new(g_ev.outputs["Normal"], sn_ev_n.inputs["Vector"])
 
-    mf_au = nt_mf.nodes.new("ShaderNodeValToRGB")
-    mf_au.color_ramp.elements[0].position = 0.0
-    mf_au.color_ramp.elements[0].color = (0.022, 0.036, 0.026, 1.0)
-    e_mfa = mf_au.color_ramp.elements.new(0.58)
-    e_mfa.color = (0.14, 0.045, 0.022, 1.0)
-    mf_au.color_ramp.elements[2].position = 0.90
-    mf_au.color_ramp.elements[2].color = (0.24, 0.095, 0.024, 1.0)
-    nt_mf.links.new(oi_mf.outputs["Random"], mf_au.inputs["Fac"])
+    ev_col = nt_ev.nodes.new("ShaderNodeValToRGB")
+    ev_col.color_ramp.elements[0].color = (0.022, 0.038, 0.030, 1.0)
+    ev_col.color_ramp.elements[1].color = (0.036, 0.060, 0.040, 1.0)
+    nt_ev.links.new(oi_ev.outputs["Random"], ev_col.inputs["Fac"])
 
-    mf_wi = nt_mf.nodes.new("ShaderNodeValToRGB")
-    mf_wi.color_ramp.elements[0].color = (0.024, 0.036, 0.052, 1.0)
-    mf_wi.color_ramp.elements[1].color = (0.22, 0.28, 0.36, 1.0)
-    nt_mf.links.new(oi_mf.outputs["Random"], mf_wi.inputs["Fac"])
+    ev_up = nt_ev.nodes.new("ShaderNodeMapRange")
+    ev_up.clamp = True
+    ev_up.inputs["From Min"].default_value = 0.35
+    ev_up.inputs["From Max"].default_value = 0.78
+    nt_ev.links.new(sn_ev_n.outputs["Z"], ev_up.inputs["Value"])
 
-    aut_mf = nt_mf.nodes.new("ShaderNodeValue")
-    _add_driver(aut_mf.outputs[0], "leaf_autumn_tint")
-    mix_mf1 = _make_mix_color(nt_mf, loc=(-160, 160))
-    nt_mf.links.new(aut_mf.outputs[0], mix_mf1.inputs["Factor"])
-    nt_mf.links.new(mf_gr.outputs["Color"], mix_mf1.inputs["A"])
-    nt_mf.links.new(mf_au.outputs["Color"], mix_mf1.inputs["B"])
+    sn_ev = nt_ev.nodes.new("ShaderNodeValue")
+    _add_driver(sn_ev.outputs[0], "snow_coverage")
+    ev_sn_fac = nt_ev.nodes.new("ShaderNodeMath")
+    ev_sn_fac.operation = "MULTIPLY"
+    ev_sn_fac.use_clamp = True
+    nt_ev.links.new(sn_ev.outputs[0], ev_sn_fac.inputs[0])
+    nt_ev.links.new(ev_up.outputs["Result"], ev_sn_fac.inputs[1])
 
-    sn_mf = nt_mf.nodes.new("ShaderNodeValue")
-    _add_driver(sn_mf.outputs[0], "snow_coverage")
-    mix_mf2 = _make_mix_color(nt_mf, loc=(40, 160))
-    nt_mf.links.new(sn_mf.outputs[0], mix_mf2.inputs["Factor"])
-    nt_mf.links.new(mix_mf1.outputs["Result"], mix_mf2.inputs["A"])
-    nt_mf.links.new(mf_wi.outputs["Color"], mix_mf2.inputs["B"])
-    nt_mf.links.new(mix_mf2.outputs["Result"], bsdf_mf.inputs["Base Color"])
-    bsdf_mf.inputs["Roughness"].default_value = 0.92
-    mats["mountain_forest"] = mat_mf
+    mix_ev = _make_mix_color(nt_ev, loc=(40, 160))
+    nt_ev.links.new(ev_sn_fac.outputs["Value"], mix_ev.inputs["Factor"])
+    nt_ev.links.new(ev_col.outputs["Color"], mix_ev.inputs["A"])
+    mix_ev.inputs["B"].default_value = (0.48, 0.56, 0.66, 1.0)
+    nt_ev.links.new(mix_ev.outputs["Result"], bsdf_ev.inputs["Base Color"])
+    bsdf_ev.inputs["Roughness"].default_value = 0.94
+
+    ev_bn = nt_ev.nodes.new("ShaderNodeTexNoise")
+    ev_bn.inputs["Scale"].default_value = 1.6
+    ev_bn.inputs["Detail"].default_value = 12.0
+    ev_bn.inputs["Roughness"].default_value = 0.76
+    nt_ev.links.new(g_ev.outputs["Position"], ev_bn.inputs["Vector"])
+    ev_bp = nt_ev.nodes.new("ShaderNodeBump")
+    ev_bp.inputs["Strength"].default_value = 0.90
+    ev_bp.inputs["Distance"].default_value = 0.35
+    nt_ev.links.new(ev_bn.outputs["Fac"], ev_bp.inputs["Height"])
+    nt_ev.links.new(ev_bp.outputs["Normal"], bsdf_ev.inputs["Normal"])
+    mats["mountain_evergreen"] = mat_ev
+    mats["mountain_forest"] = mat_ev
+
+    # 11b. Distant Foothill Deciduous Broadleaves (rich realistic forest green -> deep wine-crimson/russet/amber-gold Autumn -> crisp foliage bump!)
+    mat_dc, nt_dc, bsdf_dc, _ = _create_or_clear_material("Mat_MountainDeciduous")
+    oi_dc = nt_dc.nodes.new("ShaderNodeObjectInfo")
+    g_dc = nt_dc.nodes.new("ShaderNodeNewGeometry")
+    dc_gr = nt_dc.nodes.new("ShaderNodeValToRGB")
+    dc_gr.color_ramp.elements[0].color = (0.024, 0.050, 0.028, 1.0)
+    dc_gr.color_ramp.elements[1].color = (0.044, 0.078, 0.036, 1.0)
+    nt_dc.links.new(oi_dc.outputs["Random"], dc_gr.inputs["Fac"])
+
+    dc_au = nt_dc.nodes.new("ShaderNodeValToRGB")
+    dc_au.color_ramp.elements[0].position = 0.0
+    dc_au.color_ramp.elements[0].color = (0.11, 0.024, 0.022, 1.0)     # deep wine maple
+    e_da1 = dc_au.color_ramp.elements.new(0.42)
+    e_da1.color = (0.20, 0.052, 0.022, 1.0)                            # rich autumn russet crimson
+    e_da2 = dc_au.color_ramp.elements.new(0.75)
+    e_da2.color = (0.28, 0.115, 0.026, 1.0)                            # warm amber ochre
+    dc_au.color_ramp.elements[3].position = 1.0
+    dc_au.color_ramp.elements[3].color = (0.34, 0.195, 0.034, 1.0)     # burnished birch gold
+    nt_dc.links.new(oi_dc.outputs["Random"], dc_au.inputs["Fac"])
+
+    dc_wi = nt_dc.nodes.new("ShaderNodeValToRGB")
+    dc_wi.color_ramp.elements[0].color = (0.036, 0.046, 0.062, 1.0)
+    dc_wi.color_ramp.elements[1].color = (0.28, 0.34, 0.44, 1.0)
+    nt_dc.links.new(oi_dc.outputs["Random"], dc_wi.inputs["Fac"])
+
+    aut_dc = nt_dc.nodes.new("ShaderNodeValue")
+    _add_driver(aut_dc.outputs[0], "leaf_autumn_tint")
+    mix_dc1 = _make_mix_color(nt_dc, loc=(-160, 160))
+    nt_dc.links.new(aut_dc.outputs[0], mix_dc1.inputs["Factor"])
+    nt_dc.links.new(dc_gr.outputs["Color"], mix_dc1.inputs["A"])
+    nt_dc.links.new(dc_au.outputs["Color"], mix_dc1.inputs["B"])
+
+    sn_dc = nt_dc.nodes.new("ShaderNodeValue")
+    _add_driver(sn_dc.outputs[0], "snow_coverage")
+    mix_dc2 = _make_mix_color(nt_dc, loc=(40, 160))
+    nt_dc.links.new(sn_dc.outputs[0], mix_dc2.inputs["Factor"])
+    nt_dc.links.new(mix_dc1.outputs["Result"], mix_dc2.inputs["A"])
+    nt_dc.links.new(dc_wi.outputs["Color"], mix_dc2.inputs["B"])
+    nt_dc.links.new(mix_dc2.outputs["Result"], bsdf_dc.inputs["Base Color"])
+    bsdf_dc.inputs["Roughness"].default_value = 0.94
+
+    dc_bn = nt_dc.nodes.new("ShaderNodeTexNoise")
+    dc_bn.inputs["Scale"].default_value = 1.6
+    dc_bn.inputs["Detail"].default_value = 12.0
+    dc_bn.inputs["Roughness"].default_value = 0.76
+    nt_dc.links.new(g_dc.outputs["Position"], dc_bn.inputs["Vector"])
+    dc_bp = nt_dc.nodes.new("ShaderNodeBump")
+    dc_bp.inputs["Strength"].default_value = 0.92
+    dc_bp.inputs["Distance"].default_value = 0.35
+    nt_dc.links.new(dc_bn.outputs["Fac"], dc_bp.inputs["Height"])
+    nt_dc.links.new(dc_bp.outputs["Normal"], bsdf_dc.inputs["Normal"])
+    mats["mountain_deciduous"] = mat_dc
 
     # 12. Island Grass, Ferns & Moss Tufts (lush Spring/Summer emerald -> warm Autumn ochre)
     mat_gr, nt_gr, bsdf_gr, _ = _create_or_clear_material("Mat_IslandGrass")
@@ -1164,50 +1259,50 @@ def build_environment_materials() -> dict:
     nt_gr.links.new(r_gr_sp.outputs["Color"], mix_gr.inputs["A"])
     nt_gr.links.new(r_gr_au.outputs["Color"], mix_gr.inputs["B"])
     nt_gr.links.new(mix_gr.outputs["Result"], bsdf_gr.inputs["Base Color"])
-    bsdf_gr.inputs["Roughness"].default_value = 0.56
+    bsdf_gr.inputs["Roughness"].default_value = 0.62
     mats["grass"] = mat_gr
 
-    # 13. Real 3D Winter Snow Crust & Branch Snow (crystalline micro-glint specular sparkle, A10 <= 0.88)
+    # 13. Real 3D Winter Snow Crust & Branch Snow (powdery matte snow 0.86 + subtle crystalline Voronoi glint — ZERO spotlight clay glare!)
     mat_sn, nt_sn, bsdf_sn, _ = _create_or_clear_material("Mat_Snow3D")
     tc_sn = nt_sn.nodes.new("ShaderNodeTexCoord")
     mp_sn = nt_sn.nodes.new("ShaderNodeMapping")
-    mp_sn.inputs["Scale"].default_value = (2.2, 2.2, 2.2)
+    mp_sn.inputs["Scale"].default_value = (2.6, 2.6, 2.6)
     nt_sn.links.new(tc_sn.outputs["Object"], mp_sn.inputs["Vector"])
-    sn3_col = _bounded_tex_albedo(nt_sn, snow_files.get("Diffuse"), mp_sn.outputs["Vector"], (0.68, 0.74, 0.82), (0.86, 0.88, 0.90), loc=(-320, 180))
+    sn3_col = _bounded_tex_albedo(nt_sn, snow_files.get("Diffuse"), mp_sn.outputs["Vector"], (0.64, 0.70, 0.78), (0.84, 0.86, 0.88), loc=(-320, 180))
     nt_sn.links.new(sn3_col, bsdf_sn.inputs["Base Color"])
-    bsdf_sn.inputs["Roughness"].default_value = 0.44
-    bsdf_sn.inputs["Coat Weight"].default_value = 0.36
+    bsdf_sn.inputs["Specular IOR Level"].default_value = 0.18
+    bsdf_sn.inputs["Coat Weight"].default_value = 0.14
 
-    # Crystalline ice-facet snow micro-glint via high-frequency Voronoi sparkle on Coat Roughness
+    # Delicate crystalline micro-glint ONLY on rare crystal facets (never a broad plastic specular sheet!)
     g_sn = nt_sn.nodes.new("ShaderNodeNewGeometry")
     v_glint = nt_sn.nodes.new("ShaderNodeTexVoronoi")
-    v_glint.inputs["Scale"].default_value = 180.0
+    v_glint.inputs["Scale"].default_value = 260.0
     nt_sn.links.new(g_sn.outputs["Position"], v_glint.inputs["Vector"])
     glint_r = nt_sn.nodes.new("ShaderNodeMapRange")
     glint_r.clamp = True
     glint_r.inputs["From Min"].default_value = 0.0
-    glint_r.inputs["From Max"].default_value = 0.35
-    glint_r.inputs["To Min"].default_value = 0.04
-    glint_r.inputs["To Max"].default_value = 0.42
+    glint_r.inputs["From Max"].default_value = 0.22
+    glint_r.inputs["To Min"].default_value = 0.05
+    glint_r.inputs["To Max"].default_value = 0.78
     nt_sn.links.new(v_glint.outputs["Distance"], glint_r.inputs["Value"])
     nt_sn.links.new(glint_r.outputs["Result"], bsdf_sn.inputs["Coat Roughness"])
 
-    _attach_bump_and_rough(nt_sn, bsdf_sn, snow_files, mp_sn.outputs["Vector"], base_rough=0.46, bump_strength=0.42)
+    _attach_bump_and_rough(nt_sn, bsdf_sn, snow_files, mp_sn.outputs["Vector"], base_rough=0.86, bump_strength=0.68)
+    # Override snow base roughness to strictly powdery matte [0.80..0.94] so moonlight never creates a broad specular spotlight!
+    bsdf_sn.inputs["Roughness"].default_value = 0.86
     mats["snow3d"] = mat_sn
 
-    # 14. Organic Noise-Feathered Frozen Lake Shoreline Ice (feathered alpha edge into dark water — ZERO hard polygonal rim!)
+    # 14. Organic Noise-Feathered Frozen Lake Shoreline Ice (continuous scalloped shore ice melting into crisp dark winter water!)
     mat_ice, nt_ice, bsdf_ice, out_ice = _create_or_clear_material("Mat_WinterShoreIce")
     g_ice = nt_ice.nodes.new("ShaderNodeNewGeometry")
 
-    # Multi-scale organic frost drift clouds (snowy rime patches vs dark clear black-ice windows)
     frost_cloud = nt_ice.nodes.new("ShaderNodeTexNoise")
-    frost_cloud.inputs["Scale"].default_value = 0.85
+    frost_cloud.inputs["Scale"].default_value = 0.95
     frost_cloud.inputs["Detail"].default_value = 10.0
     frost_cloud.inputs["Roughness"].default_value = 0.68
-    frost_cloud.inputs["Distortion"].default_value = 0.65
+    frost_cloud.inputs["Distortion"].default_value = 0.72
     nt_ice.links.new(g_ice.outputs["Position"], frost_cloud.inputs["Vector"])
 
-    # Heavy domain warp before hairline fracture noise so cracks are jagged natural ice lines, NEVER straight hexagons!
     warp_i = nt_ice.nodes.new("ShaderNodeTexNoise")
     warp_i.inputs["Scale"].default_value = 1.6
     warp_i.inputs["Detail"].default_value = 6.0
@@ -1221,25 +1316,24 @@ def build_environment_materials() -> dict:
 
     v_crk = nt_ice.nodes.new("ShaderNodeTexVoronoi")
     v_crk.feature = "DISTANCE_TO_EDGE"
-    v_crk.inputs["Scale"].default_value = 0.55
+    v_crk.inputs["Scale"].default_value = 0.62
     nt_ice.links.new(w_mix.outputs["Result"], v_crk.inputs["Vector"])
 
-    # Ultra-fine delicate hairline cracks (0..0.016 only) + organic patchy frost mask
     crk_m = nt_ice.nodes.new("ShaderNodeMapRange")
     crk_m.clamp = True
     crk_m.inputs["From Min"].default_value = 0.0
-    crk_m.inputs["From Max"].default_value = 0.016
-    crk_m.inputs["To Min"].default_value = 0.65
+    crk_m.inputs["From Max"].default_value = 0.015
+    crk_m.inputs["To Min"].default_value = 0.62
     crk_m.inputs["To Max"].default_value = 0.0
     nt_ice.links.new(v_crk.outputs["Distance"], crk_m.inputs["Value"])
 
     frost_m = nt_ice.nodes.new("ShaderNodeMapRange")
     frost_m.clamp = True
     frost_m.interpolation_type = "SMOOTHSTEP"
-    frost_m.inputs["From Min"].default_value = 0.42
-    frost_m.inputs["From Max"].default_value = 0.72
+    frost_m.inputs["From Min"].default_value = 0.44
+    frost_m.inputs["From Max"].default_value = 0.74
     frost_m.inputs["To Min"].default_value = 0.0
-    frost_m.inputs["To Max"].default_value = 0.78
+    frost_m.inputs["To Max"].default_value = 0.72
     nt_ice.links.new(frost_cloud.outputs["Fac"], frost_m.inputs["Value"])
 
     ice_fac = nt_ice.nodes.new("ShaderNodeMath")
@@ -1250,8 +1344,8 @@ def build_environment_materials() -> dict:
 
     ice_col = _make_mix_color(nt_ice, loc=(-60, 200))
     nt_ice.links.new(ice_fac.outputs["Value"], ice_col.inputs["Factor"])
-    ice_col.inputs["A"].default_value = (0.032, 0.068, 0.115, 1.0)
-    ice_col.inputs["B"].default_value = (0.64, 0.72, 0.82, 1.0)
+    ice_col.inputs["A"].default_value = (0.024, 0.052, 0.095, 1.0)
+    ice_col.inputs["B"].default_value = (0.58, 0.66, 0.76, 1.0)
     nt_ice.links.new(ice_col.outputs["Result"], bsdf_ice.inputs["Base Color"])
 
     r_ice = nt_ice.nodes.new("ShaderNodeMix")
@@ -1259,21 +1353,19 @@ def build_environment_materials() -> dict:
     r_ice.clamp_factor = True
     nt_ice.links.new(ice_fac.outputs["Value"], r_ice.inputs["Factor"])
     r_ice.inputs["A"].default_value = 0.045
-    r_ice.inputs["B"].default_value = 0.44
+    r_ice.inputs["B"].default_value = 0.48
     nt_ice.links.new(r_ice.outputs["Result"], bsdf_ice.inputs["Roughness"])
 
-    # Glossy clear-ice coat (NO nested Transmission=0.88 stall!) + organic radial alpha feather into dark winter water!
     bsdf_ice.inputs["Transmission Weight"].default_value = 0.0
     bsdf_ice.inputs["IOR"].default_value = 1.309
-    bsdf_ice.inputs["Coat Weight"].default_value = 0.92
-    bsdf_ice.inputs["Coat Roughness"].default_value = 0.04
+    bsdf_ice.inputs["Coat Weight"].default_value = 0.85
+    bsdf_ice.inputs["Coat Roughness"].default_value = 0.05
     b_ice = nt_ice.nodes.new("ShaderNodeBump")
-    b_ice.inputs["Strength"].default_value = 0.18
+    b_ice.inputs["Strength"].default_value = 0.16
     b_ice.inputs["Distance"].default_value = 0.008
     nt_ice.links.new(frost_cloud.outputs["Fac"], b_ice.inputs["Height"])
     nt_ice.links.new(b_ice.outputs["Normal"], bsdf_ice.inputs["Normal"])
 
-    # Compute world-space radial distance + dendritic frost noise to dissolve outer shore-ice edge organically!
     sep_i = nt_ice.nodes.new("ShaderNodeSeparateXYZ")
     nt_ice.links.new(g_ice.outputs["Position"], sep_i.inputs["Vector"])
     xy_i = nt_ice.nodes.new("ShaderNodeCombineXYZ")
@@ -1283,12 +1375,11 @@ def build_environment_materials() -> dict:
     r_ice_len.operation = "LENGTH"
     nt_ice.links.new(xy_i.outputs["Vector"], r_ice_len.inputs[0])
 
-    # Perturb outer radius with frost cloud (+/- 1.6 m) so ice forms natural dendritic fingers & lacy slush!
     f_pert = nt_ice.nodes.new("ShaderNodeMapRange")
     f_pert.inputs["From Min"].default_value = 0.0
     f_pert.inputs["From Max"].default_value = 1.0
-    f_pert.inputs["To Min"].default_value = -1.7
-    f_pert.inputs["To Max"].default_value = 1.7
+    f_pert.inputs["To Min"].default_value = -1.5
+    f_pert.inputs["To Max"].default_value = 1.5
     nt_ice.links.new(frost_cloud.outputs["Fac"], f_pert.inputs["Value"])
 
     r_pert = nt_ice.nodes.new("ShaderNodeMath")
@@ -1299,9 +1390,9 @@ def build_environment_materials() -> dict:
     edge_alpha = nt_ice.nodes.new("ShaderNodeMapRange")
     edge_alpha.clamp = True
     edge_alpha.interpolation_type = "SMOOTHSTEP"
-    edge_alpha.inputs["From Min"].default_value = 5.2
-    edge_alpha.inputs["From Max"].default_value = 8.4
-    edge_alpha.inputs["To Min"].default_value = 0.92
+    edge_alpha.inputs["From Min"].default_value = 4.6
+    edge_alpha.inputs["From Max"].default_value = 7.4
+    edge_alpha.inputs["To Min"].default_value = 0.88
     edge_alpha.inputs["To Max"].default_value = 0.0
     nt_ice.links.new(r_pert.outputs["Value"], edge_alpha.inputs["Value"])
 

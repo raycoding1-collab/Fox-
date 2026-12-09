@@ -698,10 +698,12 @@ def build_hero_fox_anatomy(
         eye_center = fox_origin + eye_local
         eye_wrap = Matrix.Rotation(math.radians(sx * 10.0), 3, "Z")
         eye_rot = (HEAD_ATTITUDE_MAT3 @ eye_wrap).to_euler("XYZ")
+        # Gently lift gaze (-6.5 deg X) to counteract the +7.2 deg samurai chin-tuck so pupil centers serenely in the open almond eye!
+        eye_gaze_rot = (HEAD_ATTITUDE_MAT3 @ eye_wrap @ Matrix.Rotation(math.radians(-6.5), 3, "X")).to_euler("XYZ")
 
         bm_eb = bmesh.new()
         bmesh.ops.create_uvsphere(bm_eb, u_segments=32, v_segments=20, radius=0.0235)
-        eb_obj = _finalize(f"Fox_Eye_{side}", bm_eb, col_hero, mats["iris"], loc=eye_center, rot=HEAD_ATTITUDE_EULER)
+        eb_obj = _finalize(f"Fox_Eye_{side}", bm_eb, col_hero, mats["iris"], loc=eye_center, rot=eye_gaze_rot)
         eb_obj["qa_hero"] = True
         created[f"eye_{side}"] = eb_obj
 
@@ -710,7 +712,7 @@ def build_hero_fox_anatomy(
         for v in bm_co.verts:
             if v.co.y < -0.005:
                 v.co.y -= 0.0022 * ((-v.co.y - 0.005) / 0.019)
-        co_obj = _finalize(f"Fox_Cornea_{side}", bm_co, col_hero, mats["cornea"], loc=eye_center, rot=HEAD_ATTITUDE_EULER)
+        co_obj = _finalize(f"Fox_Cornea_{side}", bm_co, col_hero, mats["cornea"], loc=eye_center, rot=eye_gaze_rot)
         co_obj["qa_hero"] = True
 
         bm_tm = bmesh.new()
@@ -764,7 +766,10 @@ def build_hero_fox_anatomy(
         hood_obj = _finalize(f"Fox_UpperHood_{side}", bm_hood, col_hero, mats["undercoat"], loc=eye_center, rot=eye_rot)
         hood_obj["qa_hero"] = True
 
-        for bf in range(96, TOTAL_FRAMES - 48, 96):
+        # Natural periodic blinks offset away from canonical seasonal hold keyframes (288, 1152, 2016, 2880)!
+        for bf in range(120, TOTAL_FRAMES - 48, 108):
+            if any(abs(bf - kf) <= 6 for kf in (288, 1152, 2016, 2880)):
+                continue
             for lid_o in (ul_obj, hood_obj):
                 lid_o.scale = (1.0, 1.0, 1.0)
                 lid_o.keyframe_insert("scale", frame=bf - 2)

@@ -1,8 +1,8 @@
 # Production Progress Log
 
 ## Next action
-1. Await user review of **Hero Fox v8.7** comparison gallery (`fox_v8_pictures.md` + `fox_v8_contact_sheet.png`, `A8, A9 (0.0% fur inside armor, 0 overlaps), A10, A11 (1.131 m), A14` verified 100% PASS locally).
-2. Upon approval, dispatch the 20-job parallel GitHub Actions burst (`gate2_seasons` 8 shards + `gate2_orbit` 4 shards + `gate3_lookdev` 8 shards), verify Layer A/EXR PASS (including `a2_exr_fireflies.json` and visual `qa_uv_checker_env`), and run Fresh Independent Critics to tag **`gate-2`** and **`gate-3`**.
+1. Implement **Gate 2 Escalation Option 2 of 2 (Environment v3.0 Photorealism Overhaul)** across `scene/env_lantern.py`, `scene/env_island.py`, `scene/env_tree.py`, `scene/materials.py`, `scene/lighting.py`, `scene/env_fx.py`, `scene/config.py`, and `scripts/render_gate_job.py`, verify all 4 seasons + `detail_lantern_winter` (`A7 <= 0.1%`) + `qa_uv_checker_env` locally, then dispatch Gate 2 CI (`gate2_seasons` + `gate2_orbit`) and run Fresh Independent Critic (`>= 9/10` to tag `gate-2`, or clean Rule 5 HARD STOP if failed).
+2. As soon as running Gate 3 CI (`48296880831` `gate3_lookdev`, 8/9 jobs complete) finishes, audit Layer A/EXR checks, package `qa/evidence/gate-3/`, and run Fresh Independent Gate 3 Critic to tag **`gate-3`**.
 3. Continue autonomously through **Gate 4** (`gate4_effects` `step=1` @ 48 spp + static mask `A4 >= 0.99`), **Gate 5** (`gate5_transitions`), **Gate 6** (`bench.yml` + full preview), and **Gate 7** (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
 
 Chronological log of completed tasks, commits, and gate outcomes.
