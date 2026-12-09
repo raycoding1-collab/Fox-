@@ -6,73 +6,73 @@
   "pass": true,
   "frames": [
     {
-      "file": "/tmp/g2_v3/seasons/season_autumn_wide_f2016_agx.png",
-      "clipped_pixels": 156,
-      "evaluated_pixels": 921600,
-      "clipped_percent": 0.01693,
-      "max_allowed_percent": 0.1,
-      "fur_clipped_pixels": 0,
-      "pass": true
-    },
-    {
-      "file": "/tmp/g2_v3/seasons/season_spring_wide_f0288_agx.png",
-      "clipped_pixels": 14,
-      "evaluated_pixels": 921600,
-      "clipped_percent": 0.00152,
-      "max_allowed_percent": 0.1,
-      "fur_clipped_pixels": 0,
-      "pass": true
-    },
-    {
-      "file": "/tmp/g2_v3/seasons/season_summer_wide_f1152_agx.png",
-      "clipped_pixels": 31,
-      "evaluated_pixels": 921600,
-      "clipped_percent": 0.00336,
-      "max_allowed_percent": 0.1,
-      "fur_clipped_pixels": 0,
-      "pass": true
-    },
-    {
-      "file": "/tmp/g2_v3/seasons/season_winter_wide_f2880_agx.png",
-      "clipped_pixels": 6,
-      "evaluated_pixels": 921600,
-      "clipped_percent": 0.00065,
-      "max_allowed_percent": 0.1,
-      "fur_clipped_pixels": 0,
-      "pass": true
-    },
-    {
-      "file": "/tmp/g2_v3/seasons/detail_canopy_spring_f0288.png",
+      "file": "build/merged/detail_canopy_spring_f0288.png",
       "clipped_pixels": 0,
-      "evaluated_pixels": 921600,
+      "evaluated_pixels": 2073600,
       "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
-      "file": "/tmp/g2_v3/seasons/detail_lantern_winter_f2880.png",
-      "clipped_pixels": 484,
-      "evaluated_pixels": 921600,
-      "clipped_percent": 0.05252,
+      "file": "build/merged/detail_lantern_winter_f2880.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 2073600,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
-      "file": "/tmp/g2_v3/seasons/detail_water_spring_f0288.png",
-      "clipped_pixels": 95,
-      "evaluated_pixels": 921600,
-      "clipped_percent": 0.01031,
+      "file": "build/merged/detail_water_spring_f0288.png",
+      "clipped_pixels": 5,
+      "evaluated_pixels": 2073600,
+      "clipped_percent": 0.00024,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
     },
     {
-      "file": "/tmp/g2_v3/seasons/detail_winter_bare_tree_f2880.png",
-      "clipped_pixels": 1,
-      "evaluated_pixels": 921600,
-      "clipped_percent": 0.00011,
+      "file": "build/merged/detail_winter_bare_tree_f2880.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 2073600,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/season_autumn_wide_f2016.png",
+      "clipped_pixels": 121,
+      "evaluated_pixels": 2073600,
+      "clipped_percent": 0.00584,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/season_spring_wide_f0288.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 2073600,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/season_summer_wide_f1152.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 2073600,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/season_winter_wide_f2880.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 2073600,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true

@@ -45,14 +45,33 @@ No criterion may be marked `PASS` without saved evidence under `qa/evidence/<gat
 
 ---
 
+## Gate 2 — Environment (HARD STOP — FAIL after Escalation Option 2 of 2)
+
+| ID | Criterion | Method | Threshold | Measured Result | Evidence Path | Status | Date |
+|---|---|---|---|---|---|---|---|
+| A1 | Frame integrity (1920×1080 seasons + 960×540 orbit) | `qa/tools/check_frames.py` | 100% pass, 0 NaN/Inf/black | 9/9 PNGs (1920×1080), 8/8 EXRs, 48/48 orbit PNGs pass | `qa/evidence/gate-2/a1_frames.json`, `a1_exr_frames.json`, `orbit_a1_frames.json` | PASS | 2026-12-09 |
+| A2 | Stray bright pixels (display PNG + linear EXR) | `qa/tools/check_fireflies.py` + 200% EXR crops | 0 unverified fireflies (every flagged spot confirmed physical highlight or fixed) | Display PNGs (`8/8`) & orbit (`48/48`) PASS (0 spots); linear EXR flagged 50 spots, 17/50 confirmed physical highlights on `gate2_exr_spots_sheet.png`, **33/50 unverified** (incl. 5 1-px spots in Spring canopy & 25 in Summer) | `qa/evidence/gate-2/a2_fireflies.json`, `a2_exr_fireflies.json`, `gate2_exr_spots_sheet.png` | FAIL | 2026-12-09 |
+| A7 | Exposure & clipping | `qa/tools/check_exposure.py` | `<= 0.1%` clipped; 0% white fur clip | Max `0.00584%` (Autumn wide) across all 8 stills (`detail_lantern_winter` PASS); orbit max `0.00791%` | `qa/evidence/gate-2/a7_exposure.json`, `orbit_a7_exposure.json` | PASS | 2026-12-09 |
+| A8 | Geometry hygiene + UV checker | `qa/tools/check_blender_scene.py` + checker render | 0 non-manifold/flipped/NaN/degenerate; no visible stretch | 31/31 hero meshes 0 errors (`PASS`); minor longitudinal UV stretch noted on extending cherry limbs & one lantern boulder | `qa/evidence/gate-2/scene_check.json`, `qa_uv_checker_env_f0288.jpg` | PASS | 2026-12-09 |
+| A10 | Material plausibility | `qa/tools/check_blender_scene.py` | Non-metal linear albedo `[0.02, 0.90]` | 40/40 materials in `[0.02, 0.90]` (caveat: `Mat_Snow3D` caps at `0.402` linear, too dark for fresh snow) | `qa/evidence/gate-2/scene_check.json` | PASS | 2026-12-09 |
+| A11 | Real-world scale | `qa/tools/check_blender_scene.py` | Within `+/-10%` of brief | Island `8.95 m` (`0.58%`), Fox `1.13 m` (`1.64%`), Tree `7.25 m` (`6.67%`), Lantern `1.35 m` (`0.0%`) | `qa/evidence/gate-2/scene_check.json` | PASS | 2026-12-09 |
+| A14 | Transition timing scaffold | `qa/tools/check_blender_scene.py` | 4 transitions `10–20 s`; 10 properties | Four `12.0 s` transitions (`3,456` frames), all 10 properties present | `qa/evidence/gate-2/scene_check.json` | PASS | 2026-12-09 |
+| C5 | Tree & foliage (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`6.0 / 10`** — blobby distant forest proxies, flat blossom clusters lacking stamens/subsurface, sparse wire winter twigs & dark muddy snow | `qa/evidence/gate-2/critic_review_iter5.md`, `crops/crop_100pct_sakura_bark_blossoms.png`, `crops/crop_100pct_winter_branch_snow.png`, `crops/crop_100pct_autumn_forest_hills.png` | FAIL | 2026-12-09 |
+| C6 | Water (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`7.0 / 10`** — weak spring caustics, milky shallow shelf refraction, painted-crack winter shore ice | `qa/evidence/gate-2/critic_review_iter5.md`, `crops/crop_100pct_water_pebbles_caustics.png`, `crops/crop_100pct_winter_ice_snowdrifts.png` | FAIL | 2026-12-09 |
+| C7 | Lighting & mood (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`6.8 / 10`** — overcast Summer mood miss, floating egg-shaped lantern flame + marble-veined lantern stone, cobalt starfield Winter sky & dark grey snow | `qa/evidence/gate-2/critic_review_iter5.md`, `gate2_4seasons_sheet.jpg`, `crops/crop_100pct_lantern_flame_stone.png` | FAIL | 2026-12-09 |
+| C8 | Composition & camera (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`7.8 / 10`** — centered mountain-bowl staging vs Gate 1 asymmetric vista, cropped orbit crown, stray isolated moss pad | `qa/evidence/gate-2/critic_review_iter5.md`, `gate2_4seasons_sheet.jpg`, `gate2_orbit_sheet.jpg` | FAIL | 2026-12-09 |
+| C10 | Overall photorealism (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`6.5 / 10`** — Rule 5 HARD STOP triggered after 2 escalation options | `qa/evidence/gate-2/critic_review_iter5.md` | FAIL | 2026-12-09 |
+
+---
+
 ## Upcoming Gates Summary
 
 | Gate | Phase | Key Criteria | Tag | Status |
 |---|---|---|---|---|
 | Gate 0 | Setup | Audit, 960x540 runner preview, 43/43 QA self-check, live dry-run, A1–A14, D1/D2 tooling, B1, Critic >= 9 | `gate-0` | **PASS** |
 | Gate 1 | Look Development | Mood board, Option A turnaround + Option B sketch, 4 seasons + 4 transitions, AgX vs ACES 2.0 (`AgX` locked), C12/C7–C10 >= 9 | `gate-1` | **PASS** |
-| Gate 2 | Environment | 9 m island, jade lake, Yoshino cherry, lantern, orbit cam, 4 stills + crops + fly-through, A1/A7/A8/A10/A11, C5–C8/C10 >= 9 | `gate-2` | IN PROGRESS |
-| Gate 3 | Hero Fox | Sculpted Hunyuan3D-2mini base mesh + retopo + UVs, procedural armor/lacing/props, eyes, Huang hair curves, rig, 3-light turntables, 4K macros, A1–A3/A7–A11, B2, C1–C4/C10–C11 >= 9 | `gate-3` | PENDING |
+| Gate 2 | Environment | 9 m island, jade lake, Yoshino cherry, lantern, orbit cam, 4 stills + crops + fly-through, A1/A2/A7/A8/A10/A11, C5–C8/C10 >= 9 | `gate-2` | **HARD STOP (FAIL — Esc. Opt 2 of 2)** |
+| Gate 3 | Hero Fox | Sculpted native Hero Fox v8.8 (`2a97ad4`, CI `48330320638` running), procedural armor/lacing/props, optical eyes, 82k Huang hair curves, 3-light turntables, 4K macros | `gate-3` | IN PROGRESS (PAUSED BY GATE 2 HARD STOP) |
 | Gate 4 | Water & Effects | Ripples, caustics, foam, petals/leaves, frost/ice, rain, snow, breath, dragonflies, fireflies, A1/A2/A4/A5/A7, C6/C10/C11 >= 9 | `gate-4` | PENDING |
 | Gate 5 | Season System & Transitions | `SeasonController` + 4 wide 1080p transitions (Thaw, Hanafubuki, Ink, Iai), A1/A5/A14, C9–C11 >= 9 | `gate-5` | PENDING |
 | Gate 6 | Lighting, Camera & Benchmark | Final lighting, 1-take camera, 960x540 full film, 4K hardest-frame benchmarks + 4x refs, render-time projection, A1–A14, C1–C11 >= 9 | `gate-6` | PENDING |

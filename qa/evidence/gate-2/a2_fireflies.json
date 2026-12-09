@@ -2,7 +2,7 @@
   "check_id": "A2",
   "name": "Stray bright pixels (fireflies)",
   "threshold": "0 unverified isolated bright pixels (>10x 5x5 local median)",
-  "checked_count": 16,
+  "checked_count": 8,
   "total_unverified_fireflies": 0,
   "pass": true,
   "frames": [
@@ -47,39 +47,7 @@
       "pass": true
     },
     {
-      "file": "build/merged/season_autumn_wide_f2016_aces_2_0.png",
-      "is_exr": false,
-      "unverified_firefly_count": 0,
-      "verified_highlight_count": 0,
-      "flagged": [],
-      "pass": true
-    },
-    {
-      "file": "build/merged/season_autumn_wide_f2016_agx.png",
-      "is_exr": false,
-      "unverified_firefly_count": 0,
-      "verified_highlight_count": 0,
-      "flagged": [],
-      "pass": true
-    },
-    {
       "file": "build/merged/season_spring_wide_f0288.png",
-      "is_exr": false,
-      "unverified_firefly_count": 0,
-      "verified_highlight_count": 0,
-      "flagged": [],
-      "pass": true
-    },
-    {
-      "file": "build/merged/season_spring_wide_f0288_aces_2_0.png",
-      "is_exr": false,
-      "unverified_firefly_count": 0,
-      "verified_highlight_count": 0,
-      "flagged": [],
-      "pass": true
-    },
-    {
-      "file": "build/merged/season_spring_wide_f0288_agx.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
@@ -95,39 +63,7 @@
       "pass": true
     },
     {
-      "file": "build/merged/season_summer_wide_f1152_aces_2_0.png",
-      "is_exr": false,
-      "unverified_firefly_count": 0,
-      "verified_highlight_count": 0,
-      "flagged": [],
-      "pass": true
-    },
-    {
-      "file": "build/merged/season_summer_wide_f1152_agx.png",
-      "is_exr": false,
-      "unverified_firefly_count": 0,
-      "verified_highlight_count": 0,
-      "flagged": [],
-      "pass": true
-    },
-    {
       "file": "build/merged/season_winter_wide_f2880.png",
-      "is_exr": false,
-      "unverified_firefly_count": 0,
-      "verified_highlight_count": 0,
-      "flagged": [],
-      "pass": true
-    },
-    {
-      "file": "build/merged/season_winter_wide_f2880_aces_2_0.png",
-      "is_exr": false,
-      "unverified_firefly_count": 0,
-      "verified_highlight_count": 0,
-      "flagged": [],
-      "pass": true
-    },
-    {
-      "file": "build/merged/season_winter_wide_f2880_agx.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,

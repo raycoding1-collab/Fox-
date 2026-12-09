@@ -1,12 +1,33 @@
 # Production Progress Log
 
 ## Next action
-1. Active GitHub Actions burst (Environment v3.2 on `0358266` + Hero Fox 4K Gate 3 on `7e07fbc`):
-   - **`48315431642`** (`gate3_lookdev` 8 shards @ `3840x2160` macros + 24 three-light turntables, `8/9` done) -> download, package `qa/evidence/gate-3/`, inspect 4K eye/face/armor/fur macros, run Fresh Independent Gate 3 Critic (`>= 9/10` -> tag **`gate-3`**).
-   - **`48324410425`** (`gate2_seasons` v3.2, 8 shards @ `1920x1080`, 64 spp, `AgX`) + **`48324416908`** (`gate2_orbit` v3.2, 4 shards @ `960x540`, 28 spp) -> download, package `qa/evidence/gate-2/` (with continuous branch snow, rounded sakura blossoms, muted 3D Kyoto moss, uncropped crown headroom, diffuse winter bounce), run Fresh Independent Gate 2 Escalation Option 2 Critic (`>= 9/10` -> tag **`gate-2`**; otherwise clean Rule 5 HARD STOP).
-2. Immediately continue autonomously through **Gate 4** (`gate4_effects` + static-masked `A4 >= 0.99`), **Gate 5** (`gate5_transitions`), **Gate 6** (`bench.yml` + full `960x540` preview), and **Gate 7** (self-driving 4K production + 8× 8K stills + GitHub Pages + Release + `DONE`).
+**HARD STOP (Autonomous Rule 5) — Awaiting Owner Decision on Gate 2 (Environment).**
+- Gate 2 failed fresh independent Layer C critic review (`347e174fa3bd6f3c081ccedb604606aa`) after exhausting **both** free escalation options (Iter 1–3 + Escalation Option 1 Iter 4 + Escalation Option 2 Iter 5).
+- Choose one of the free options below (or reply `"continue"` with your selected option):
+  1. **Option A — Targeted Environment v4.0 Overhaul (100% Free):** Fix all 7 concrete blocking defects from `qa/evidence/gate-2/critic_review_iter5.md`: (a) replace blobby distant forest proxies with layered alpha-foliage multi-species tree cards/clusters & multi-ridge atmospheric horizon (breaking the centered mountain bowl); (b) add botanical sakura flower anatomy (stamens/anthers, rosy centers, buds, pedicels, warm translucent backlighting); (c) build dense 5-order gnarled bare winter twig filigree + raise `Mat_Snow3D` albedo to `0.75–0.85` linear; (d) anchor teardrop volumetric lantern flame directly onto the wick tip with cool base + fine-grained mossy Kyoto granite shader; (e) physical frosted-edge winter shore ice + overcast twilight winter sky/haze (no starfield dots); (f) re-light Summer for golden-dusk storm-break crepuscular rays matching Gate 1; (g) verify/eliminate 100% (50/50) of flagged linear EXR A2 spots.
+  2. **Option B — Review Hero Fox v8.8 Gate 3 (`48330320638`) First, Then Environment v4.0:** Package and run the fresh Gate 3 independent critic on the already-running 4K Hero Fox v8.8 lookdev run (`48330320638`, `2a97ad4`, currently `5/9` on GitHub Actions) before starting Environment v4.0.
+  3. **Option C — Owner Visual Review & Guidance:** Inspect `qa/evidence/gate-2/gate2_4seasons_sheet.jpg`, `qa/evidence/gate-2/gate2_details_2x2.jpg`, `qa/evidence/gate-2/gate2_orbit_flythrough.mp4`, and `qa/evidence/gate-2/critic_review_iter5.md` directly and provide written prioritization or Gate 2 scope guidance.
 
 Chronological log of completed tasks, commits, and gate outcomes.
+
+## 2026-12-09 — **HARD STOP (Rule 5): Gate 2 Environment Failed After Escalation Option 2 of 2**
+- **Trigger:** Autonomous Rule 5 (*"stop and leave a clear report in PROGRESS.md if a criterion still fails after you have tried two different escalation options"*). Thresholds were **never** lowered and nothing was marked PASS without evidence.
+- **Evidence & CI Runs:** Commit `0358266` (Environment v3.2); CI runs `48324410425` (`gate2_seasons`, `1920x1080`, 64 spp, `AgX`, `10/10 SUCCESS`) and `48324416908` (`gate2_orbit`, `960x540`, 28 spp, `AgX`, `6/6 SUCCESS`), packaged in `qa/evidence/gate-2/` with 100% lossless crops, UV checker, 48-frame orbit MP4, and `qa/evidence/gate-2/critic_review_iter5.md`.
+- **Layer A Results (Gate 2 v3.2):** `A1` PASS (9/9 PNGs, 8/8 EXRs, 48/48 orbit), `A2` Display PASS (0 fireflies), `A7` PASS (max `0.00584%`, `detail_lantern_winter` PASS), `A8` PASS (31/31 meshes 0 errors), `A10` PASS (40/40 materials), `A11` PASS (all within 10%), `A14` PASS — **`A2` Linear EXR FAIL** (only 17/50 flagged spots rendered on `gate2_exr_spots_sheet.png`; 33/50 unverified including 5 1-px spots in Spring canopy & 25 in Summer).
+- **Layer C Independent Critic Progression (Pass Requires `>= 9.0` on Every Line):**
+  - Iter 3 (baseline): `C5: 5.0 | C6: 5.0 | C7: 5.0 | C8: 6.0 | C10: 4.0` (FAIL)
+  - Iter 4 (Escalation Option 1): `C5: 5.5 | C6: 6.0 | C7: 6.0 | C8: 6.5 | C10: 5.5` (FAIL)
+  - Iter 5 (Escalation Option 2 — Fresh Critic `347e174fa3bd6f3c081ccedb604606aa`): **`C5: 6.0 | C6: 7.0 | C7: 6.8 | C8: 7.8 | C10: 6.5` (FAIL)**
+- **Root Cause & Remaining Blocking Defects (`qa/evidence/gate-2/critic_review_iter5.md`):**
+  1. Low-poly blobby distant forest proxies over barren smooth mountain slopes (reads as game-engine CG vs Gate 1 layered forests).
+  2. Flat matte cherry blossoms lacking stamens/anthers, rosy flower centers, buds, pedicels, and luminous backlit translucency.
+  3. Sparse wire-like bare winter twigs & dark muddy snow (`Mat_Snow3D` caps at `0.402` linear instead of `0.72–0.85` linear) + dark smudge on far-right winter branch tip.
+  4. Floating oval lantern flame hovering above wick tip + marble-veined rock texture instead of weathered fine-grained Kyoto granite.
+  5. Painted-crack winter shore ice (lacking physical frosted thickness) & flat cobalt "starfield" winter sky instead of snowy blue-hour twilight clouds/haze.
+  6. Summer wide lighting reads flat/overcast instead of the approved Gate 1 golden-dusk storm-break with crepuscular rays.
+  7. Incomplete A2 linear EXR spot sheet (`17/50` verified; `33/50` unverified).
+- **In-Flight Parallel Work Saved:** Hero Fox v8.8 (`2a97ad4` — optical velvety black pupil, 82k fur with 6× peri-ocular macro velvet, continuous lower waterline & 38 silky lashes, verified `A8–A14` PASS locally) is currently rendering 4K Gate 3 lookdev on GitHub Actions (`48330320638`, `5/9` completed); previous 4K Gate 3 run `48315431642` completed `10/10` (`A1/A2(display)/A7/A8–A11/A14` PASS).
+- **Notification:** Opened GitHub Issue titled **`HARD STOP`** via `.github/workflows/notify.yml` (`github-actions[bot]`).
 
 ## 2026-12-09 — Hero Fox v8.7 Head & Facial Character Redesign (Verified `A8–A14` PASS, `0.0%` A9!)
 - **Reference-Guided 3D Head & Expression Redesign (`scene/fox_anatomy.py`, `scene/fox_fur.py`, `scene/fox_armor.py`):**
