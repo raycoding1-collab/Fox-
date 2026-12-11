@@ -7,6 +7,7 @@ Modes:
   - gate3_lookdev: 3-light neutral lookdev turntables (studio, overcast, hard sun) + 4K macros + 200% crops
   - gate4_effects: 4-season animated effect clips (petals, rain/caustics, dusk fireflies, autumn leaves, winter snow/ice/breath)
   - gate5_transitions: Wide 1080p clips of all 4 expanding ring-front transitions (Hanafubuki, Ink, Iai, Thaw)
+  - gate5_transitions_full: every consecutive frame of all 4 transitions (+12-frame hold margins) for A5 + 24 fps review
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from scene.materials import load_asset_index, _load_image
 def parse_args() -> argparse.Namespace:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     p = argparse.ArgumentParser(description="Render multi-gate QA evidence")
-    p.add_argument("--mode", required=True, choices=["gate2_seasons", "gate2_orbit", "gate3_lookdev", "gate4_effects", "gate5_transitions"])
+    p.add_argument("--mode", required=True, choices=["gate2_seasons", "gate2_orbit", "gate3_lookdev", "gate4_effects", "gate5_transitions", "gate5_transitions_full"])
     p.add_argument("--out-dir", required=True)
     p.add_argument("--width", type=int, default=1280)
     p.add_argument("--height", type=int, default=720)
@@ -372,6 +373,40 @@ def _run_gate5_transitions(scene, args, out_dir: Path) -> list[dict]:
     return records
 
 
+def _run_gate5_transitions_full(scene, args, out_dir: Path) -> list[dict]:
+    """Render EVERY frame of all 4 transitions (+12-frame hold margins on both sides) from qa_wide.
+
+    Consecutive frames at the true 24 fps cadence: used for the A5 popping check across both hold->transition and
+    transition->hold boundaries and for real-time playback review of transition smoothness.
+    """
+    transitions = [
+        ("trans_hanafubuki", 577, 864),
+        ("trans_ink",        1441, 1728),
+        ("trans_iai",        2305, 2592),
+        ("trans_thaw",       3169, 3456),
+    ]
+    margin = 12
+    tasks = []
+    for tname, f0, f1 in transitions:
+        for k, frame in enumerate(range(f0 - margin, f1 + margin + 1)):
+            wrapped = ((frame - 1) % 3456) + 1
+            tasks.append((tname, wrapped, k))
+    scene.camera = bpy.data.objects["qa_wide"]
+    records = []
+    # Contiguous blocks per shard (better BVH/texture-cache reuse than round-robin)
+    per = (len(tasks) + args.shard_count - 1) // args.shard_count
+    for tname, frame, k in tasks[args.shard_idx * per:(args.shard_idx + 1) * per]:
+        scene.frame_set(frame)
+        t0 = time.monotonic()
+        bpy.ops.render.render(write_still=False)
+        dt = time.monotonic() - t0
+        png_p = out_dir / f"{tname}_full_{k:04d}.png"
+        _save_render_outputs(scene, png_p, None)
+        records.append({"transition": tname, "k": k, "frame": frame, "elapsed_sec": round(dt, 2), "png": png_p.name})
+        print(f"[gate5_transitions_full] {tname} #{k:03d} (f{frame}) -> {dt:.1f}s")
+    return records
+
+
 def main() -> None:
     args = parse_args()
     scene = bpy.context.scene
@@ -385,6 +420,7 @@ def main() -> None:
         "gate3_lookdev": _run_gate3_lookdev,
         "gate4_effects": _run_gate4_effects,
         "gate5_transitions": _run_gate5_transitions,
+        "gate5_transitions_full": _run_gate5_transitions_full,
     }
     records = handlers[args.mode](scene, args, out_dir)
     meta_path = out_dir / f"meta_{args.mode}_s{args.shard_idx}.json"

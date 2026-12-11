@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Evidence mode (gate2_seasons, gate2_orbit, gate3_lookdev, gate4_effects, gate5_transitions)"
+        description: "Evidence mode (gate2_seasons, gate2_orbit, gate3_lookdev, gate4_effects, gate5_transitions, gate5_transitions_full)"
         required: true
         type: choice
         options:
@@ -13,9 +13,10 @@ on:
           - gate3_lookdev
           - gate4_effects
           - gate5_transitions
+          - gate5_transitions_full
         default: "gate2_seasons"
       shards:
-        description: "Number of parallel shards (1..8)"
+        description: "Number of parallel shards (1..16; free runners allow 20 concurrent jobs)"
         required: true
         default: "4"
       width:
@@ -55,7 +56,7 @@ jobs:
         run: |
           python3 -c '
           import json, os
-          n = max(1, min(8, int(os.environ["SHARDS"])))
+          n = max(1, min(16, int(os.environ["SHARDS"])))
           print("shard_list=" + json.dumps(list(range(n))))
           ' >> "$GITHUB_OUTPUT"
         env:
@@ -201,6 +202,14 @@ jobs:
                   "build/merged/clips/${prefix}.mp4"
               fi
             done
+          elif [ "$MODE" = "gate5_transitions_full" ]; then
+            for prefix in trans_hanafubuki trans_ink trans_iai trans_thaw; do
+              if [ -f "build/merged/${prefix}_full_0000.png" ]; then
+                ffmpeg -y -framerate 24 -i "build/merged/${prefix}_full_%04d.png" \
+                  -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart \
+                  "build/merged/clips/${prefix}_full_24fps.mp4"
+              fi
+            done
           elif [ "$MODE" = "gate5_transitions" ]; then
             for prefix in trans_hanafubuki trans_ink trans_iai trans_thaw; do
               if [ -f "build/merged/${prefix}_0000.png" ]; then
@@ -262,6 +271,32 @@ jobs:
               --output build/merged/a2_exr_fireflies.json || true
           fi
           ls -lh build/merged/ build/merged/clips/ || true
+
+      - name: A5 popping check on full-rate transitions + thin frames for upload
+        if: inputs.mode == 'gate5_transitions_full'
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          from qa.tools.check_temporal import check_temporal_sequence
+          merged = Path("build/merged")
+          report = {"check_id": "A5", "mode": "gate5_transitions_full", "transitions": {}}
+          for t in ("trans_hanafubuki", "trans_ink", "trans_iai", "trans_thaw"):
+              frames = sorted(merged.glob(f"{t}_full_*.png"))
+              if len(frames) < 13:
+                  continue
+              res = check_temporal_sequence(frames)
+              report["transitions"][t] = {"frames": len(frames), "a5_pass": res["a5_pass"],
+                                          "a5_spikes": res["a5_spikes"]}
+              print(t, len(frames), "A5", res["a5_pass"], "spikes", len(res["a5_spikes"]))
+          report["pass"] = bool(report["transitions"]) and all(v["a5_pass"] for v in report["transitions"].values())
+          (merged / "a5_transitions_full.json").write_text(json.dumps(report, indent=2, default=str))
+          # Keep every 6th full-rate PNG in the bundle (24 fps MP4s carry every frame)
+          for f in merged.glob("trans_*_full_*.png"):
+              if int(f.stem.rsplit("_", 1)[1]) % 6 != 0:
+                  f.unlink()
+          PY
 
       - name: Upload merged evidence bundle
         uses: actions/upload-artifact@v4
