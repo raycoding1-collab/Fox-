@@ -14,8 +14,8 @@
       "channels": 3,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.204381,
-      "max_luma": 0.869735,
+      "mean_luma": 0.145526,
+      "max_luma": 0.770262,
       "pass": true,
       "issues": []
     },
@@ -26,8 +26,8 @@
       "channels": 3,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.268757,
-      "max_luma": 0.871374,
+      "mean_luma": 0.425214,
+      "max_luma": 0.93943,
       "pass": true,
       "issues": []
     },
@@ -38,8 +38,8 @@
       "channels": 3,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.313432,
-      "max_luma": 0.999794,
+      "mean_luma": 0.311173,
+      "max_luma": 0.959952,
       "pass": true,
       "issues": []
     },
@@ -50,8 +50,8 @@
       "channels": 3,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.183343,
-      "max_luma": 0.847749,
+      "mean_luma": 0.307859,
+      "max_luma": 0.730077,
       "pass": true,
       "issues": []
     },
@@ -62,8 +62,8 @@
       "channels": 3,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.638245,
-      "max_luma": 0.90609,
+      "mean_luma": 0.639007,
+      "max_luma": 0.890749,
       "pass": true,
       "issues": []
     },
@@ -74,8 +74,8 @@
       "channels": 3,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.485594,
-      "max_luma": 0.975905,
+      "mean_luma": 0.410494,
+      "max_luma": 0.956625,
       "pass": true,
       "issues": []
     },
@@ -86,8 +86,8 @@
       "channels": 3,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.428122,
-      "max_luma": 0.983323,
+      "mean_luma": 0.45635,
+      "max_luma": 0.961055,
       "pass": true,
       "issues": []
     },
@@ -98,8 +98,8 @@
       "channels": 3,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.393103,
-      "max_luma": 0.965931,
+      "mean_luma": 0.326612,
+      "max_luma": 0.911782,
       "pass": true,
       "issues": []
     },
@@ -110,8 +110,8 @@
       "channels": 3,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.204339,
-      "max_luma": 0.888168,
+      "mean_luma": 0.450504,
+      "max_luma": 0.899248,
       "pass": true,
       "issues": []
     }

@@ -8,7 +8,7 @@
       "check_id": "A8",
       "name": "Geometry hygiene",
       "threshold": "0 non-manifold edges, 0 flipped/inconsistent normals, 0 NaN verts, 0 degenerate faces on evaluated hero meshes",
-      "checked_count": 31,
+      "checked_count": 29,
       "pass": true,
       "meshes": [
         {
@@ -57,7 +57,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 5.0597,
+          "signed_volume": 5.13783,
           "flipped_normals": false,
           "pass": true
         },
@@ -163,26 +163,6 @@
         },
         {
           "object": "Fox_TearLine_R",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_UpperHood_L",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_UpperHood_R",
           "non_manifold_edges": 0,
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
@@ -328,7 +308,7 @@
       "name": "Interpenetration",
       "threshold": "0 armor-body overlaps; < 0.5% fur points inside armor",
       "armor_body_overlaps": [],
-      "fur_points_checked": 7158,
+      "fur_points_checked": 7405,
       "fur_points_inside_percent": 0.0,
       "pass": true
     },
@@ -336,7 +316,7 @@
       "check_id": "A10",
       "name": "Material plausibility",
       "threshold": "All non-metal linear albedos (constants, textures, ramps, hair) in [0.02, 0.90]",
-      "checked_count": 40,
+      "checked_count": 43,
       "pass": true,
       "materials": [
         {
@@ -420,7 +400,7 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.54,
+              "min_rgb": 0.65,
               "max_rgb": 0.9,
               "pass": true
             }
@@ -464,36 +444,50 @@
           "metallic_linked": false,
           "sources": [
             {
-              "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.022,
-              "max_rgb": 0.072,
+              "source": "RGB:Color.001",
+              "rgb": [
+                0.022,
+                0.03,
+                0.024
+              ],
               "pass": true
             },
             {
-              "source": "VALTORGB:Color Ramp.001",
-              "min_rgb": 0.024,
-              "max_rgb": 0.088,
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.022,
+              "max_rgb": 0.084,
+              "pass": true
+            },
+            {
+              "source": "RGB:Color.002",
+              "rgb": [
+                0.034,
+                0.026,
+                0.022
+              ],
               "pass": true
             },
             {
               "source": "VALTORGB:Color Ramp.002",
               "min_rgb": 0.026,
-              "max_rgb": 0.13,
+              "max_rgb": 0.68,
               "pass": true
             },
             {
-              "source": "TEX_IMAGE:aerial_rocks_04_Diffuse_2k_t45_48_52_a10.png",
-              "colorspace": "sRGB",
-              "p0_5_linear": 0.0252,
-              "p99_5_linear": 0.1981,
+              "source": "RGB:Color",
+              "rgb": [
+                0.035,
+                0.035,
+                0.035
+              ],
               "pass": true
             },
             {
               "source": "constant",
               "rgb": [
-                0.62,
-                0.68,
-                0.76
+                0.76,
+                0.8,
+                0.86
               ],
               "pass": true
             }
@@ -538,8 +532,8 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.11,
-              "max_rgb": 0.34,
+              "min_rgb": 0.14,
+              "max_rgb": 0.4,
               "pass": true
             }
           ],
@@ -566,8 +560,8 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.69,
-              "max_rgb": 0.86,
+              "min_rgb": 0.75,
+              "max_rgb": 0.9,
               "pass": true
             }
           ],
@@ -683,9 +677,9 @@
             {
               "source": "constant",
               "rgb": [
-                0.76,
-                0.82,
-                0.88
+                0.78,
+                0.83,
+                0.89
               ],
               "pass": true
             }
@@ -705,6 +699,15 @@
               "pass": true
             },
             {
+              "source": "RGB:Color",
+              "rgb": [
+                0.035,
+                0.035,
+                0.035
+              ],
+              "pass": true
+            },
+            {
               "source": "TEX_IMAGE:mossy_rock_Diffuse_4k_t52_52_52_a10.png",
               "colorspace": "sRGB",
               "p0_5_linear": 0.0296,
@@ -721,10 +724,10 @@
               "pass": true
             },
             {
-              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t100_100_100_a10.png",
+              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t245_252_265_a10.png",
               "colorspace": "sRGB",
-              "p0_5_linear": 0.1779,
-              "p99_5_linear": 0.402,
+              "p0_5_linear": 0.4072,
+              "p99_5_linear": 0.8632,
               "pass": true
             }
           ],
@@ -757,17 +760,16 @@
               "pass": true
             },
             {
-              "source": "TEX_IMAGE:forest_ground_04_Diffuse_2k_t36_42_34_a10.png",
-              "colorspace": "sRGB",
-              "p0_5_linear": 0.0262,
-              "p99_5_linear": 0.1301,
-              "pass": true
-            },
-            {
               "source": "TEX_IMAGE:mossy_rock_Diffuse_4k_t52_52_52_a10.png",
               "colorspace": "sRGB",
               "p0_5_linear": 0.0296,
               "p99_5_linear": 0.227,
+              "pass": true
+            },
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.022,
+              "max_rgb": 0.118,
               "pass": true
             },
             {
@@ -780,10 +782,10 @@
               "pass": true
             },
             {
-              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t100_100_100_a10.png",
+              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t245_252_265_a10.png",
               "colorspace": "sRGB",
-              "p0_5_linear": 0.1779,
-              "p99_5_linear": 0.402,
+              "p0_5_linear": 0.4072,
+              "p99_5_linear": 0.8632,
               "pass": true
             }
           ],
@@ -804,9 +806,9 @@
             {
               "source": "constant",
               "rgb": [
-                0.7,
                 0.84,
-                0.76
+                0.89,
+                0.78
               ],
               "pass": true
             }
@@ -866,8 +868,8 @@
             },
             {
               "source": "VALTORGB:Color Ramp.002",
-              "min_rgb": 0.036,
-              "max_rgb": 0.44,
+              "min_rgb": 0.042,
+              "max_rgb": 0.68,
               "pass": true
             }
           ],
@@ -887,9 +889,9 @@
             {
               "source": "constant",
               "rgb": [
-                0.48,
-                0.56,
-                0.66
+                0.7,
+                0.76,
+                0.84
               ],
               "pass": true
             }
@@ -930,9 +932,9 @@
             {
               "source": "constant",
               "rgb": [
-                0.7,
                 0.84,
-                0.76
+                0.89,
+                0.78
               ],
               "pass": true
             }
@@ -954,7 +956,7 @@
             {
               "source": "VALTORGB:Color Ramp",
               "min_rgb": 0.021,
-              "max_rgb": 0.165,
+              "max_rgb": 0.128,
               "pass": true
             },
             {
@@ -974,10 +976,61 @@
               "pass": true
             },
             {
-              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t100_100_100_a10.png",
+              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t245_252_265_a10.png",
               "colorspace": "sRGB",
-              "p0_5_linear": 0.1779,
-              "p99_5_linear": 0.402,
+              "p0_5_linear": 0.4072,
+              "p99_5_linear": 0.8632,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_SakuraCalyx",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.48,
+                0.12,
+                0.18
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_SakuraPedicel",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.24,
+                0.28,
+                0.16
+              ],
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
+          "material": "Mat_SakuraStamen",
+          "node": "Principled BSDF",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "constant",
+              "rgb": [
+                0.86,
+                0.72,
+                0.24
+              ],
               "pass": true
             }
           ],
@@ -989,10 +1042,10 @@
           "metallic_linked": false,
           "sources": [
             {
-              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t100_100_100_a10.png",
+              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t245_252_265_a10.png",
               "colorspace": "sRGB",
-              "p0_5_linear": 0.1779,
-              "p99_5_linear": 0.402,
+              "p0_5_linear": 0.4072,
+              "p99_5_linear": 0.8632,
               "pass": true
             }
           ],
@@ -1004,10 +1057,18 @@
           "metallic_linked": false,
           "sources": [
             {
-              "source": "TEX_IMAGE:rock_boulder_cracked_Diffuse_4k_t48_50_52_a10.png",
-              "colorspace": "sRGB",
-              "p0_5_linear": 0.0497,
-              "p99_5_linear": 0.3372,
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.04,
+              "max_rgb": 0.247,
+              "pass": true
+            },
+            {
+              "source": "RGB:Color",
+              "rgb": [
+                0.052,
+                0.054,
+                0.05
+              ],
               "pass": true
             },
             {
@@ -1018,10 +1079,10 @@
               "pass": true
             },
             {
-              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t100_100_100_a10.png",
+              "source": "TEX_IMAGE:snow_02_Diffuse_4k_t245_252_265_a10.png",
               "colorspace": "sRGB",
-              "p0_5_linear": 0.1779,
-              "p99_5_linear": 0.402,
+              "p0_5_linear": 0.4072,
+              "p99_5_linear": 0.8632,
               "pass": true
             }
           ],
@@ -1035,7 +1096,16 @@
             {
               "source": "VALTORGB:Color Ramp",
               "min_rgb": 0.022,
-              "max_rgb": 0.068,
+              "max_rgb": 0.056,
+              "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.072,
+                0.042,
+                0.023
+              ],
               "pass": true
             }
           ],
@@ -1099,8 +1169,8 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.5,
-              "max_rgb": 0.86,
+              "min_rgb": 0.69,
+              "max_rgb": 0.9,
               "pass": true
             }
           ],
@@ -1114,18 +1184,18 @@
             {
               "source": "constant",
               "rgb": [
-                0.024,
-                0.052,
-                0.095
+                0.032,
+                0.062,
+                0.105
               ],
               "pass": true
             },
             {
               "source": "constant",
               "rgb": [
-                0.58,
-                0.66,
-                0.76
+                0.74,
+                0.79,
+                0.85
               ],
               "pass": true
             }
@@ -1176,8 +1246,8 @@
           "object": "CherryTree_Hero",
           "metric": "height_z",
           "target_m": 6.8,
-          "measured_m": 7.2535,
-          "rel_error_percent": 6.67,
+          "measured_m": 7.3639,
+          "rel_error_percent": 8.29,
           "tolerance_percent": 10.0,
           "pass": true
         },

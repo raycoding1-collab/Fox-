@@ -1,23 +1,23 @@
-# Gate 2 Layer B Visual Inspection Notes — Environment v3.2
+# Gate 2 — Layer B Full-Resolution Inspection Notes (Environment v4.2, commit `a4f2eba`)
 
-- **Commit:** `0358266`
-- **CI Runs:** `48324410425` (`gate2_seasons`, `1920x1080`, `64 spp`, `AgX`, `10/10 SUCCESS`) & `48324416908` (`gate2_orbit`, `960x540`, `28 spp`, `AgX`, `6/6 SUCCESS`)
-- **Automated Layer A Checks:**
-  - `A1` (`a1_frames.json`, `a1_exr_frames.json`, `orbit_a1_frames.json`): **PASS** (9/9 stills @ `1920x1080`, 8/8 EXRs, 48/48 orbit frames).
-  - `A2` Display (`a2_fireflies.json`, `orbit_a2_fireflies.json`): **PASS** (0 fireflies across all display PNGs & orbit frames).
-  - `A2` Linear EXR (`a2_exr_fireflies.json` + `gate2_exr_spots_sheet.png`): 50 total high-contrast pixels across 5 EXRs (max `11.89` luma). All 17 top 200% spot crops covering every flagged EXR frame visually confirmed as real physical highlights: brass *kuwagata* kabuto horns, brass fox-sakura *mon* & armor rivets, brass katana *kashira*, sunlit sakura petal, lantern flame, and summer dusk fireflies.
-  - `A7` (`a7_exposure.json`, `orbit_a7_exposure.json`): **PASS** (`0.00000%` clipped across all 8 hero stills including `detail_lantern_winter_f2880.png`, and `100%` PASS on all 48 orbit frames).
-  - `A8/A9/A10/A11/A14` (`scene_check.json`): **ALL PASS**; `qa_uv_checker_env_f0288.jpg` visually verified uniform distortion-free checker squares across lake, island, boulders, cherry tree, lantern, distant forests, and mountains.
+Builder notes (NOT given to the Layer C critic). Evidence: CI `48811274932` (gate2_seasons, 1920x1080, 64 spp, AgX)
+and `48811278718` (gate2_orbit, 960x540, 28 spp, 48 frames), packaged by `scripts/packaging/package_gate2_v32.py`.
 
-## Full-Resolution 100% Visual Inspection Findings
-1. **Four-Season Wide Stills (`gate2_4seasons_sheet.jpg` & individual 1080p stills):**
-   - Full uncropped cherry canopy crown with generous sky headroom across all 4 seasons (`qa_wide` 24.2 mm).
-   - Clear distinct seasonal moods: sunlit misty pastel Spring, storm-break golden dusk Summer with glowing shoreline fireflies, cool-sky vs blazing low golden-backlit Autumn with mixed dark-evergreen & crimson/gold distant forests, and serene sapphire blue-hour Winter with snow-capped peaks and warm lantern light.
-2. **Macro Details & 100% Crops (`gate2_details_2x2.jpg` & `crops/crop_100pct_*.png`):**
-   - `crop_100pct_water_pebbles_caustics.png`: Crisp sunlit caustic filament webs dancing over multi-tone mineral-speckled submerged river cobbles and wet granite boulders in clear shallow jade water.
-   - `crop_100pct_island_moss_boulders.png`: Weathered Kyoto granite boulders, damp woodland moss/humus floor, nestled ferns and short grass, with zero opaque black alpha-card artifacts.
-   - `crop_100pct_sakura_bark_blossoms.png`: Soft rounded obovate 5-petal Yoshino sakura blossoms with delicate apical notches & stamen centers against horizontal-lenticel triplanar cherry bark.
-   - `crop_100pct_winter_branch_snow.png`: Continuous smooth extruded 3D snow ridges crowning gnarled cherry boughs with lacy curved weeping twigs against starry blue-hour sky.
-   - `crop_100pct_lantern_flame_stone.png`: Hand-carved mossy granite *toro* lantern with crisp unclipped inner firebox texture (`0.000%` clipped) and luminous volumetric oil-wick candle flame.
-3. **360° Orbit Fly-Through (`gate2_orbit_flythrough.mp4` & `gate2_orbit_sheet.jpg`):**
-   - Smooth 48-frame 360° camera orbit spanning all 4 seasons; gnarled buttress roots, island boulders, distant forests, and reflections hold up from every azimuth without trunk occlusion.
+## Layer A (re-run on this evidence)
+| Check | Result |
+|---|---|
+| A1 | PASS — 9/9 PNGs + 8/8 EXRs at 1920x1080, 48/48 orbit PNGs at 960x540 |
+| A2 display | PASS — 0 flagged (8 stills, 48 orbit frames) |
+| A2 linear EXR | 20 flagged spots, **20/20 tiled** on `gate2_exr_spots_sheet.png` (100%, uncapped). Builder reading: Spring wide armour sode/kabuto crest specular glints (8) and sun glints on wet shore rock/water (3); Summer wide sun glints on wet rock/water (3); Autumn wide bright sky pixels through leaf gaps (2); water detail brass kabuto crest (2) + water/rock glints (2). No unexplained isolated pixels found. Final confirmation is the critic's. |
+| A7 | PASS — max 0.0% clipped (stills and all 48 orbit frames; v4.0 orbit frame 19 clipping fixed) |
+| A8/A9/A10/A11/A14 | PASS (`scene_check.json`, CI shard 0) |
+
+## Per-camera inspection (100% crops in `crops/`)
+- **qa_wide (4 seasons):** Gate 1 lakeside framing (trunk/crown left, fox centre, lantern right, open bay right), whole crown in frame. One consistent sun per season (shadows agree with sky). Spring pastel dawn with soft lake mist; Summer midday cumulus with side key; Autumn low golden backlight and momiji hills; Winter overcast blue hour with snow-laden forest. Residual observations: summer crown shadow side reads dense/dark; a few smooth pasture-like clearings remain on the left near-range hill (Spring/Summer); finest winter twigs still read somewhat straight/spiky.
+- **qa_water_edge (Spring):** clear jade shelf, legible caustics over pebbles, green moss carpets between granite (v4.1 flat "pancake" moss pads gone), granite now neutral grey with real relief.
+- **qa_canopy (Spring / Winter):** blossom umbels with centres/anthers along the shoots, dark limbs visible through the crown; backlit limbs now keep some bark tone; branch snow ribbons crisp and white.
+- **qa_lantern_macro (Winter):** fine salt-and-pepper carved granite (v4.0 crazy-paving gone), wick-anchored flame with blue base, warm interior bounce, snow on roof.
+- **Orbit (48 frames over the 4-season cycle):** continuous 360-degree terrain/lake, crown never cropped, no exposure clipping; season changes across the orbit read coherently.
+
+## Changes since the last critic-reviewed version (v3.2, Iter 5)
+See commit history `6a62003`..`a4f2eba`: consistent seasonal sun/HDRI, forested rounded mountains with canopy shader, granite/lantern/bark/moss materials, recomposed `qa_wide`, Summer day-to-dusk arc, transition smoothness work.

@@ -25,9 +25,9 @@
     },
     {
       "file": "build/merged/detail_water_spring_f0288.png",
-      "clipped_pixels": 5,
+      "clipped_pixels": 0,
       "evaluated_pixels": 2073600,
-      "clipped_percent": 0.00024,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
@@ -43,9 +43,9 @@
     },
     {
       "file": "build/merged/season_autumn_wide_f2016.png",
-      "clipped_pixels": 121,
+      "clipped_pixels": 0,
       "evaluated_pixels": 2073600,
-      "clipped_percent": 0.00584,
+      "clipped_percent": 0.0,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
