@@ -336,7 +336,7 @@ def _build_canopy_gn_object(
     """
     rng = random.Random(seed)
     verts = []
-    spacing = 0.085
+    spacing = 0.13   # v4.3: ~35% fewer instances -> sky gaps between umbel clusters, light reaches the crown interior
     for path in twig_paths:
         for a, b in zip(path[:-1], path[1:]):
             seg = b - a
@@ -771,10 +771,11 @@ def build_cherry_tree(
         _add_tube_spline(bm_heavy, f_pts, f_rads, segs=8, flute_amp=0.12, gnarl_amp=0.14, seed=r_idx * 5.3)
 
     # 2. Centuries-old leaning, organically twisted main trunk (dramatic sculptural S-lean overarching the fox!)
+    # v4.3 Yoshino habit (Gate 1): low, leaning trunk that divides at ~2 m into long near-horizontal limbs
     t_p0 = base + Vector((0.0, 0.0, -0.28))
-    t_p1 = base + Vector((0.36, -0.04, 0.98))
-    t_p2 = base + Vector((1.04, -0.26, 1.98))
-    t_p3 = base + Vector((1.65, -0.46, 2.84))
+    t_p1 = base + Vector((0.30, -0.10, 0.85))
+    t_p2 = base + Vector((0.78, -0.30, 1.55))
+    t_p3 = base + Vector((1.08, -0.42, 2.08))
     trunk_pts = _sample_cubic(t_p0, t_p1, t_p2, t_p3, steps=20)
     trunk_rads = [
         (0.58 * math.exp(-3.0 * (i / 20.0)) + 0.35 * (1.0 - 0.36 * (i / 20.0)))
@@ -797,24 +798,47 @@ def build_cherry_tree(
             if p3.z > 6.72:
                 p3.z = 6.72 - rng.uniform(0.0, 0.18)
             c_pts = _sample_cubic(p0, p1, p2, p3, steps=6)
-            r_start = start_rad * (0.96 if fi == n_forks // 2 else 0.72)
-            c_rads = [max(0.0016, r_start * ((1.0 - i / 6.0) ** 1.25)) for i in range(7)]
-            _add_tube_spline(bm_twigs, c_pts, c_rads, segs=6, flute_amp=0.0, gnarl_amp=0.06, seed=seed_base + fi * 1.7)
+            # Limb ends thin by DIVIDING (uneven forks + sub-forks), never by one long cone -> no horn-like spikes
+            r_start = start_rad * (0.66 if fi == n_forks // 2 else 0.48)
+            c_rads = [max(0.0016, r_start * ((1.0 - i / 6.0) ** 0.9)) for i in range(7)]
+            _add_tube_spline(bm_twigs, c_pts, c_rads, segs=6, flute_amp=0.0, gnarl_amp=0.10, seed=seed_base + fi * 1.7)
             twig_paths.append(c_pts[2:])
             twig_tips.append((c_pts[-1], f_dir))
             twig_tips.append((c_pts[-3], f_dir))
+            for sj, k_at in enumerate((2, 4)):
+                sp_base = c_pts[k_at]
+                side = 1.0 if (sj + fi) % 2 == 0 else -1.0
+                lat = Vector((-f_dir.y * side, f_dir.x * side, 0.0))
+                if lat.length < 1e-6:
+                    lat = Vector((1.0, 0.0, 0.0))
+                lat.normalize()
+                s_dir = (f_dir * 0.55 + lat * rng.uniform(0.55, 0.95) + Vector((0.0, 0.0, rng.uniform(-0.15, 0.30)))).normalized()
+                s_len = rng.uniform(0.22, 0.46)
+                q3 = sp_base + s_dir * s_len
+                if q3.z > 6.72:
+                    q3.z = 6.72 - rng.uniform(0.0, 0.12)
+                q1 = sp_base + s_dir * (s_len * 0.4) + lat * 0.03
+                q2 = sp_base + s_dir * (s_len * 0.75) - lat * 0.02
+                s_pts = _sample_cubic(sp_base, q1, q2, q3, steps=4)
+                s_r0 = max(0.0022, c_rads[k_at] * 0.62)
+                s_rads = [max(0.0014, s_r0 * ((1.0 - i / 4.0) ** 1.1)) for i in range(5)]
+                _add_tube_spline(bm_twigs, s_pts, s_rads, segs=5, flute_amp=0.0, gnarl_amp=0.08, seed=seed_base + fi * 3.1 + sj)
+                twig_paths.append(s_pts[1:])
+                twig_tips.append((s_pts[-1], s_dir))
 
     # 3. Six sculptural serpentine primary boughs (graceful arching S-curves — ZERO blunt cut-off tips!)
+    # (trunk_frac, ctrl1_offset, ctrl2_offset, end_abs, r_base, r_tip, n_secondary, sec_lift_lo, sec_lift_hi)
+    # Long sweeping tiers over the water (Gate 1 / REFERENCES: "asymmetric sculptural silhouette overhanging the water")
     bough_specs = [
-        (0.84, Vector((1.12, -0.18, 0.88)), Vector((2.58, -0.48, 0.38)), Vector((4.35, -0.35, 3.25)), 0.26, 0.036, 6),
-        (0.92, Vector((0.88,  0.12, 1.32)), Vector((2.20, -0.08, 2.35)), Vector((3.48, -0.22, 5.45)), 0.24, 0.034, 6),
-        (0.96, Vector((0.15,  0.22, 1.48)), Vector((0.75,  0.15, 2.75)), Vector((1.35,  0.05, 6.12)), 0.22, 0.032, 6),
-        (0.76, Vector((-0.82, 0.42, 1.15)), Vector((-1.95, 0.68, 2.15)), Vector((-3.15, 0.92, 5.45)), 0.22, 0.032, 5),
-        (0.84, Vector((0.35,  1.15, 1.05)), Vector((1.15,  2.25, 1.85)), Vector((1.95,  3.35, 4.85)), 0.20, 0.030, 5),
-        (0.66, Vector((-0.64,-0.86, 0.72)), Vector((-1.50,-1.80, 1.24)), Vector((-2.35,-2.58, 3.55)), 0.19, 0.028, 4),
+        (0.80, Vector((1.30, -0.35, 0.55)), Vector((3.20, -0.75, 0.95)), Vector((4.70, -0.95, 2.95)), 0.27, 0.036, 7, -0.25, 0.30),  # E over fox & lantern to the water
+        (0.86, Vector((1.00,  0.90, 0.75)), Vector((2.40,  2.10, 1.20)), Vector((3.70,  3.30, 3.60)), 0.24, 0.034, 6, -0.15, 0.45),  # NE over the back water
+        (0.74, Vector((-1.10, 0.25, 0.50)), Vector((-2.60, 0.60, 0.85)), Vector((-5.00, 1.40, 2.75)), 0.24, 0.034, 6, -0.25, 0.30),  # W over the west water
+        (0.95, Vector((0.20,  0.50, 1.40)), Vector((0.10,  1.30, 2.60)), Vector((-0.40, 2.30, 5.70)), 0.22, 0.032, 6, 0.20, 0.75),   # upper crown (back)
+        (0.70, Vector((-0.80, -0.90, 0.45)), Vector((-1.90, -2.00, 0.70)), Vector((-3.40, -2.90, 2.35)), 0.20, 0.030, 5, -0.30, 0.20),  # drooping toward near shore
+        (0.97, Vector((0.60, -0.20, 1.20)), Vector((1.20, -0.30, 2.40)), Vector((1.60,  0.20, 5.90)), 0.20, 0.030, 5, 0.25, 0.80),   # upper crown (front)
     ]
 
-    for b_idx, (t_start, o1, o2, end_abs, r0, r1, sub_n) in enumerate(bough_specs):
+    for b_idx, (t_start, o1, o2, end_abs, r0, r1, sub_n, lift_lo, lift_hi) in enumerate(bough_specs):
         s_idx = min(len(trunk_pts) - 2, max(2, int(t_start * (len(trunk_pts) - 1))))
         t_dir_tr = (trunk_pts[s_idx + 1] - trunk_pts[s_idx - 1]).normalized()
         p0 = trunk_pts[s_idx] - t_dir_tr * 0.22
@@ -825,7 +849,7 @@ def build_cherry_tree(
         _add_tube_spline(bm_heavy, b_pts, b_rads, segs=12, flute_amp=0.14, gnarl_amp=0.11, seed=10.0 + b_idx * 2.3)
         snow_boughs.append((b_pts[2:], b_rads[2:]))
         # Extend primary bough tip cleanly into tapered terminal shoots!
-        _add_tapering_terminal_fan(b_pts[-1], (b_pts[-1] - b_pts[-2]).normalized(), b_rads[-1], seed_base=500.0 + b_idx * 17, n_forks=3)
+        _add_tapering_terminal_fan(b_pts[-1], (b_pts[-1] - b_pts[-2]).normalized(), b_rads[-1], seed_base=500.0 + b_idx * 17, n_forks=4)
 
         # Secondary limbs (VOXEL-welded into primary boughs + seamlessly extended into pointed terminal tips!)
         for s_i in range(sub_n):
@@ -836,7 +860,7 @@ def build_cherry_tree(
             side = 1.0 if (s_i % 2 == 0) else -1.0
             lat = Vector((-b_dir.y * side, b_dir.x * side, 0.0)).normalized()
             length = rng.uniform(1.10, 1.85) * (1.12 - 0.32 * frac)
-            lift = rng.uniform(0.24, 0.78) if (b_idx != 0 or s_i < 3) else rng.uniform(-0.08, 0.35)
+            lift = rng.uniform(lift_lo, lift_hi)  # horizontal tiers spread/droop sideways, crown limbs rise
 
             s_dir = (b_dir * 0.62 + lat * rng.uniform(0.55, 0.95) + Vector((0.0, 0.0, lift))).normalized()
             sp3 = b_pts[k] + s_dir * length
@@ -851,7 +875,7 @@ def build_cherry_tree(
             _add_tube_spline(bm_heavy, s_pts, s_rads, segs=8, flute_amp=0.06, gnarl_amp=0.09, seed=30.0 + b_idx * 9 + s_i)
             snow_boughs.append((s_pts[1:], s_rads[1:]))
             # Extend secondary limb tip seamlessly into pointed tapered shoots (ZERO blunt stubs!)
-            _add_tapering_terminal_fan(s_pts[-1], (s_pts[-1] - s_pts[-2]).normalized(), s_rads[-1], seed_base=700.0 + b_idx * 31 + s_i * 5, n_forks=3)
+            _add_tapering_terminal_fan(s_pts[-1], (s_pts[-1] - s_pts[-2]).normalized(), s_rads[-1], seed_base=700.0 + b_idx * 31 + s_i * 5, n_forks=4)
 
             # 3rd-order gnarled twigs + 4th-order & 5th-order lacy Japanese ink-painting filigree!
             for tw_i in range(6):

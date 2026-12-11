@@ -167,7 +167,7 @@ if exr_json.exists():
 
 # Encode orbit fly-through MP4 + 8-frame contact sheet
 subprocess.check_call([
-    "ffmpeg", "-y", "-framerate", "12", "-i", str(DL_O / "orbit_%04d.png"),
+    "ffmpeg", "-y", "-framerate", "24", "-i", str(DL_O / "orbit_%04d.png"),
     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
     str(OUT_DIR / "gate2_orbit_flythrough.mp4"),
 ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -183,6 +183,14 @@ if orbit_frames:
         x, y = (k % 4) * tw, (k // 4) * th
         sheet.paste(im, (x, y))
         dr.rectangle([x + 6, y + 6, x + 135, y + 26], fill=(0, 0, 0))
-        dr.text((x + 10, y + 10), f"Orbit #{fi:02d}/48", fill=(240, 240, 240))
+        dr.text((x + 10, y + 10), f"Orbit #{fi:03d}/{len(orbit_frames)}", fill=(240, 240, 240))
     sheet.save(OUT_DIR / "gate2_orbit_sheet.jpg", quality=92)
-print("DONE packaging Gate 2 v3.2!")
+# Camera metadata (focal length, f-stop, position/target) for every fixed QA camera + the orbit camera
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from scene.config import QA_CAMERAS  # noqa: E402
+cam_meta = {name: {k: spec[k] for k in ("location", "target", "lens", "fstop", "description")} for name, spec in QA_CAMERAS.items()}
+cam_meta["cam_orbit_main"] = {"lens": 24.5, "fstop": 4.0, "path": "360 deg periodic orbit, radius 12.0-15.4 m, height 1.8-5.0 m, focus on island heart",
+                              "evidence_sampling": f"{len(orbit_frames)} frames over the full 3456-frame loop, played at 24 fps"}
+cam_meta["qa_lantern_macro"] = {"lens": 65.0, "location": [1.25, -3.75, 1.35], "target": [2.35, -1.65, 1.05]}
+(OUT_DIR / "camera_metadata.json").write_text(json.dumps(cam_meta, indent=2) + "\n")
+print("DONE packaging Gate 2!")

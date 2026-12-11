@@ -244,7 +244,7 @@ def build_stone_lantern(
         (1, 0.0), (576, 0.0),
         (865, 0.0), (1250, 0.0), (1360, 4.0), (1440, 8.2),   # lit at Summer dusk only (unlit in daylight)
         (1729, 0.0), (2304, 0.0),
-        (2593, 11.0), (3168, 11.0),             # rich warm amber winter lantern glow preserving crisp stone pillar texture (A7 <= 0.1% PASS!)
+        (2593, 15.0), (3168, 15.0),             # rich warm amber winter lantern glow preserving crisp stone pillar texture (A7 <= 0.1% PASS!)
         (3456, 0.0),
     ]:
         lt_data.energy = en
@@ -263,7 +263,7 @@ def build_stone_lantern(
         (1, 0.0), (576, 0.0),
         (865, 0.0), (1250, 0.0), (1360, 2.0), (1440, 4.5),
         (1729, 0.0), (2304, 0.0),
-        (2593, 9.5), (3168, 9.5),
+        (2593, 15.0), (3168, 15.0),
         (3456, 0.0),
     ]:
         bnc_data.energy = en

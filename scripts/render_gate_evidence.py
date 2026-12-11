@@ -168,7 +168,7 @@ def _run_gate2_seasons(scene, args, out_dir: Path) -> list[dict]:
 def _run_gate2_orbit(scene, args, out_dir: Path) -> list[dict]:
     cam = bpy.data.objects["cam_orbit_main"]
     scene.camera = cam
-    n_frames = 48
+    n_frames = 144  # 2.5 deg per evidence frame, played back at 24 fps (v4.x: 48 frames at 12 fps strobed)
     records = []
     for i in range(n_frames):
         if i % args.shard_count != args.shard_idx:

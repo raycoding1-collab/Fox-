@@ -79,6 +79,7 @@ def _generate_one(
     octree_res: int,
     steps: int,
     seed: int,
+    num_chunks: int = 8000,
 ) -> dict:
     prep_dir = out_dir / f"inputs_{mode}"
     clean = prepare_inputs(tdir, out_dir / "clean_inputs")  # props painted out with a per-row clean plate
@@ -94,7 +95,7 @@ def _generate_one(
             image=img,
             num_inference_steps=steps,
             octree_resolution=octree_res,
-            num_chunks=8000,
+            num_chunks=num_chunks,
             generator=torch.manual_seed(seed),
             output_type="trimesh",
         )[0]
@@ -130,6 +131,7 @@ def main() -> int:
     parser.add_argument("--steps", type=int, default=5)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--subfolder", default="hunyuan3d-dit-v2-mini-turbo")
+    parser.add_argument("--num-chunks", type=int, default=8000)
     parser.add_argument("--flashvdm", action="store_true", help="Enable FlashVDM (CUDA-oriented; empty volumes seen on CPU)")
     args = parser.parse_args()
 
@@ -162,7 +164,7 @@ def main() -> int:
     }
     for mode in [m.strip() for m in args.modes.split(",") if m.strip()]:
         report["meshes"].append(
-            _generate_one(pipeline, rembg, tdir, out_dir, mode, args.octree_res, args.steps, args.seed)
+            _generate_one(pipeline, rembg, tdir, out_dir, mode, args.octree_res, args.steps, args.seed, args.num_chunks)
         )
 
     (out_dir / "generation_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

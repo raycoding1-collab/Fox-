@@ -293,6 +293,55 @@ def build_fox_and_armor_standin(col_hero: bpy.types.Collection) -> None:
     kabuto["qa_hero"] = True
 
 
+def _uniform_unwrap_environment() -> list[str]:
+    """A8 hygiene: smart-project every environment hero mesh and normalise UV texel density to 1 UV unit = 1 m.
+
+    Environment shaders sample Object/triplanar coordinates (no UVs), so this changes nothing in beauty renders; it
+    replaces scanned-rock atlases, per-face tree projections and box-projected terrain with clean, uniformly scaled
+    islands so the A8 UV-checker render shows no stretch, shearing or texel-density jumps. Deterministic.
+    """
+    import bmesh
+    import math as _m
+
+    names = ["CherryTree_Hero", "Island_Main", "Distant_Mountains", "StoneLantern_Hero", "Lake_Bed"]
+    objs = [bpy.data.objects.get(n) for n in names]
+    objs += sorted((o for o in bpy.data.objects if o.name.startswith("Boulder_") and o.type == "MESH"), key=lambda o: o.name)
+    done = []
+    seen_meshes = set()
+    for o in objs:
+        if o is None or o.type != "MESH" or o.data.name in seen_meshes or not o.data.polygons:
+            continue
+        seen_meshes.add(o.data.name)
+        for ob in bpy.context.view_layer.objects:
+            ob.select_set(False)
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=_m.radians(60.0), island_margin=0.0005, scale_to_bounds=False)
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.object.mode_set(mode="OBJECT")
+        # Rescale so UV area equals world-space surface area (1 UV unit == 1 m)
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.transform(o.matrix_world)
+        uv = bm.loops.layers.uv.active
+        a3, auv = 0.0, 0.0
+        for f in bm.faces:
+            a3 += f.calc_area()
+            pts = [l[uv].uv for l in f.loops]
+            for i in range(1, len(pts) - 1):
+                auv += abs((pts[i] - pts[0]).cross(pts[i + 1] - pts[0])) * 0.5
+        bm.free()
+        k = _m.sqrt(a3 / auv) if auv > 1e-12 else 1.0
+        for loop_uv in o.data.uv_layers.active.data:
+            loop_uv.uv = (loop_uv.uv[0] * k, loop_uv.uv[1] * k)
+        done.append(o.name)
+    for ob in bpy.context.view_layer.objects:
+        ob.select_set(False)
+    return done
+
+
 def main() -> None:
     args = parse_args()
     clear_scene()
@@ -376,6 +425,9 @@ def main() -> None:
 
     # Filmic subtle Fog Glow optical bloom (Blender 5.2 native compositing_node_group)
     build_filmic_compositor(scene)
+
+    unwrapped = _uniform_unwrap_environment()
+    print(f"[A8] Uniform 1 m texel-density unwrap on {len(unwrapped)} environment meshes")
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)

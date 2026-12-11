@@ -3,14 +3,6 @@ name: Generate Multi-View 3D Hero Fox Base Mesh (Hunyuan3D-2mv CPU)
 on:
   workflow_dispatch:
     inputs:
-      modes:
-        description: "Comma-separated modes (head_hires,full_character)"
-        required: true
-        default: "head_hires,full_character"
-      octree_res:
-        description: "Marching cubes octree resolution (192..256)"
-        required: true
-        default: "224"
       steps:
         description: "Turbo diffusion inference steps (4..8)"
         required: true
@@ -34,16 +26,24 @@ permissions:
 jobs:
   generate_fox_mesh:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: head_hires
+            octree: "256"
+            chunks: "8000"
+          - mode: full_character
+            octree: "192"
+            chunks: "3000"
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      MODES: ${{ inputs.modes }}
-      OCTREE_RES: ${{ inputs.octree_res }}
       STEPS: ${{ inputs.steps }}
       RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
-      - name: Free runner disk space for 5.3 GB open-weight fp16 model
+      - name: Free runner disk space for the open-weight model
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost || true
           df -h /
@@ -65,34 +65,34 @@ jobs:
           echo "/tmp/Hunyuan3D-2" > "$(python3 -c 'import site; print(site.getsitepackages()[0])')/hy3dgen.pth"
           python3 -c "from hy3dgen.rembg import BackgroundRemover; from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline; print('Hunyuan3D-2 imports OK')"
 
-      - name: Run multi-view Hunyuan3D-2mv-turbo on Gate 1 Option A turnaround
+      - name: Generate ${{ matrix.mode }} on CPU (Hunyuan3D-2mini, standard VAE decode)
         run: |
-          python3 scripts/generate_fox_mesh_cpu.py \
+          /usr/bin/time -v python3 scripts/generate_fox_mesh_cpu.py \
             --turnaround-dir qa/evidence/gate-1 \
             --out-dir build/fox_meshes \
-            --modes "$MODES" \
-            --octree-res "$OCTREE_RES" \
+            --modes "${{ matrix.mode }}" \
+            --octree-res "${{ matrix.octree }}" \
+            --num-chunks "${{ matrix.chunks }}" \
             --steps "$STEPS" \
             --subfolder "${{ inputs.subfolder }}" ${{ inputs.flashvdm && '--flashvdm' || '' }}
+          mv build/fox_meshes/generation_report.json "build/fox_meshes/generation_report_${{ matrix.mode }}.json"
           ls -lh build/fox_meshes/
 
-      - name: Publish generated .glb base meshes to GitHub Release (keeping git < 500 MB)
+      - name: Publish ${{ matrix.mode }} .glb to DRAFT release immediately
         run: |
-          gh release view "$RELEASE_TAG" -R "$GH_REPO" >/dev/null 2>&1 || \
-            gh release create "$RELEASE_TAG" -R "$GH_REPO" --draft \
-              --title "Hero Fox 3D Base Meshes ($RELEASE_TAG)" \
-              --notes "Multi-view Hunyuan3D-2mv-turbo base meshes generated deterministically from Gate 1 Option A orthographic turnaround views."
-          gh release upload "$RELEASE_TAG" -R "$GH_REPO" \
-            build/fox_meshes/*.glb \
-            build/fox_meshes/generation_report.json \
-            --clobber
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" --draft \
+              --title "Hero Fox 3D base meshes ($RELEASE_TAG, draft)" \
+              --notes "Hunyuan3D-2mini CPU base meshes generated from the approved Gate 1 Option A turnaround."
+          gh release upload "$RELEASE_TAG" build/fox_meshes/*.glb "build/fox_meshes/generation_report_${{ matrix.mode }}.json" --clobber
 
-      - name: Upload generation report & RGBA inputs artifact
+      - name: Upload mesh + inputs artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fox-base-mesh-report
+          name: fox-base-mesh-${{ matrix.mode }}
           path: |
-            build/fox_meshes/generation_report.json
+            build/fox_meshes/*.glb
+            build/fox_meshes/generation_report*.json
             build/fox_meshes/inputs_*/*.png
           retention-days: 14

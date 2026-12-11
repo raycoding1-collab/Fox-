@@ -57,11 +57,11 @@ SCALE_TARGETS = {
 # Fox kneels at (0.0, -0.30, ~0.52) facing -Y (towards south/front QA cameras).
 QA_CAMERAS = {
     "qa_wide": {
-        "location": (2.8, -10.8, 1.25),
-        "target": (-0.2, 1.0, 3.1),
-        "lens": 22.5,
+        "location": (3.6, -7.6, 1.40),
+        "target": (-0.45, 0.35, 1.95),
+        "lens": 34.0,
         "fstop": 4.0,
-        "description": "Low lakeside establishing view matching the Gate 1 key frames: ancient cherry trunk and overarching crown anchoring the left/top, kneeling fox at the heart of the island, stone lantern right, and the open misty lake bay with layered forested ranges to the right; whole crown kept in frame.",
+        "description": "Gate 1 key-frame grammar: low 3/4 lakeside view at 34 mm, leaning cherry trunk behind-left with its horizontal blossom/leaf tiers overhanging the top of frame, kneeling fox (~20% of frame height) left of centre, stone lantern right, lake and forested ranges behind.",
     },
     "qa_medium_fox": {
         "location": (1.55, -3.55, 1.38),

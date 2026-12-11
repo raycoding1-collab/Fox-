@@ -488,10 +488,35 @@ def inject_water_caustics_and_ripples() -> None:
                 nt.links.new(c_fac1.outputs["Value"], c_fac2.inputs[0])
                 nt.links.new(up_b.outputs["Result"], c_fac2.inputs[1])
 
+                # Physically motivated attenuation: caustics focus best at 5-30 cm and wash out with depth,
+                # and scale with the season's direct sun (soft in hazy Spring, strongest in Summer, none in Winter)
+                depth_m = nt.nodes.new("ShaderNodeMapRange")
+                depth_m.clamp = True
+                depth_m.interpolation_type = "SMOOTHSTEP"
+                depth_m.inputs["From Min"].default_value = -0.85
+                depth_m.inputs["From Max"].default_value = -0.10
+                depth_m.inputs["To Min"].default_value = 0.08
+                depth_m.inputs["To Max"].default_value = 1.0
+                nt.links.new(sep_b.outputs["Z"], depth_m.inputs["Value"])
+                sun_c = nt.nodes.new("ShaderNodeValue")
+                for f_k, v_k in ((1, 0.55), (576, 0.55), (865, 1.0), (1250, 0.9), (1440, 0.55), (1729, 0.6),
+                                 (2304, 0.6), (2593, 0.0), (3168, 0.0), (3456, 0.55)):
+                    sun_c.outputs[0].default_value = v_k
+                    sun_c.outputs[0].keyframe_insert("default_value", frame=f_k)
+                c_depth = nt.nodes.new("ShaderNodeMath")
+                c_depth.operation = "MULTIPLY"
+                c_depth.use_clamp = True
+                nt.links.new(c_fac2.outputs["Value"], c_depth.inputs[0])
+                nt.links.new(depth_m.outputs["Result"], c_depth.inputs[1])
+                c_sun = nt.nodes.new("ShaderNodeMath")
+                c_sun.operation = "MULTIPLY"
+                c_sun.use_clamp = True
+                nt.links.new(c_depth.outputs["Value"], c_sun.inputs[0])
+                nt.links.new(sun_c.outputs[0], c_sun.inputs[1])
                 c_fac = nt.nodes.new("ShaderNodeMath")
                 c_fac.operation = "MULTIPLY"
                 c_fac.use_clamp = True
-                nt.links.new(c_fac2.outputs["Value"], c_fac.inputs[0])
+                nt.links.new(c_sun.outputs["Value"], c_fac.inputs[0])
                 nt.links.new(not_ice.outputs["Value"], c_fac.inputs[1])
 
                 mix_c = nt.nodes.new("ShaderNodeMix")
@@ -572,7 +597,7 @@ def inject_water_caustics_and_ripples() -> None:
             nt.links.new(r_damp.outputs["Result"], r_ring.inputs[1])
 
             rain_amp = nt.nodes.new("ShaderNodeValue")
-            for f, amp in [(1, 0.0), (920, 0.0), (1000, 1.35), (1220, 1.15), (1290, 0.0), (TOTAL_FRAMES, 0.0)]:
+            for f, amp in [(1, 0.0), (1170, 0.0), (1200, 1.30), (1250, 1.15), (1285, 0.0), (TOTAL_FRAMES, 0.0)]:
                 rain_amp.outputs[0].default_value = amp
                 rain_amp.outputs[0].keyframe_insert("default_value", frame=f)
 
@@ -711,7 +736,7 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     bsdf_sn.inputs["Base Color"].default_value = (0.78, 0.83, 0.89, 1.0)
     bsdf_sn.inputs["Roughness"].default_value = 0.90
     bsdf_sn.inputs["Specular IOR Level"].default_value = 0.12
-    bsdf_sn.inputs["Alpha"].default_value = 0.42
+    bsdf_sn.inputs["Alpha"].default_value = 0.85
     tr_sn = nt_sn.nodes.new("ShaderNodeBsdfTranslucent")
     tr_sn.inputs["Color"].default_value = (0.74, 0.80, 0.88, 1.0)
     ms_sn = nt_sn.nodes.new("ShaderNodeMixShader")
@@ -723,7 +748,7 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     bm_s = bmesh.new()
     bmesh.ops.create_cone(
         bm_s, cap_ends=True, cap_tris=False, segments=6,
-        radius1=0.0052, radius2=0.0052, depth=0.0010,
+        radius1=0.0090, radius2=0.0090, depth=0.0016,   # ~1.8 cm flake aggregates (single 5 mm crystals were sub-pixel)
     )
     proto_snow = _make_proto_mesh("FX_Snowflake_Proto", bm_s, col_fx, mat_snow)
 
@@ -737,7 +762,7 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     created["falling_petals"] = _build_falling_field_gn(
         "FX_Spring_Petals_Falling",
         count=580,
-        bounds_xy=(-5.8, 6.8, -5.8, 5.8),
+        bounds_xy=(-5.0, 5.4, -4.8, 5.0),
         z_min=0.02, z_max=6.5,
         fall_speed=0.45, drift_x=0.55,
         proto_obj=proto_petal,
@@ -762,7 +787,7 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     created["falling_leaves"] = _build_falling_field_gn(
         "FX_Autumn_Leaves_Falling",
         count=420,
-        bounds_xy=(-5.8, 6.8, -5.8, 5.8),
+        bounds_xy=(-5.0, 5.4, -4.8, 5.0),
         z_min=0.02, z_max=6.5,
         fall_speed=0.55, drift_x=0.45,
         proto_obj=proto_leaf,
@@ -782,13 +807,13 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     # 4. Falling Winter Snowflakes (delicate translucent drifting flakes strictly over island/midground — ZERO near-lens smudges or white starfield dots!)
     created["falling_snow"] = _build_falling_field_gn(
         "FX_Winter_Snow",
-        count=340,
-        bounds_xy=(-7.5, 8.0, -7.2, 7.5),
+        count=1400,   # visible steady snowfall as in the Gate 1 Winter key frame (v4.x 340 flakes were invisible)
+        bounds_xy=(-6.2, 6.6, -5.6, 6.2),
         z_min=0.08, z_max=6.8,
         fall_speed=0.58, drift_x=0.35,
         proto_obj=proto_snow,
         scale_keyframes=[(1, 0.0), (2380, 0.0), (2593, 1.0), (3168, 1.0), (3340, 0.0), (TOTAL_FRAMES, 0.0)],
-        base_scale=0.88, seed=405, col=col_fx,
+        base_scale=1.25, seed=405, col=col_fx,
         # Snow builds from the sky down during Iai, thins during Thaw, last flakes land ~1.8 s into Spring
         emission_keyframes=[(1, 0.0), (2380, 0.0), (2593, 1.0), (3168, 1.0), (3220, 0.0), (TOTAL_FRAMES, 0.0)],
     )
@@ -867,7 +892,8 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
     created["breath"] = breath_obj
 
     # 7. Summer Dragonflies hovering delicately over shallow shoreline water (frames 865..1380)
-    mat_df = _make_simple_mat("Mat_FX_Dragonfly", (0.06, 0.24, 0.28), roughness=0.22, sss=0.0)
+    # Matte dark iridescent body (glossy teal v4.x caught sky highlights and read as glowing cyan LEDs at distance)
+    mat_df = _make_simple_mat("Mat_FX_Dragonfly", (0.03, 0.06, 0.06), roughness=0.48, sss=0.0)
     bm_df = bmesh.new()
     bmesh.ops.create_icosphere(bm_df, subdivisions=1, radius=1.0, matrix=Matrix.Diagonal((0.004, 0.038, 0.004, 1.0)))
     for sy in (-0.007, 0.007):
@@ -911,8 +937,8 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
         z_min=0.05, z_max=7.5,
         fall_speed=5.5, drift_x=0.04,
         proto_obj=proto_rain,
-        scale_keyframes=[(1, 0.0), (910, 0.0), (950, 1.0), (1070, 1.0), (1110, 0.0), (TOTAL_FRAMES, 0.0)],
-        emission_keyframes=[(1, 0.0), (910, 0.0), (950, 1.0), (1070, 1.0), (1110, 0.0), (TOTAL_FRAMES, 0.0)],
+        scale_keyframes=[(1, 0.0), (1165, 0.0), (1195, 1.0), (1245, 1.0), (1275, 0.0), (TOTAL_FRAMES, 0.0)],
+        emission_keyframes=[(1, 0.0), (1165, 0.0), (1195, 1.0), (1245, 1.0), (1275, 0.0), (TOTAL_FRAMES, 0.0)],
         base_scale=1.0, seed=408, col=col_fx,
     )
 

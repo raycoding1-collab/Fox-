@@ -191,7 +191,7 @@ jobs:
         run: |
           mkdir -p build/merged/clips
           if [ "$MODE" = "gate2_orbit" ]; then
-            ffmpeg -y -framerate 12 -i build/merged/orbit_%04d.png \
+            ffmpeg -y -framerate 24 -i build/merged/orbit_%04d.png \
               -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart \
               build/merged/clips/gate2_orbit_flythrough.mp4
           elif [ "$MODE" = "gate4_effects" ]; then
