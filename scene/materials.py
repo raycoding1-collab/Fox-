@@ -808,10 +808,24 @@ def build_environment_materials() -> dict:
     crk_line = nt_w.nodes.new("ShaderNodeMapRange")
     crk_line.clamp = True
     crk_line.inputs["From Min"].default_value = 0.0
-    crk_line.inputs["From Max"].default_value = 0.018
+    crk_line.inputs["From Max"].default_value = 0.009
     crk_line.inputs["To Min"].default_value = 1.0
     crk_line.inputs["To Max"].default_value = 0.0
     nt_w.links.new(crk.outputs["Distance"], crk_line.inputs["Value"])
+    # Only a sparse subset of cell edges become real fractures (long irregular cracks, not a crazy-paving network)
+    crk_sel_n = nt_w.nodes.new("ShaderNodeTexNoise")
+    crk_sel_n.inputs["Scale"].default_value = 0.30
+    crk_sel_n.inputs["Detail"].default_value = 2.0
+    nt_w.links.new(geom_w.outputs["Position"], crk_sel_n.inputs["Vector"])
+    crk_sel = nt_w.nodes.new("ShaderNodeMapRange")
+    crk_sel.clamp = True
+    crk_sel.inputs["From Min"].default_value = 0.56
+    crk_sel.inputs["From Max"].default_value = 0.62
+    nt_w.links.new(crk_sel_n.outputs["Fac"], crk_sel.inputs["Value"])
+    crk_sparse = nt_w.nodes.new("ShaderNodeMath")
+    crk_sparse.operation = "MULTIPLY"
+    nt_w.links.new(crk_line.outputs["Result"], crk_sparse.inputs[0])
+    nt_w.links.new(crk_sel.outputs["Result"], crk_sparse.inputs[1])
     bub = nt_w.nodes.new("ShaderNodeTexVoronoi")
     bub.inputs["Scale"].default_value = 34.0
     nt_w.links.new(geom_w.outputs["Position"], bub.inputs["Vector"])
@@ -853,7 +867,7 @@ def build_environment_materials() -> dict:
     nt_w.links.new(frost_a.outputs["Value"], frost_c.inputs[0])
     crk_bub = nt_w.nodes.new("ShaderNodeMath")
     crk_bub.operation = "MAXIMUM"
-    nt_w.links.new(crk_line.outputs["Result"], crk_bub.inputs[0])
+    nt_w.links.new(crk_sparse.outputs["Value"], crk_bub.inputs[0])
     nt_w.links.new(bub_dot.outputs["Result"], crk_bub.inputs[1])
     nt_w.links.new(crk_bub.outputs["Value"], frost_c.inputs[1])
     frost_fac = nt_w.nodes.new("ShaderNodeMath")

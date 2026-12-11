@@ -77,6 +77,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--view-transform", default=DEFAULT_VIEW_TRANSFORM, choices=["AgX", "ACES 2.0"])
     parser.add_argument("--fox-mode", default="hero", choices=["hero", "standin"])
     parser.add_argument("--fur-strands", type=int, default=86000)
+    parser.add_argument("--fox-model", default="auto", choices=["auto", "v9", "procedural"],
+                        help="v9 = image-to-3D base body + concept-projected albedo (needs build/assets/fox_base GLB)")
     return parser.parse_args(argv)
 
 
@@ -403,14 +405,29 @@ def main() -> None:
     if args.fox_mode == "hero":
         kabuto_top = Vector((-0.64, -0.06, _island_surface_z(-0.64, -0.06) + 0.072))
         katana_pos = Vector((0.52, -0.34, _island_surface_z(0.52, -0.34)))
-        fox_parts = build_hero_fox_anatomy(col_hero, fox_origin=fox_origin)
-        build_edo_armor_and_props(
-            col_hero,
-            fox_origin=fox_origin,
-            kabuto_stone_top=kabuto_top,
-            katana_ground_pos=katana_pos,
-        )
-        build_hero_fox_fur(fox_parts["fox_body"], col_hero, strand_count=args.fur_strands)
+        from scene import fox_v9
+        use_v9 = args.fox_model == "v9" or (args.fox_model == "auto" and fox_v9.v9_available())
+        if args.fox_model == "v9" and not fox_v9.v9_available():
+            raise RuntimeError("--fox-model v9 requested but the base GLB / prepared concept inputs are missing")
+        if use_v9:
+            fox_parts = fox_v9.build_fox_v9(col_hero, fox_origin)
+            build_edo_armor_and_props(
+                col_hero,
+                fox_origin=fox_origin,
+                kabuto_stone_top=kabuto_top,
+                katana_ground_pos=katana_pos,
+            )
+            fox_v9.adopt_props_for_v9(fox_parts["fox_body"], fox_origin)
+            print("[Build] Hero Fox v9 (image-to-3D base + concept-projected albedo + regional fur)")
+        else:
+            fox_parts = build_hero_fox_anatomy(col_hero, fox_origin=fox_origin)
+            build_edo_armor_and_props(
+                col_hero,
+                fox_origin=fox_origin,
+                kabuto_stone_top=kabuto_top,
+                katana_ground_pos=katana_pos,
+            )
+            build_hero_fox_fur(fox_parts["fox_body"], col_hero, strand_count=args.fur_strands)
     else:
         build_fox_and_armor_standin(col_hero)
 
@@ -422,6 +439,10 @@ def main() -> None:
     # Fixed QA cameras + 360-degree film orbit camera
     cams = create_qa_cameras(col_cams)
     scene.camera = cams["qa_wide"]
+    if args.fox_mode == "hero" and "fox_parts" in locals() and fox_parts.get("landmarks") is not None and \
+            bpy.data.materials.get("Mat_FoxV9_Body") is not None:
+        from scene import fox_v9 as _fv9
+        _fv9.retarget_qa_cameras(fox_parts, fox_origin)
 
     # Filmic subtle Fog Glow optical bloom (Blender 5.2 native compositing_node_group)
     build_filmic_compositor(scene)

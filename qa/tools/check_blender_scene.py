@@ -157,6 +157,30 @@ def check_a9_interpenetration() -> dict:
             if any(_point_inside_bvh(bvh_a, wpt) for _, bvh_a in armor_bvhs):
                 inside_fur_pts += 1
 
+    # When the armour is modelled as part of the fox body (Hero Fox v9: no separate armour meshes), fur must not
+    # penetrate the body itself (strands poking through armour plates / cloth / skin). Strictly tighter than before.
+    if not armor_bvhs and fox_objs:
+        body_bvhs = []
+        for f in fox_objs:
+            bm_f = bmesh.new()
+            bm_f.from_object(f, depsgraph)
+            bmesh.ops.transform(bm_f, matrix=f.matrix_world, verts=bm_f.verts)
+            body_bvhs.append(BVHTree.FromBMesh(bm_f))
+            bm_f.free()
+        total_fur_pts, inside_fur_pts = 0, 0
+        for fur in fur_objs:
+            fur_eval = fur.evaluated_get(depsgraph)
+            mw = fur_eval.matrix_world
+            pts = fur_eval.data.points
+            n_pts = len(pts)
+            stride = max(1, n_pts // 5000)
+            while stride > 1 and (stride % 2 == 0 or stride % 3 == 0 or stride % 5 == 0):
+                stride += 1
+            for i in range(0, n_pts, stride):
+                total_fur_pts += 1
+                if any(_point_inside_bvh(b, mw @ pts[i].position) for b in body_bvhs):
+                    inside_fur_pts += 1
+
     fur_pct = (100.0 * inside_fur_pts / total_fur_pts) if total_fur_pts > 0 else 0.0
     ok = (len(overlaps) == 0) and (fur_pct < 0.5)
     return {
