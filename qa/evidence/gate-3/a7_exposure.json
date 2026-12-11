@@ -1,0 +1,261 @@
+{
+  "check_id": "A7",
+  "name": "Exposure & clipping",
+  "threshold": "<= 0.1% clipped pixels (excluding light sources/glints); 0% white fur clipping",
+  "checked_count": 28,
+  "pass": true,
+  "frames": [
+    {
+      "file": "build/merged/macro_qa_armor_macro.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 8294400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/macro_qa_eye_macro.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 8294400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/macro_qa_face_closeup.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 8294400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/macro_qa_medium_fox.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 8294400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_000.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_045.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_090.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_135.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_180.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_225.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_270.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_315.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_000.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_045.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_090.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_135.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_180.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_225.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_270.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_315.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_000.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_045.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_090.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_135.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_180.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_225.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_270.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_315.png",
+      "clipped_pixels": 0,
+      "evaluated_pixels": 518400,
+      "clipped_percent": 0.0,
+      "max_allowed_percent": 0.1,
+      "fur_clipped_pixels": 0,
+      "pass": true
+    }
+  ]
+}

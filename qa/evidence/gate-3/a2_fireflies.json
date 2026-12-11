@@ -1,0 +1,234 @@
+{
+  "check_id": "A2",
+  "name": "Stray bright pixels (fireflies)",
+  "threshold": "0 unverified isolated bright pixels (>10x 5x5 local median)",
+  "checked_count": 28,
+  "total_unverified_fireflies": 0,
+  "pass": true,
+  "frames": [
+    {
+      "file": "build/merged/macro_qa_armor_macro.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/macro_qa_eye_macro.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/macro_qa_face_closeup.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/macro_qa_medium_fox.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_000.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_045.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_090.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_135.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_180.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_225.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_270.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_hard_sun_315.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_000.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_045.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_090.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_135.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_180.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_225.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_270.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_overcast_315.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_000.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_045.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_090.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_135.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_180.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_225.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_270.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/turntable_studio_315.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    }
+  ]
+}

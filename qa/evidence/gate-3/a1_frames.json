@@ -1,0 +1,59 @@
+{
+  "check_id": "A1",
+  "name": "Frame integrity",
+  "threshold": "100% frames exist, exact resolution, 0 NaN/Inf, mean_luma > 0.001",
+  "expected_count": null,
+  "checked_count": 4,
+  "passed_count": 4,
+  "pass": true,
+  "frames": [
+    {
+      "file": "build/merged/macro_qa_armor_macro.png",
+      "width": 3840,
+      "height": 2160,
+      "channels": 3,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.226482,
+      "max_luma": 0.923118,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/merged/macro_qa_eye_macro.png",
+      "width": 3840,
+      "height": 2160,
+      "channels": 3,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.619031,
+      "max_luma": 0.788648,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/merged/macro_qa_face_closeup.png",
+      "width": 3840,
+      "height": 2160,
+      "channels": 3,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.678453,
+      "max_luma": 0.931243,
+      "pass": true,
+      "issues": []
+    },
+    {
+      "file": "build/merged/macro_qa_medium_fox.png",
+      "width": 3840,
+      "height": 2160,
+      "channels": 3,
+      "nan_count": 0,
+      "inf_count": 0,
+      "mean_luma": 0.534668,
+      "max_luma": 0.940308,
+      "pass": true,
+      "issues": []
+    }
+  ]
+}
