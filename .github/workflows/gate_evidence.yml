@@ -287,9 +287,10 @@ jobs:
               if len(frames) < 13:
                   continue
               res = check_temporal_sequence(frames)
-              report["transitions"][t] = {"frames": len(frames), "a5_pass": res["a5_pass"],
-                                          "a5_spikes": res["a5_spikes"]}
-              print(t, len(frames), "A5", res["a5_pass"], "spikes", len(res["a5_spikes"]))
+              report["transitions"][t] = {"frames": len(frames), "a5_pass": res["A5"]["pass"],
+                                          "a5_spikes": res["A5"]["unplanned_spikes"],
+                                          "a4_min_ssim": res["A4"]["min_ssim"]}
+              print(t, len(frames), "A5", res["A5"]["pass"], "spikes", len(res["A5"]["unplanned_spikes"]))
           report["pass"] = bool(report["transitions"]) and all(v["a5_pass"] for v in report["transitions"].values())
           (merged / "a5_transitions_full.json").write_text(json.dumps(report, indent=2, default=str))
           # Keep every 6th full-rate PNG in the bundle (24 fps MP4s carry every frame)

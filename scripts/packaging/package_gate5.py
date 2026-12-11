@@ -49,8 +49,8 @@ for tname in transitions:
     Image.open(mid).convert("RGB").save(OUT_DIR / f"{tname}_mid_1080p.jpg", quality=93)
 
     res = check_temporal_sequence(frames)
-    a5_summary[tname] = {"frames": len(frames), "a5_pass": res["a5_pass"], "a5_spikes": len(res["a5_spikes"])}
-    print(f"[TRANS] {tname}: frames={len(frames)}, a5_pass={res['a5_pass']}, spikes={len(res['a5_spikes'])}")
+    a5_summary[tname] = {"frames": len(frames), "a5_pass": res["A5"]["pass"], "a5_spikes": len(res["A5"]["unplanned_spikes"])}
+    print(f"[TRANS] {tname}: frames={len(frames)}, a5_pass={res['A5']['pass']}, spikes={len(res['A5']['unplanned_spikes'])}")
 
     picks = [frames[0], frames[7], frames[14], frames[-1]]
     rows.append((tname, [Image.open(p).convert("RGB").resize((480, 270), Image.Resampling.LANCZOS) for p in picks]))
