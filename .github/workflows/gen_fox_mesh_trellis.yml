@@ -10,7 +10,7 @@ on:
       spaces:
         description: "Comma-separated TRELLIS Spaces to try in order"
         required: true
-        default: "trellis-community/TRELLIS,microsoft/TRELLIS.2,cpuai/TRELLIS-2"
+        default: "microsoft/TRELLIS.2,cpuai/TRELLIS-2,trellis-community/TRELLIS"
       products:
         description: "Comma-separated products (full_character,head_hires)"
         required: true

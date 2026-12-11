@@ -142,69 +142,67 @@ def _first_file(result) -> str | None:
     return None
 
 
+def _params(named: dict, ep: str) -> list[str]:
+    return [p.get("parameter_name") for p in named.get(ep, {}).get("parameters", [])]
+
+
+def _step(attempt: dict, label: str, fn):
+    t0 = time.time()
+    try:
+        out = fn()
+        attempt["steps"].append({"step": label, "ok": True, "t_sec": round(time.time() - t0, 1)})
+        return out
+    except Exception as exc:  # noqa: BLE001
+        attempt["steps"].append({"step": label, "ok": False, "error": repr(exc)[:800], "t_sec": round(time.time() - t0, 1)})
+        raise
+
+
 def run_trellis(space: str, images: list[Path], out_glb: Path, seed: int, report: dict) -> bool:
+    """Signature-driven call of a TRELLIS / TRELLIS.2 Space (each Space names its endpoints differently)."""
     from gradio_client import Client, handle_file
 
-    attempt = {"space": space, "images": [p.name for p in images], "seed": seed, "t_start": time.time()}
+    attempt = {"space": space, "images": [p.name for p in images], "seed": seed, "steps": [], "t_start": time.time()}
     report["attempts"].append(attempt)
     try:
         token = os.environ.get("HF_TOKEN") or None
-        client = Client(space, hf_token=token) if token else Client(space)
+        client = _step(attempt, "connect", lambda: Client(space, hf_token=token) if token else Client(space))
         api = _api_signature(client)
         named = api.get("named_endpoints", {}) if isinstance(api, dict) else {}
-        attempt["endpoints"] = {k: [p.get("parameter_name") for p in v.get("parameters", [])] for k, v in named.items()}
+        attempt["endpoints"] = {k: _params(named, k) for k in named}
 
         if "/start_session" in named:
-            client.predict(api_name="/start_session")
+            _step(attempt, "/start_session", lambda: client.predict(api_name="/start_session"))
 
         files = [handle_file(str(p)) for p in images]
-        multi = len(files) > 1
-        pre_single = _pick(named, "/preprocess_image")
-        pre_multi = _pick(named, "/preprocess_images")
-        processed_single = files[0]
-        processed_multi = None
-        if multi and pre_multi:
-            processed_multi = client.predict(images=[{"image": f, "caption": None} for f in files], api_name=pre_multi)
-        if pre_single:
-            processed_single = client.predict(image=files[0], api_name=pre_single)
+        multi = len(files) > 1 and "/preprocess_images" in named and "multiimages" in sum(attempt["endpoints"].values(), [])
+        processed = files[0]
+        if "/preprocess_image" in named:
+            pname = _params(named, "/preprocess_image")[0]
+            processed = _step(attempt, "/preprocess_image", lambda: client.predict(**{pname: files[0]}, api_name="/preprocess_image"))
+        processed_multi = []
+        if multi:
+            processed_multi = _step(attempt, "/preprocess_images", lambda: client.predict(
+                images=[{"image": f, "caption": None} for f in files], api_name="/preprocess_images"))
 
-        gen = _pick(named, "/generate_and_extract_glb", "/image_to_3d", "/generate")
+        gen = _pick(named, "/generate_glb", "/generate_and_extract_glb", "/image_to_3d")
         if gen is None:
             raise RuntimeError(f"No generation endpoint among {sorted(named)}")
-        params = {p.get("parameter_name"): p for p in named[gen].get("parameters", [])}
-        kwargs = {}
-        for name, spec in params.items():
-            if name == "image":
-                kwargs[name] = processed_single
-            elif name == "multiimages":
-                kwargs[name] = processed_multi if (multi and processed_multi is not None) else []
-            elif name == "seed":
-                kwargs[name] = seed
-            elif name == "is_multiimage":
-                kwargs[name] = bool(multi and processed_multi is not None)
-            elif name == "multiimage_algo":
-                kwargs[name] = "multidiffusion"
-            elif name == "ss_sampling_steps" or name == "slat_sampling_steps":
-                kwargs[name] = 25
-            elif name == "ss_guidance_strength":
-                kwargs[name] = 7.5
-            elif name == "slat_guidance_strength":
-                kwargs[name] = 3.0
-            elif name == "mesh_simplify":
-                kwargs[name] = 0.90
-            elif name == "texture_size":
-                kwargs[name] = 2048
-            elif name == "randomize_seed":
-                kwargs[name] = False
-            elif spec.get("parameter_has_default"):
-                continue
-        attempt["call"] = {"endpoint": gen, "kwargs": {k: (v if isinstance(v, (int, float, str, bool)) else type(v).__name__) for k, v in kwargs.items()}}
-        result = client.predict(api_name=gen, **kwargs)
+        wanted = {
+            "image": processed,
+            "multiimages": processed_multi,
+            "seed": seed,
+            "randomize_seed": False,
+            "multiimage_algo": "multidiffusion",
+            "texture_size": 2048,
+            "mesh_simplify": 0.90,
+        }
+        kwargs = {k: v for k, v in wanted.items() if k in _params(named, gen)}
+        attempt["call"] = {"endpoint": gen, "kwargs": sorted(kwargs)}
+        result = _step(attempt, gen, lambda: client.predict(api_name=gen, **kwargs))
         glb = _first_file(result)
         if glb is None and "/extract_glb" in named:
-            ex_params = [p.get("parameter_name") for p in named["/extract_glb"].get("parameters", [])]
-            ex_kwargs = {k: v for k, v in (("mesh_simplify", 0.90), ("texture_size", 2048)) if k in ex_params}
-            glb = _first_file(client.predict(api_name="/extract_glb", **ex_kwargs))
+            ex = {k: v for k, v in (("texture_size", 2048), ("mesh_simplify", 0.90)) if k in _params(named, "/extract_glb")}
+            glb = _first_file(_step(attempt, "/extract_glb", lambda: client.predict(api_name="/extract_glb", **ex)))
         if glb is None:
             raise RuntimeError(f"No .glb in result: {repr(result)[:600]}")
         out_glb.parent.mkdir(parents=True, exist_ok=True)
@@ -221,7 +219,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--gate1-dir", default="qa/evidence/gate-1")
     ap.add_argument("--out-dir", default="build/fox_meshes")
-    ap.add_argument("--spaces", default="trellis-community/TRELLIS,microsoft/TRELLIS.2,cpuai/TRELLIS-2")
+    ap.add_argument("--spaces", default="microsoft/TRELLIS.2,cpuai/TRELLIS-2,trellis-community/TRELLIS")
     ap.add_argument("--products", default="full_character,head_hires")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--prepare-only", action="store_true")
@@ -255,6 +253,8 @@ def main() -> int:
     print(json.dumps({k: v for k, v in report.items() if k != "attempts"}, indent=2))
     for a in report["attempts"]:
         print(a.get("space"), a.get("images"), "OK" if a.get("ok") else f"FAIL {a.get('error', '')[:300]}")
+        for st in a.get("steps", []):
+            print("    ", st)
     return 0 if ok_any else 1
 
 

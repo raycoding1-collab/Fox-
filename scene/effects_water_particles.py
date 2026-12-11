@@ -76,8 +76,17 @@ def _build_falling_field_gn(
     base_scale: float,
     seed: int,
     col: bpy.types.Collection,
+    emission_keyframes: list[tuple[int, float]] | None = None,
 ) -> bpy.types.Object:
-    """Create a looping frame-pure 3D falling particle field (petals, autumn leaves, or snow)."""
+    """Create a looping frame-pure 3D falling particle field (petals, autumn leaves, or snow).
+
+    With `emission_keyframes` (frame, density 0..1) the field uses SPAWN-TIME emission: each particle's
+    visibility is decided once, from the emission density at the moment it last wrapped to the top of the
+    fall volume (t_spawn = t - (z_max - z) / v), against a per-particle random threshold. Visibility is
+    therefore constant during each fall: when a season's emission ramps down, particles already in the air
+    keep falling and land naturally instead of shrinking or popping mid-air. The density curve is a periodic
+    Float Curve over the loop phase, so the field stays seamless across the frame 3456 -> 1 seam.
+    """
     rng = random.Random(seed)
     x0, x1, y0, y1 = bounds_xy
     verts = [(rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(z_min, z_max)) for _ in range(count)]
@@ -174,14 +183,80 @@ def _build_falling_field_gn(
     rand_sc.inputs["Seed"].default_value = seed + 91
 
     vis_val = nodes.new("ShaderNodeValue")
-    for f, sc in scale_keyframes:
-        vis_val.outputs[0].default_value = sc * base_scale
-        vis_val.outputs[0].keyframe_insert("default_value", frame=f)
+    if emission_keyframes is None:
+        for f, sc in scale_keyframes:
+            vis_val.outputs[0].default_value = sc * base_scale
+            vis_val.outputs[0].keyframe_insert("default_value", frame=f)
+    else:
+        vis_val.outputs[0].default_value = base_scale
+
+        loop_sec = TOTAL_FRAMES / 24.0
+        # t_spawn = t - (z_max - z_now) / v  -> loop phase in [0, 1)
+        # NOTE: this field is evaluated at Instance on Points, i.e. on geometry ALREADY moved by Set Position, so
+        # z_now must be read from a fresh Position node there (re-using z_wrap would apply the fall twice).
+        pos_now = nodes.new("GeometryNodeInputPosition")
+        sep_now = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(pos_now.outputs["Position"], sep_now.inputs["Vector"])
+        d_top = nodes.new("ShaderNodeMath")
+        d_top.operation = "SUBTRACT"
+        d_top.inputs[0].default_value = z_max
+        links.new(sep_now.outputs["Z"], d_top.inputs[1])
+        t_fall = nodes.new("ShaderNodeMath")
+        t_fall.operation = "DIVIDE"
+        t_fall.inputs[1].default_value = exact_speed
+        links.new(d_top.outputs["Value"], t_fall.inputs[0])
+        t_spawn = nodes.new("ShaderNodeMath")
+        t_spawn.operation = "SUBTRACT"
+        links.new(st.outputs["Seconds"], t_spawn.inputs[0])
+        links.new(t_fall.outputs["Value"], t_spawn.inputs[1])
+        ph_spawn = nodes.new("ShaderNodeMath")
+        ph_spawn.operation = "DIVIDE"
+        ph_spawn.inputs[1].default_value = loop_sec
+        links.new(t_spawn.outputs["Value"], ph_spawn.inputs[0])
+        ph_wrap = nodes.new("ShaderNodeMath")
+        ph_wrap.operation = "WRAP"
+        ph_wrap.inputs[1].default_value = 1.0
+        ph_wrap.inputs[2].default_value = 0.0
+        links.new(ph_spawn.outputs["Value"], ph_wrap.inputs[0])
+
+        # Periodic emission-density curve over the loop phase (auto-clamped: smooth, no overshoot)
+        dens = nodes.new("ShaderNodeFloatCurve")
+        cmap = dens.mapping
+        cmap.use_clip = True
+        cmap.clip_min_x, cmap.clip_max_x, cmap.clip_min_y, cmap.clip_max_y = 0.0, 1.0, 0.0, 1.0
+        curve = cmap.curves[0]
+        pts = sorted((max(0.0, min(1.0, (f - 1) / (TOTAL_FRAMES - 1))), max(0.0, min(1.0, d))) for f, d in emission_keyframes)
+        curve.points[0].location = pts[0]
+        curve.points[1].location = pts[-1]
+        for x, y in pts[1:-1]:
+            curve.points.new(x, y)
+        for pt in curve.points:
+            pt.handle_type = "AUTO_CLAMPED"
+        cmap.update()
+        dens.inputs["Factor"].default_value = 1.0
+        links.new(ph_wrap.outputs["Value"], dens.inputs["Value"])
+
+        r_emit = nodes.new("FunctionNodeRandomValue")
+        r_emit.data_type = "FLOAT"
+        r_emit.inputs["Min"].default_value = 0.0
+        r_emit.inputs["Max"].default_value = 1.0
+        r_emit.inputs["Seed"].default_value = seed + 333
+        emit_ok = nodes.new("ShaderNodeMath")
+        emit_ok.operation = "LESS_THAN"
+        links.new(r_emit.outputs["Value"], emit_ok.inputs[0])
+        links.new(dens.outputs["Value"], emit_ok.inputs[1])
 
     sc_mul = nodes.new("ShaderNodeMath")
     sc_mul.operation = "MULTIPLY"
     links.new(vis_val.outputs[0], sc_mul.inputs[0])
     links.new(rand_sc.outputs["Value"], sc_mul.inputs[1])
+    scale_out = sc_mul.outputs["Value"]
+    if emission_keyframes is not None:
+        sc_emit = nodes.new("ShaderNodeMath")
+        sc_emit.operation = "MULTIPLY"
+        links.new(sc_mul.outputs["Value"], sc_emit.inputs[0])
+        links.new(emit_ok.outputs["Value"], sc_emit.inputs[1])
+        scale_out = sc_emit.outputs["Value"]
 
     obj_info = nodes.new("GeometryNodeObjectInfo")
     obj_info.inputs["Object"].default_value = proto_obj
@@ -190,7 +265,7 @@ def _build_falling_field_gn(
     links.new(set_p.outputs["Geometry"], inst.inputs["Points"])
     links.new(obj_info.outputs["Geometry"], inst.inputs["Instance"])
     links.new(rand_rot.outputs["Value"], inst.inputs["Rotation"])
-    links.new(sc_mul.outputs["Value"], inst.inputs["Scale"])
+    links.new(scale_out, inst.inputs["Scale"])
     links.new(inst.outputs["Instances"], n_out.inputs["Geometry"])
 
     return obj
@@ -670,6 +745,8 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
         base_scale=1.18,
         seed=401,
         col=col_fx,
+        # Spring drift (69%) -> Hanafubuki flurry (100%) -> last petals spawn by f800 and land ~12 s into Summer
+        emission_keyframes=[(1, 0.69), (576, 0.69), (680, 1.0), (800, 0.0), (3300, 0.0), (3456, 0.69)],
     )
 
     # 2. Abundant Floating Spring Petals drifting serenely on calm jade water!
@@ -691,6 +768,8 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
         proto_obj=proto_leaf,
         scale_keyframes=[(1, 0.0), (1540, 0.0), (1729, 1.0), (2304, 1.0), (2593, 0.0), (TOTAL_FRAMES, 0.0)],
         base_scale=1.12, seed=403, col=col_fx,
+        # Leaves begin dropping during Ink, fall through Autumn, the canopy sheds during Iai, last land ~6 s into Winter
+        emission_keyframes=[(1, 0.0), (1540, 0.0), (1729, 1.0), (2304, 1.0), (2450, 0.0), (TOTAL_FRAMES, 0.0)],
     )
     created["floating_leaves"] = _build_floating_water_field(
         "FX_Autumn_Leaves_Floating",
@@ -710,6 +789,8 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
         proto_obj=proto_snow,
         scale_keyframes=[(1, 0.0), (2380, 0.0), (2593, 1.0), (3168, 1.0), (3340, 0.0), (TOTAL_FRAMES, 0.0)],
         base_scale=0.88, seed=405, col=col_fx,
+        # Snow builds from the sky down during Iai, thins during Thaw, last flakes land ~1.8 s into Spring
+        emission_keyframes=[(1, 0.0), (2380, 0.0), (2593, 1.0), (3168, 1.0), (3220, 0.0), (TOTAL_FRAMES, 0.0)],
     )
 
     # 5. Glowing Summer Dusk Fireflies hovering softly near mossy shoreline boulders (dusk frames 1110..1490)
@@ -831,6 +912,7 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
         fall_speed=5.5, drift_x=0.04,
         proto_obj=proto_rain,
         scale_keyframes=[(1, 0.0), (910, 0.0), (950, 1.0), (1070, 1.0), (1110, 0.0), (TOTAL_FRAMES, 0.0)],
+        emission_keyframes=[(1, 0.0), (910, 0.0), (950, 1.0), (1070, 1.0), (1110, 0.0), (TOTAL_FRAMES, 0.0)],
         base_scale=1.0, seed=408, col=col_fx,
     )
 

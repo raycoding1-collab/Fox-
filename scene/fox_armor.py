@@ -673,9 +673,37 @@ def build_edo_armor_and_props(
             rot=(math.radians(8.0), math.radians(14.0), math.radians(32.0)),
             smooth=True,
         )
-        # Show resting cherry petal during Spring (f1..660 & f3320..3456), gone after Hanafubuki gust!
-        for f, sc in [(1, 1.0), (620, 1.0), (680, 0.001), (3300, 0.001), (3380, 1.0), (3456, 1.0)]:
+        # Resting cherry petal through Spring. The Hanafubuki gust (f620..f720) LIFTS it off the sode and carries it
+        # away downwind, tumbling; it is only scaled out once ~2 m away and clear of every close framing (f720..f736).
+        # The Thaw (f3300..f3380) plays the mirror image: a petal drifts in on the warm breeze and settles.
+        rest_loc = sp_obj.location.copy()
+        rest_rot = sp_obj.rotation_euler.copy()
+        flight = [
+            # (frame, offset_xyz, extra_rot_xyz_deg, scale)
+            (1,    (0.00, 0.00, 0.00), (0, 0, 0), 1.0),
+            (620,  (0.00, 0.00, 0.00), (0, 0, 0), 1.0),
+            (636,  (0.03, -0.01, 0.05), (25, -10, 40), 1.0),
+            (660,  (0.32, -0.12, 0.34), (120, -40, 160), 1.0),
+            (690,  (0.95, -0.38, 0.78), (260, -95, 330), 1.0),
+            (720,  (1.75, -0.66, 1.18), (400, -150, 520), 1.0),
+            (736,  (2.15, -0.80, 1.36), (470, -175, 610), 0.001),
+            (3300, (2.15, -0.80, 1.36), (470, -175, 610), 0.001),
+            (3316, (1.75, -0.66, 1.18), (400, -150, 520), 1.0),
+            (3346, (0.62, -0.22, 0.46), (150, -50, 200), 1.0),
+            (3372, (0.05, -0.01, 0.06), (20, -8, 30), 1.0),
+            (3384, (0.00, 0.00, 0.00), (0, 0, 0), 1.0),
+            (3456, (0.00, 0.00, 0.00), (0, 0, 0), 1.0),
+        ]
+        for f, off, drot, sc in flight:
+            sp_obj.location = rest_loc + Vector(off)
+            sp_obj.rotation_euler = (
+                rest_rot.x + math.radians(drot[0]),
+                rest_rot.y + math.radians(drot[1]),
+                rest_rot.z + math.radians(drot[2]),
+            )
             sp_obj.scale = (sc, sc, sc)
+            sp_obj.keyframe_insert("location", frame=f)
+            sp_obj.keyframe_insert("rotation_euler", frame=f)
             sp_obj.keyframe_insert("scale", frame=f)
         created["shoulder_petal"] = sp_obj
 
