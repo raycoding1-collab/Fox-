@@ -1,13 +1,21 @@
 # Production Progress Log
 
 ## Next action
-**Gate 2 Iteration 6 (v4.2) FAILED a fresh independent critic (C5 4.5, C6 5.0, C7 5.0, C8 4.5, C10 4.0; A8 UV visual FAIL). Environment v4.3 (`cbd4902`) addresses every blocking item; its Gate 2 CI evidence is rendering. Owner instruction: nothing goes to the final render until every gate genuinely passes.**
-1. Gate 2: when the v4.3 `gate_evidence.yml` runs finish -> stage -> package -> Layer B -> fresh critic (Iter 7). On PASS record critic-verified A2 highlights (allowlist) and tag `gate-2`.
-2. Hero Fox (Gate 3): CPU Hunyuan3D-2mini now WORKS (FlashVDM off): head meshes were generated (183k-270k verts) but the jobs were killed before upload; re-dispatched as parallel per-mode jobs publishing to draft `assets-fox-base-v2-std`. Next: download, integrate via the head-GLB hook in `scene/fox_anatomy.py`, refit eyes/nose/fur, render Gate 3 lookdev, Layer B, critic. TRELLIS Spaces still need an `HF_TOKEN` repo secret (owner action) if higher fidelity is wanted.
-3. Gate 5: `gate5_transitions_full` (every frame of all 4 transitions, A5 on the runner) running on v4.2; re-run on the final environment before the Gate 5 critic.
-4. Gate 6: `cam_film_main` one-take camera added (1 orbit per season cycle, close fox portrait mid-hold, wide mid-transition, cyclic seamless loop; probe: >= 0.98 m clearance, seam step == normal step).
+**Environment v4.3c + Hero Fox v9 (`9476ee8`) evidence is rendering on CI: `gate3_lookdev` (4K, 48 spp), `gate2_seasons` (1080p, 64 spp), `gate2_orbit` (144 frames) — all built with `fox_base_tag=assets-fox-base-v2-std`. Owner instruction: no final render until every gate genuinely passes.**
+1. When the runs finish: stage -> package Gate 2 (Iter 7) and Gate 3 (v9 Iter 1) -> Layer B -> fresh isolated critics (critic packets exclude builder notes and prior reviews).
+2. Hero Fox v9 known gaps to watch: armour macro detail is limited by the 864 px concept projection (procedural lame/weave relief added); iris colour fairly flat; small residual cheek ribbon.
+3. **Owner decisions pending:** (a) confirm the Hunyuan3D-2mini (Tencent community license, EU/UK/SK excluded) base mesh is acceptable under the CC0/self-made rule — see LICENSES.md; (b) optional `HF_TOKEN` repo secret to unlock the MIT TRELLIS route.
+4. Gate 5: full-rate transition A5 already PASSES (0 spikes, v4.2); re-run `gate5_transitions_full` on the final environment, then the critic. Gate 6: `cam_film_main` ready.
 
 Chronological log of completed tasks, commits, and gate outcomes.
+
+## 2026-12-11 (cont.) — Hero Fox v9 (image-to-3D) + Environment v4.3b/c
+- **CPU image-to-3D works:** `gen_fox_mesh.yml` (parallel per-mode jobs) produced `fox_full_character_base.glb` (Hunyuan3D-2mini, 104k verts, 21 min) and a head GLB (unusable 2.5D relief from the square face crop). The full-character mesh has a correct seated-seiza kitsune samurai anatomy (head, sode, do, arms, hands on knees, hakama legs, curled tail).
+- **Hero Fox v9 (`scene/fox_v9.py`):** generated body + Gate 1 concept-projected albedo + zone-gated regional fur (110k Huang strands), concept-measured almond eye sockets with refractive amber eyes, whisker-ribbon stripping, macro armour relief, QA camera retargeting. In-scene renders match the Gate 1 design (face close-up reads as a real white fox).
+- **A9 tightened** (fur must not be inside the body when armour is part of the body mesh): 0.10%.
+- **Environment:** v4.3b Autumn backlight refinement (per-season sky clamp, thinner mist); v4.3c sparse irregular ice fractures (v4.3b orbit showed a crazy-paving crack network).
+- **Gate 2 v4.3b CI (`48851026429` + `48851030846`):** A1 (incl. 144 orbit frames) / A2 display / A7 PASS; 91 EXR spots (82 = sky through backlit autumn leaf gaps) — not submitted (superseded by v4.3c + v9).
+- **Smoothness:** `gate5_transitions_full` on v4.2 — A5 PASS on all 4 transitions (312 consecutive frames each, 0 spikes).
 
 ## 2026-12-11 (cont.) — Gate 2 Iter 6 critic FAIL -> Environment v4.3; CPU image-to-3D fox heads generated
 - **Gate 2 Iter 6 (v4.2, CI `48811274932` + `48811278718`):** Layer A A1/A2/A7/A10/A11/A14 PASS; independent critic confirmed 20/20 EXR spots genuine; **FAIL** on A8 (UV checker shearing/stretch) and every C line (C5 4.5, C6 5.0, C7 5.0, C8 4.5, C10 4.0). Verbatim: `qa/evidence/gate-2/critic_review_iter6.md`.
