@@ -23,9 +23,9 @@ on:
         required: true
         default: "32"
       fox_base_tag:
-        description: "GitHub Release tag providing sculpted fox .glb base meshes"
+        description: "Release tag providing the Hero Fox v9 base mesh; empty = procedural fox"
         required: false
-        default: "assets-fox-base-v1"
+        default: "assets-fox-base-v2-std"
 
 permissions:
   contents: write
@@ -69,11 +69,13 @@ jobs:
         if: env.FOX_BASE_TAG != ''
         run: |
           mkdir -p build/assets/fox_base
-          gh release download "$FOX_BASE_TAG" -p '*.glb' -D build/assets/fox_base || true
+          gh release download "$FOX_BASE_TAG" -p 'fox_full_character_base.glb' -D build/assets/fox_base
+          python3 scripts/prepare_fox_v9_inputs.py
       - name: Build scene & render 7680x4320 hero still
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
-          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- --output build/scene.blend --view-transform "$VIEW_TRANSFORM"
+          FOX_ARGS=""; if [ -n "$FOX_BASE_TAG" ]; then FOX_ARGS="--fox-model v9"; fi
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- --output build/scene.blend --view-transform "$VIEW_TRANSFORM" $FOX_ARGS
           /usr/bin/time -v "$BLENDER_BIN" -b --factory-startup build/scene.blend -P scripts/render_stills_and_orbit.py -- \
             --mode still --still-idx "$STILL_IDX" --samples "$SAMPLES" --view-transform "$VIEW_TRANSFORM" --out-dir build/stills_out
       - uses: actions/upload-artifact@v4
@@ -120,11 +122,13 @@ jobs:
         if: env.FOX_BASE_TAG != ''
         run: |
           mkdir -p build/assets/fox_base
-          gh release download "$FOX_BASE_TAG" -p '*.glb' -D build/assets/fox_base || true
+          gh release download "$FOX_BASE_TAG" -p 'fox_full_character_base.glb' -D build/assets/fox_base
+          python3 scripts/prepare_fox_v9_inputs.py
       - name: Build scene & render 360 orbit shard (18 frames)
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
-          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- --output build/scene.blend --view-transform "$VIEW_TRANSFORM"
+          FOX_ARGS=""; if [ -n "$FOX_BASE_TAG" ]; then FOX_ARGS="--fox-model v9"; fi
+          "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- --output build/scene.blend --view-transform "$VIEW_TRANSFORM" $FOX_ARGS
           "$BLENDER_BIN" -b --factory-startup build/scene.blend -P scripts/render_stills_and_orbit.py -- \
             --mode orbit --shard-idx "$SHARD_IDX" --shard-count 4 --samples "$SAMPLES" --view-transform "$VIEW_TRANSFORM" --out-dir build/orbit_out
       - uses: actions/upload-artifact@v4

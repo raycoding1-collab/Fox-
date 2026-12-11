@@ -34,9 +34,13 @@ on:
         description: "Optional GitHub Release tag providing bakes.tar.gz"
         required: false
         default: ""
+      fox_base_tag:
+        description: "Release tag providing the Hero Fox v9 base mesh; empty = procedural fox"
+        required: false
+        default: "assets-fox-base-v2-std"
 
 permissions:
-  contents: read
+  contents: write   # read DRAFT releases (Hero Fox base mesh); nothing is pushed
 
 jobs:
   plan_cameras:
@@ -113,19 +117,26 @@ jobs:
       - name: Fetch CC0 Poly Haven assets (MD5-verified)
         run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
 
-      - name: Fetch sculpted Hero Fox base meshes (if published)
+      - name: Download Hero Fox v9 base mesh (strict when a tag is given)
+        if: inputs.fox_base_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
         run: |
           mkdir -p build/assets/fox_base
-          gh release download assets-fox-base-v1 -R "${{ github.repository }}" -p '*.glb' -D build/assets/fox_base 2>/dev/null || true
+          gh release download "$FOX_BASE_TAG" -R "${{ github.repository }}" -p 'fox_full_character_base.glb' -D build/assets/fox_base
+          python3 scripts/prepare_fox_v9_inputs.py
 
       - name: Build scene
+        env:
+          FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          FOX_ARGS=""
+          if [ -n "$FOX_BASE_TAG" ]; then FOX_ARGS="--fox-model v9"; fi
           "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
             --output build/scene.blend \
-            --view-transform "$VIEW_TRANSFORM"
+            --view-transform "$VIEW_TRANSFORM" $FOX_ARGS
 
       - name: Render target-sample benchmark frame
         run: |
