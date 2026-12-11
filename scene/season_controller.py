@@ -50,6 +50,20 @@ def _smoothstep(t: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
+# Lantern flame emission schedule (frame, value), smoothstep-eased between keys and matched to the lantern point
+# lights in scene/env_lantern.py: unlit in daylight, kindled at Summer dusk, out through Autumn, full in Winter.
+LANTERN_SCHEDULE = [(1, 0.0), (1250, 0.0), (1360, 0.6), (1440, 0.6), (1729, 0.0), (2304, 0.0),
+                    (2593, 1.0), (3168, 1.0), (3456, 0.0)]
+
+
+def _lantern_emission(frame: int) -> float:
+    f = ((frame - 1) % TOTAL_FRAMES) + 1
+    for (f0, v0), (f1, v1) in zip(LANTERN_SCHEDULE[:-1], LANTERN_SCHEDULE[1:]):
+        if f0 <= f <= f1:
+            return v0 + (v1 - v0) * _smoothstep((f - f0) / max(1, f1 - f0))
+    return LANTERN_SCHEDULE[-1][1]
+
+
 def evaluate_season_state(frame: int) -> dict:
     """Pure function of frame number (1..TOTAL_FRAMES) returning all 10 canonical SeasonController properties."""
     f = ((frame - 1) % TOTAL_FRAMES) + 1
@@ -126,7 +140,7 @@ def evaluate_visual_channels(frame: int) -> dict[str, float]:
         "leaf_autumn_tint": round(lerp(2), 5),
         "snow_coverage": round(lerp(3), 5),
         "ice_radius": round(lerp(4), 5),
-        "lantern_emission": round(lerp(5), 5),
+        "lantern_emission": round(_lantern_emission(frame), 5),
         "wind_strength": st["WindStrength"],
         "wetness": st["Wetness"],
         # Explicit ring-front transition channels (inside ring = to_*, outside ring = from_*)

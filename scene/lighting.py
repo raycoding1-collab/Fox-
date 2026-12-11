@@ -18,10 +18,13 @@ from scene.materials import load_asset_index, _load_image
 # frame for warm side-back light and luminous translucent canopy; Autumn backlights from inside the right third.
 SUN_AZ_ELEV = {
     0: (45.0, 13.0),   # Spring dawn
-    1: (10.0, 36.0),   # Summer: side key from camera-right (fox & trunk lit; small sweeps to Spring/Autumn)
+    1: (-15.0, 36.0),  # Summer midday: side key from camera-right (fox & trunk lit)
     2: (74.0, 10.0),   # Autumn golden hour
     3: (60.0, 25.0),   # Winter overcast (soft)
 }
+# Summer is a day-to-dusk arc across its 24 s hold (frame, azimuth, elevation): midday side key -> warm low dusk
+# sun that hands off smoothly to the Autumn golden hour (all inter-season sun sweeps <= 60 deg, Bezier-eased).
+SUMMER_ARC = [(865, -15.0, 36.0), (1250, -5.0, 30.0), (1440, 30.0, 14.0)]
 
 
 def build_seasonal_world(scene: bpy.types.Scene) -> None:
@@ -76,6 +79,11 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
         mp.location = (-860, y)
         mp.inputs["Rotation"].default_value = (0.0, 0.0, z_rot)
         nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+        if s_idx == 1:
+            # Summer sky rotates with the day-to-dusk sun arc (its sun hot-spot stays behind the lamp direction)
+            for f_k, az_k, _el in SUMMER_ARC:
+                mp.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(-34.2 - az_k))
+                mp.inputs["Rotation"].keyframe_insert("default_value", frame=f_k)
 
         h_raw = hdris.get(hid, {}).get("file")
         h_path = None
@@ -109,6 +117,10 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
         mul.inputs["Factor"].default_value = 1.0
         mul.inputs["B"].default_value = (*tint, 1.0)
         mul.location = (-320, y)
+        if s_idx == 1:
+            for f_k, tint_k in ((865, tint), (1250, (1.08, 0.97, 0.86)), (1440, (1.14, 0.90, 0.72))):
+                mul.inputs["B"].default_value = (*tint_k, 1.0)
+                mul.inputs["B"].keyframe_insert("default_value", frame=f_k)
         nt.links.new(col_out, mul.inputs["A"])
 
         clamp = nt.nodes.new("ShaderNodeVectorMath")
@@ -160,11 +172,14 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
         return 90.0 - el, az + 90.0
 
     sp, su, au, wi = _rot(0), _rot(1), _rot(2), _rot(3)
+    su_mid = (90.0 - SUMMER_ARC[1][2], SUMMER_ARC[1][1] + 90.0)
+    su_dusk = (90.0 - SUMMER_ARC[2][2], SUMMER_ARC[2][1] + 90.0)
     sun_keys = [
         (1,    7.2,  (1.00, 0.86, 0.72), *sp, 2.4),  # Spring: low warm pastel dawn sun from the right-hand bay
         (576,  7.2,  (1.00, 0.86, 0.72), *sp, 2.4),
-        (865,  9.0,  (1.00, 0.93, 0.80), *su, 1.2),  # Summer: crisp high sun breaking from a cumulus edge
-        (1440, 9.0,  (1.00, 0.90, 0.74), *su, 1.2),
+        (865,  9.0,  (1.00, 0.93, 0.80), *su, 1.2),  # Summer midday: crisp sun breaking from a cumulus edge
+        (1250, 8.8,  (1.00, 0.88, 0.70), *su_mid, 1.3),  # late afternoon
+        (1440, 7.6,  (1.00, 0.74, 0.46), *su_dusk, 1.5),  # golden dusk (fireflies + lantern come alive)
         (1729, 8.6,  (1.00, 0.70, 0.40), *au, 1.4),  # Autumn: low golden backlight through valley mist
         (2304, 8.6,  (1.00, 0.70, 0.40), *au, 1.4),
         (2593, 0.55, (0.70, 0.80, 1.00), *wi, 12.0),  # Winter: overcast blue hour (very soft, faint directional cue)

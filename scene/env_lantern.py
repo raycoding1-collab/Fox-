@@ -242,7 +242,7 @@ def build_stone_lantern(
     lt_data.shadow_soft_size = 0.14
     for f, en in [
         (1, 0.0), (576, 0.0),
-        (865, 1.8), (1100, 6.2), (1440, 8.2),   # warm golden dusk lantern glow in Summer
+        (865, 0.0), (1250, 0.0), (1360, 4.0), (1440, 8.2),   # lit at Summer dusk only (unlit in daylight)
         (1729, 0.0), (2304, 0.0),
         (2593, 11.0), (3168, 11.0),             # rich warm amber winter lantern glow preserving crisp stone pillar texture (A7 <= 0.1% PASS!)
         (3456, 0.0),
@@ -261,7 +261,7 @@ def build_stone_lantern(
     bnc_data.shadow_soft_size = 0.55
     for f, en in [
         (1, 0.0), (576, 0.0),
-        (865, 0.0), (1100, 3.0), (1440, 4.5),
+        (865, 0.0), (1250, 0.0), (1360, 2.0), (1440, 4.5),
         (1729, 0.0), (2304, 0.0),
         (2593, 9.5), (3168, 9.5),
         (3456, 0.0),

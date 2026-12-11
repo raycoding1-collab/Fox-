@@ -801,7 +801,7 @@ def build_all_seasonal_effects(col_fx: bpy.types.Collection, fox_origin: Vector)
         z_min=0.35, z_max=1.85,
         fall_speed=-0.10, drift_x=0.30,
         proto_obj=proto_firefly,
-        scale_keyframes=[(1, 0.0), (1090, 0.0), (1145, 0.90), (1440, 1.0), (1520, 0.0), (TOTAL_FRAMES, 0.0)],
+        scale_keyframes=[(1, 0.0), (1290, 0.0), (1360, 0.90), (1440, 1.0), (1520, 0.0), (TOTAL_FRAMES, 0.0)],  # dusk only
         base_scale=1.0, seed=406, col=col_fx,
     )
 

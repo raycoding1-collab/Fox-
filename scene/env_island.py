@@ -557,9 +557,9 @@ def _make_velvet_moss_cushion_proto(collection: bpy.types.Collection) -> bpy.typ
     if "Specular IOR Level" in bsdf.inputs:
         bsdf.inputs["Specular IOR Level"].default_value = 0.14
     if "Sheen Weight" in bsdf.inputs:
-        bsdf.inputs["Sheen Weight"].default_value = 0.35
-        bsdf.inputs["Sheen Roughness"].default_value = 0.72
-        bsdf.inputs["Sheen Tint"].default_value = (0.18, 0.26, 0.12, 1.0)
+        bsdf.inputs["Sheen Weight"].default_value = 0.14
+        bsdf.inputs["Sheen Roughness"].default_value = 0.78
+        bsdf.inputs["Sheen Tint"].default_value = (0.20, 0.24, 0.16, 1.0)
 
     # Fine high-frequency velvety moss-fiber micro-bump
     n_vel = nt.nodes.new("ShaderNodeTexNoise")
@@ -751,8 +751,10 @@ def build_island_grass_tufts(collection: bpy.types.Collection, mat_grass: bpy.ty
         m_pts = []
         rng_m = random.Random(319)
         for ax, ay, spread, count in colony_anchors:
-            for _ in range(max(10, count // 3)):
-                r_loc = abs(rng_m.gauss(0.0, spread * 0.42))
+            # Tightly overlapping cushions merge into continuous moss carpets hugging roots/boulder rims
+            # (v4.0: sparse isolated 30 cm pads read as flat green pancakes on bare rock)
+            for _ in range(max(18, count // 2)):
+                r_loc = abs(rng_m.gauss(0.0, spread * 0.20))
                 ang_loc = rng_m.uniform(0.0, 2.0 * math.pi)
                 x = ax + r_loc * math.cos(ang_loc)
                 y = ay + r_loc * math.sin(ang_loc)

@@ -409,6 +409,37 @@ def _grade_albedo(nt, col_socket, saturation: float, value: float, loc=(-380, 42
     return mix.outputs["Result"]
 
 
+
+def _green_moss(nt, tex_socket, pos_socket, loc=(-380, 180), amount: float = 0.62):
+    """Blend the grey-brown `mossy_rock` scan with a procedural living-moss ramp (A10-auditable ColorRamp + MIX).
+
+    The CC0 scan is mostly bare rock (mean linear ~0.086/0.083/0.063), so on its own "moss" areas read as grey
+    stone; this restores the damp green Kyoto moss of the Gate 1 key frames.
+    """
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.location = (loc[0] - 360, loc[1] - 160)
+    n.inputs["Scale"].default_value = 9.0
+    n.inputs["Detail"].default_value = 8.0
+    n.inputs["Roughness"].default_value = 0.66
+    nt.links.new(pos_socket, n.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.location = (loc[0] - 180, loc[1] - 160)
+    ramp.color_ramp.elements[0].position = 0.30
+    ramp.color_ramp.elements[0].color = (0.026, 0.046, 0.022, 1.0)   # shaded damp moss
+    ramp.color_ramp.elements.new(0.55).color = (0.046, 0.082, 0.026, 1.0)
+    ramp.color_ramp.elements[2].position = 0.80
+    ramp.color_ramp.elements[2].color = (0.078, 0.118, 0.036, 1.0)   # sunlit moss tips
+    nt.links.new(n.outputs["Fac"], ramp.inputs["Fac"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MIX"
+    mix.clamp_factor = True
+    mix.location = loc
+    mix.inputs["Factor"].default_value = amount
+    nt.links.new(tex_socket, mix.inputs["A"])
+    nt.links.new(ramp.outputs["Color"], mix.inputs["B"])
+    return mix.outputs["Result"]
+
 def build_environment_materials() -> dict:
     """Create/upgrade all physically based seasonal environment materials."""
     idx = load_asset_index()
@@ -435,6 +466,7 @@ def build_environment_materials() -> dict:
     # near-neutral, darker weathered grey of Japanese river granite seen in the Gate 1 key frames.
     granite_col = _grade_albedo(nt, granite_col, saturation=0.26, value=0.64)
     moss_col = _bounded_tex_albedo(nt, moss_files.get("Diffuse"), mp.outputs["Vector"], (0.026, 0.068, 0.022), (0.105, 0.190, 0.048), loc=(-620, 180))
+    moss_col = _green_moss(nt, moss_col, mp.outputs["Vector"], loc=(-420, 180))
     humus_col = _bounded_tex_albedo(nt, humus_files.get("Diffuse"), mp.outputs["Vector"], (0.028, 0.032, 0.024), (0.095, 0.105, 0.072), loc=(-620, 560), tint_override=(0.36, 0.42, 0.34))
     snow_col = _bounded_tex_albedo(nt, snow_files.get("Diffuse"), mp.outputs["Vector"], (0.68, 0.74, 0.80), (0.83, 0.85, 0.88), loc=(-620, -40), tint_override=(2.45, 2.52, 2.65))
 
@@ -545,6 +577,7 @@ def build_environment_materials() -> dict:
     g_col = _bounded_tex_albedo(nt_b, granite_files.get("Diffuse"), mp_b.outputs["Vector"], (0.042, 0.046, 0.050), (0.20, 0.21, 0.22), loc=(-540, 320), tint_override=(0.40, 0.44, 0.48))
     g_col = _grade_albedo(nt_b, g_col, saturation=0.24, value=0.60, loc=(-320, 320))
     m_col = _bounded_tex_albedo(nt_b, moss_files.get("Diffuse"), mp_b.outputs["Vector"], (0.026, 0.068, 0.022), (0.095, 0.190, 0.046), loc=(-540, 120))
+    m_col = _green_moss(nt_b, m_col, mp_b.outputs["Vector"], loc=(-340, 120))
     s_col = _bounded_tex_albedo(nt_b, snow_files.get("Diffuse"), mp_b.outputs["Vector"], (0.68, 0.74, 0.80), (0.83, 0.85, 0.88), loc=(-540, -80), tint_override=(2.45, 2.52, 2.65))
     gb = nt_b.nodes.new("ShaderNodeNewGeometry")
     snb = nt_b.nodes.new("ShaderNodeSeparateXYZ")
@@ -758,7 +791,7 @@ def build_environment_materials() -> dict:
 
     bark_files = tex_db.get("sakura_bark", {}).get("files", {})
     bark_tex = _bounded_tex_albedo(nt_tk, bark_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.028, 0.024, 0.022), (0.145, 0.120, 0.105), loc=(-680, 320))
-    bark_tex = _grade_albedo(nt_tk, bark_tex, saturation=0.70, value=0.66, loc=(-480, 320))
+    bark_tex = _grade_albedo(nt_tk, bark_tex, saturation=0.72, value=0.80, loc=(-480, 320))
     sn_col = _bounded_tex_albedo(nt_tk, snow_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.68, 0.74, 0.80), (0.83, 0.86, 0.88), loc=(-680, -40), tint_override=(2.45, 2.52, 2.65))
     root_moss_col = _bounded_tex_albedo(nt_tk, moss_files.get("Diffuse"), mp_tk.outputs["Vector"], (0.026, 0.072, 0.022), (0.105, 0.210, 0.046), loc=(-680, 140))
 
@@ -792,7 +825,7 @@ def build_environment_materials() -> dict:
     fur_ramp.color_ramp.elements[0].position = 0.28
     fur_ramp.color_ramp.elements[0].color = (0.022, 0.021, 0.021, 1.0)
     fur_ramp.color_ramp.elements[1].position = 0.74
-    fur_ramp.color_ramp.elements[1].color = (0.105, 0.094, 0.086, 1.0)
+    fur_ramp.color_ramp.elements[1].color = (0.128, 0.114, 0.104, 1.0)
     nt_tk.links.new(n_furrow.outputs["Fac"], fur_ramp.inputs["Fac"])
 
     mix_bk_detail = _make_mix_color(nt_tk, loc=(-420, 260))
