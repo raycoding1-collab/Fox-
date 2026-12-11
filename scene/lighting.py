@@ -54,12 +54,15 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
     season_specs = [
         (0, "spring", "belfast_sunset_puresky",              1.05, (1.02, 0.99, 1.00), math.radians(-36.4 - SUN_AZ_ELEV[0][0])),
         (1, "summer", "kloofendal_48d_partly_cloudy_puresky", 1.00, (1.06, 1.00, 0.92), math.radians(-34.2 - SUN_AZ_ELEV[1][0])),
-        (2, "autumn", "belfast_sunset_puresky",              0.95, (1.10, 0.94, 0.80), math.radians(-36.4 - SUN_AZ_ELEV[2][0])),
+        (2, "autumn", "belfast_sunset_puresky",              0.70, (1.10, 0.94, 0.80), math.radians(-36.4 - SUN_AZ_ELEV[2][0])),
         (3, "winter", "kloofendal_overcast_puresky",         0.52, (0.38, 0.51, 0.80), math.radians(-29.5 - SUN_AZ_ELEV[3][0])),
     ]
     # Clamp each sky's own sun hot-spot: the explicit Key_Sun_Seasonal lamp is the ONLY direct sun (no double sun,
     # no unbounded sky values) and backlit orbit frames keep the visible sky glow below display clipping (A7).
     sky_clamp = 7.5
+    # Autumn looks straight into its backlit sky: a lower hot-spot clamp keeps the glow behind the canopy below the
+    # A2 isolated-highlight threshold through leaf gaps (and avoids a blown, sparkling crown edge in motion)
+    sky_clamp_by_season = {0: sky_clamp, 1: sky_clamp, 2: 3.2, 3: sky_clamp}
 
     # Exact seasonal keyframe envelope matching SeasonController holds (1..576 Spring, 865..1440 Summer, 1729..2304 Autumn, 2593..3168 Winter)
     season_envelopes = {
@@ -125,7 +128,8 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
 
         clamp = nt.nodes.new("ShaderNodeVectorMath")
         clamp.operation = "MINIMUM"
-        clamp.inputs[1].default_value = (sky_clamp, sky_clamp, sky_clamp)
+        c_s = sky_clamp_by_season[s_idx]
+        clamp.inputs[1].default_value = (c_s, c_s, c_s)
         clamp.location = (-200, y)
         nt.links.new(mul.outputs["Result"], clamp.inputs[0])
 
@@ -287,7 +291,7 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
         # v4.3 near-island densities (far field is ~35% of these via r_in)
         (1,    0.0020), (576,  0.0020),  # Spring luminous pastel dawn lake mist
         (865,  0.0013), (1250, 0.0016), (1440, 0.0026),  # Summer clear midday -> humid golden dusk haze
-        (1729, 0.0052), (2304, 0.0052),  # Autumn valley mist carrying low backlit sun shafts
+        (1729, 0.0027), (2304, 0.0027),  # Autumn valley mist carrying low backlit sun shafts
         (2593, 0.0028), (3168, 0.0028),  # Winter snowy blue-hour haze
         (3456, 0.0020),
     ]:
