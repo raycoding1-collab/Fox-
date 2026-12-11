@@ -261,16 +261,28 @@ def classify_regions(rgb: np.ndarray, co: np.ndarray) -> dict[str, np.ndarray]:
     paws = (zn < 0.44) * (co[:, 1] < -0.05) * np.clip((lum - 0.25) / 0.15, 0, 1)
     zone = np.maximum.reduce([head, ruff, paws])
     fur = np.maximum(colour_fur * zone, tail)
+    gold_raw = np.clip((sat - 0.35) / 0.2, 0, 1) * np.clip((rgb[:, 0] - rgb[:, 2] - 0.04) / 0.08, 0, 1)
+    # Neck ruff / V-chest mane: everything that is not navy lacquer or brass is white fur in the approved design
+    # (projected warm shading and armour-cord bleed otherwise read as brown stains on bare skin)
+    above_collar = np.clip((zn - 0.64) / 0.02, 0, 1)                   # the muna-ita / eri collar stay armour
+    warm = np.clip((rgb[:, 0] - rgb[:, 2] + 0.005) / 0.01, 0, 1)          # navy lacquer / blue cords excluded
+    ruff_fur = ruff * above_collar * warm * np.clip((lum - 0.06) / 0.04, 0, 1) * (1 - gold_raw) * (co[:, 1] < 0.06)
+    fur = np.maximum(fur, ruff_fur)
     gold = np.clip((sat - 0.35) / 0.2, 0, 1) * np.clip((rgb[:, 0] - rgb[:, 2] - 0.04) / 0.08, 0, 1) \
         * np.clip((lum - 0.06) / 0.08, 0, 1) * (1 - head)
     # Urushi lacquer is navy-black (blue >= red); the hitatare/hakama cloth is neutral charcoal
     blueish = np.clip((rgb[:, 2] - rgb[:, 0] + 0.004) / 0.008, 0, 1)
-    lacquer = np.clip((0.055 - lum) / 0.03, 0, 1) * blueish * (1 - gold) * (1 - head) * (1 - tail)
+    # (the hakama legs / knees below the kusazuri are matte cloth, never lacquer)
+    legs = 1 - np.clip((zn - 0.25) / 0.04, 0, 1)
+    lacquer = np.clip((0.055 - lum) / 0.03, 0, 1) * blueish * (1 - gold) * (1 - head) * (1 - tail) * (1 - legs)
     eye = head * np.clip((sat - 0.45) / 0.15, 0, 1) * np.clip((rgb[:, 0] - rgb[:, 1]) / 0.05, 0, 1) \
         * np.clip((rgb[:, 1] - rgb[:, 2]) / 0.03, 0, 1) * np.clip((lum - 0.04) / 0.04, 0, 1)
     nose = head * np.clip((0.03 - lum) / 0.015, 0, 1)
     lacquer = np.maximum(lacquer, nose * 0.8)   # wet nose leather shares the glossy coat channel
-    return {"fur": fur, "gold": gold, "lacquer": lacquer, "eye": eye, "nose": nose, "tail": tail}
+    # White paint bleed on cloth/armour outside the fur zones (projection misregistration at sleeve edges)
+    bleed = colour_fur * (1 - zone) * (1 - tail) * (1 - head)
+    return {"fur": fur, "gold": gold, "lacquer": lacquer, "eye": eye, "nose": nose, "tail": tail,
+            "ruff_fur": ruff_fur, "bleed": bleed}
 
 
 def detect_face_landmarks(co: np.ndarray, masks: dict[str, np.ndarray]) -> dict[str, Vector]:
@@ -372,8 +384,11 @@ def build_fox_v9_body(col: bpy.types.Collection, fox_origin: Vector) -> dict:
     t = masks["tail"][:, None]
     rgb = rgb * (1 - t) + white * t
     zn_v = co[:, 2] / FOX_HEIGHT
-    hf = (masks["fur"] * np.clip((zn_v - 0.66) / 0.03, 0, 1))[:, None]
+    hf = np.maximum(masks["fur"] * np.clip((zn_v - 0.66) / 0.03, 0, 1), masks["ruff_fur"])[:, None]
     rgb = rgb * (1 - hf) + white * hf
+    cloth = np.array([0.045, 0.046, 0.050])
+    bl = masks["bleed"][:, None]
+    rgb = rgb * (1 - bl) + cloth * bl
     landmarks = detect_face_landmarks(co, masks)
     print(f"[FoxV9] landmarks: { {k: tuple(round(c, 3) for c in v) for k, v in landmarks.items()} }")
 

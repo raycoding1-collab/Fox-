@@ -1,11 +1,12 @@
 # Production Progress Log
 
 ## Next action
-**Environment v4.3c + Hero Fox v9 (`9476ee8`) evidence is rendering on CI: `gate3_lookdev` (4K, 48 spp), `gate2_seasons` (1080p, 64 spp), `gate2_orbit` (144 frames) — all built with `fox_base_tag=assets-fox-base-v2-std`. Owner instruction: no final render until every gate genuinely passes.**
-1. When the runs finish: stage -> package Gate 2 (Iter 7) and Gate 3 (v9 Iter 1) -> Layer B -> fresh isolated critics (critic packets exclude builder notes and prior reviews).
-2. Hero Fox v9 known gaps to watch: armour macro detail is limited by the 864 px concept projection (procedural lame/weave relief added); iris colour fairly flat; small residual cheek ribbon.
-3. Owner (2026-12-11): accepts the Hunyuan3D-2mini-generated base mesh; no HF_TOKEN needed — priority is the finished film.
-4. Gate 5: full-rate transition A5 already PASSES (0 spikes, v4.2); re-run `gate5_transitions_full` on the final environment, then the critic. Gate 6: `cam_film_main` ready.
+**Hero Fox v9 now performs (`scene/fox_v9_motion.py`: breathing, blinks, ear flicks, tail twitches, head turns) and the film render path (`render.yml`) uses v9 with motion blur. Evidence `9476ee8` finished: Gate 2 seasons/orbit + Gate 3 lookdev packaged (A1/A7/scene checks PASS; Gate 3 A2 EXR 0 spots; Gate 2 A2 EXR 100 spots: 90 = sky through backlit autumn leaf gaps).**
+1. Layer B on Gate 3 found look defects (glossy hakama, white paint bleed on sleeves, brown stains on the neck ruff) -> fixed in `classify_regions`; re-run `gate3_lookdev` on the fixed build, then the fresh isolated Gate 3 critic.
+2. Full-length 960x540 film preview: `render.yml` round 1 (20 jobs x 173 frames, 14 spp + OIDN, `cam_film_main`, motion blur, `qa_enforce=false`, chunks `film-preview-540p-chunks`) -> auto-chained `assemble.yml` (dry_run) -> draft release `film-preview-540p`.
+3. Gate 2 Iter 7: verify the autumn EXR spots against a 4x-sample reference (persisting = physical sky through leaves), then the fresh isolated critic.
+4. Gate 4 / Gate 5 evidence on the final build, critics; Gate 6 benchmark (`bench.yml`) + render-time projection; Gate 7 production.
+5. Owner (2026-12-11): accepts the Hunyuan3D-2mini-generated base mesh; no HF_TOKEN needed — priority is the finished film.
 
 Chronological log of completed tasks, commits, and gate outcomes.
 
