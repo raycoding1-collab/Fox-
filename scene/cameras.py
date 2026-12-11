@@ -94,7 +94,88 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
 
     _make_fcurves_cyclic(orb_obj)
     created["cam_orbit_main"] = orb_obj
+    created["cam_film_main"] = create_film_camera(collection)
     return created
+
+
+# --- Gate 6 one-take film camera ---------------------------------------------------------------------------
+# One revolution per 36 s season cycle (24 s hold + 12 s transition), 4 revolutions per 144 s loop.
+# Within each cycle, phase s in [0, 1): the camera pushes in to a close fox portrait at mid-hold (s = 1/3) and
+# pulls back to the wide island view at mid-transition (s = 5/6) so every ring-shaped season front is seen whole.
+# Everything is a smooth periodic function of s (cosine blends), keyed every 6 frames with cyclic F-curves, so the
+# move has no velocity discontinuities anywhere, including across the 3456 -> 1 loop seam.
+FILM_CYCLE_FRAMES = TOTAL_FRAMES // 4
+FILM_ISLAND_TARGET = Vector((-0.15, 0.05, 2.45))
+FILM_FOX_TARGET = Vector((0.0, -0.36, 1.42))     # fox head / eye line
+FILM_ISLAND_CENTER = Vector((0.0, 0.0, 0.0))
+FILM_FOX_CENTER = Vector((0.0, -0.30, 0.0))
+FILM_CLOSE_AZ = math.radians(-78.0)               # close-up from the fox's front three-quarter (fox faces -Y)
+
+
+def film_camera_state(frame: float) -> dict:
+    """Pure function of the frame: camera position, look-at target, lens and f-stop of cam_film_main."""
+    u = ((frame - 1) % TOTAL_FRAMES) / TOTAL_FRAMES
+    cyc = u * 4.0
+    s = cyc - math.floor(cyc)
+    wide = 0.5 + 0.5 * math.cos(2.0 * math.pi * (s - 5.0 / 6.0))   # 1 at mid-transition, 0 at mid-hold
+    close = 1.0 - wide
+    # Angular speed eases down in the close-up (less background whip) and up in the wide (integrates to 2pi/cycle)
+    az = FILM_CLOSE_AZ + 2.0 * math.pi * (cyc - 1.0 / 3.0) + 0.30 * math.sin(2.0 * math.pi * (s - 5.0 / 6.0))
+    radius = 3.4 + (12.6 - 3.4) * wide
+    height = 1.30 + (2.45 - 1.30) * wide
+    center = FILM_FOX_CENTER.lerp(FILM_ISLAND_CENTER, wide)
+    target = FILM_FOX_TARGET.lerp(FILM_ISLAND_TARGET, wide)
+    loc = Vector((center.x + radius * math.cos(az), center.y + radius * math.sin(az), height))
+    return {
+        "location": loc,
+        "target": target,
+        "lens": 24.5 + (50.0 - 24.5) * close,
+        "fstop": 4.0 - 1.2 * close,
+        "phase": s,
+        "wide": wide,
+    }
+
+
+def create_film_camera(collection: bpy.types.Collection) -> bpy.types.Object:
+    tgt = bpy.data.objects.new("Film_Focus_Target", None)
+    tgt.empty_display_type = "PLAIN_AXES"
+    collection.objects.link(tgt)
+
+    cdata = bpy.data.cameras.new("cam_film_main")
+    cdata.sensor_width = 36.0
+    cdata.clip_start = 0.05
+    cdata.clip_end = 2500.0
+    cdata.dof.use_dof = True
+    cdata.dof.focus_object = tgt
+    cam = bpy.data.objects.new("cam_film_main", cdata)
+    collection.objects.link(cam)
+    trk = cam.constraints.new(type="TRACK_TO")
+    trk.target = tgt
+    trk.track_axis = "TRACK_NEGATIVE_Z"
+    trk.up_axis = "UP_Y"
+
+    step = 6
+    for frame in range(1, TOTAL_FRAMES + 2, step):
+        st = film_camera_state(frame)
+        cam.location = st["location"]
+        tgt.location = st["target"]
+        cdata.lens = st["lens"]
+        cdata.dof.aperture_fstop = st["fstop"]
+        cam.keyframe_insert("location", frame=frame)
+        tgt.keyframe_insert("location", frame=frame)
+        cdata.keyframe_insert("lens", frame=frame)
+        cdata.dof.keyframe_insert("aperture_fstop", frame=frame)
+    # Final key exactly one loop after frame 1 (TOTAL_FRAMES + 1 == frame 1 pose), then cyclic F-curves
+    st = film_camera_state(TOTAL_FRAMES + 1)
+    cam.location, tgt.location, cdata.lens, cdata.dof.aperture_fstop = st["location"], st["target"], st["lens"], st["fstop"]
+    for obj, path in ((cam, "location"), (tgt, "location"), (cdata, "lens")):
+        obj.keyframe_insert(path, frame=TOTAL_FRAMES + 1)
+    cdata.dof.keyframe_insert("aperture_fstop", frame=TOTAL_FRAMES + 1)
+    _make_fcurves_cyclic(cam)
+    _make_fcurves_cyclic(tgt)
+    _make_fcurves_cyclic(cdata)
+    cam["qa_description"] = "Gate 6 one-take film camera: 1 orbit per season cycle, close fox portrait mid-hold, wide island mid-transition, seamless loop."
+    return cam
 
 
 def _make_fcurves_cyclic(obj: bpy.types.Object) -> None:

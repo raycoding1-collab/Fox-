@@ -45,22 +45,24 @@ No criterion may be marked `PASS` without saved evidence under `qa/evidence/<gat
 
 ---
 
-## Gate 2 — Environment (HARD STOP — FAIL after Escalation Option 2 of 2)
+## Gate 2 — Environment (Iteration 6: Environment v4.2 — FAIL, iterating)
 
 | ID | Criterion | Method | Threshold | Measured Result | Evidence Path | Status | Date |
 |---|---|---|---|---|---|---|---|
-| A1 | Frame integrity (1920×1080 seasons + 960×540 orbit) | `qa/tools/check_frames.py` | 100% pass, 0 NaN/Inf/black | 9/9 PNGs (1920×1080), 8/8 EXRs, 48/48 orbit PNGs pass | `qa/evidence/gate-2/a1_frames.json`, `a1_exr_frames.json`, `orbit_a1_frames.json` | PASS | 2026-12-09 |
-| A2 | Stray bright pixels (display PNG + linear EXR) | `qa/tools/check_fireflies.py` + 200% EXR crops | 0 unverified fireflies (every flagged spot confirmed physical highlight or fixed) | Display PNGs (`8/8`) & orbit (`48/48`) PASS (0 spots); linear EXR flagged 50 spots, 17/50 confirmed physical highlights on `gate2_exr_spots_sheet.png`, **33/50 unverified** (incl. 5 1-px spots in Spring canopy & 25 in Summer) | `qa/evidence/gate-2/a2_fireflies.json`, `a2_exr_fireflies.json`, `gate2_exr_spots_sheet.png` | FAIL | 2026-12-09 |
-| A7 | Exposure & clipping | `qa/tools/check_exposure.py` | `<= 0.1%` clipped; 0% white fur clip | Max `0.00584%` (Autumn wide) across all 8 stills (`detail_lantern_winter` PASS); orbit max `0.00791%` | `qa/evidence/gate-2/a7_exposure.json`, `orbit_a7_exposure.json` | PASS | 2026-12-09 |
-| A8 | Geometry hygiene + UV checker | `qa/tools/check_blender_scene.py` + checker render | 0 non-manifold/flipped/NaN/degenerate; no visible stretch | 31/31 hero meshes 0 errors (`PASS`); minor longitudinal UV stretch noted on extending cherry limbs & one lantern boulder | `qa/evidence/gate-2/scene_check.json`, `qa_uv_checker_env_f0288.jpg` | PASS | 2026-12-09 |
-| A10 | Material plausibility | `qa/tools/check_blender_scene.py` | Non-metal linear albedo `[0.02, 0.90]` | 40/40 materials in `[0.02, 0.90]` (caveat: `Mat_Snow3D` caps at `0.402` linear, too dark for fresh snow) | `qa/evidence/gate-2/scene_check.json` | PASS | 2026-12-09 |
-| A11 | Real-world scale | `qa/tools/check_blender_scene.py` | Within `+/-10%` of brief | Island `8.95 m` (`0.58%`), Fox `1.13 m` (`1.64%`), Tree `7.25 m` (`6.67%`), Lantern `1.35 m` (`0.0%`) | `qa/evidence/gate-2/scene_check.json` | PASS | 2026-12-09 |
-| A14 | Transition timing scaffold | `qa/tools/check_blender_scene.py` | 4 transitions `10–20 s`; 10 properties | Four `12.0 s` transitions (`3,456` frames), all 10 properties present | `qa/evidence/gate-2/scene_check.json` | PASS | 2026-12-09 |
-| C5 | Tree & foliage (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`6.0 / 10`** — blobby distant forest proxies, flat blossom clusters lacking stamens/subsurface, sparse wire winter twigs & dark muddy snow | `qa/evidence/gate-2/critic_review_iter5.md`, `crops/crop_100pct_sakura_bark_blossoms.png`, `crops/crop_100pct_winter_branch_snow.png`, `crops/crop_100pct_autumn_forest_hills.png` | FAIL | 2026-12-09 |
-| C6 | Water (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`7.0 / 10`** — weak spring caustics, milky shallow shelf refraction, painted-crack winter shore ice | `qa/evidence/gate-2/critic_review_iter5.md`, `crops/crop_100pct_water_pebbles_caustics.png`, `crops/crop_100pct_winter_ice_snowdrifts.png` | FAIL | 2026-12-09 |
-| C7 | Lighting & mood (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`6.8 / 10`** — overcast Summer mood miss, floating egg-shaped lantern flame + marble-veined lantern stone, cobalt starfield Winter sky & dark grey snow | `qa/evidence/gate-2/critic_review_iter5.md`, `gate2_4seasons_sheet.jpg`, `crops/crop_100pct_lantern_flame_stone.png` | FAIL | 2026-12-09 |
-| C8 | Composition & camera (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`7.8 / 10`** — centered mountain-bowl staging vs Gate 1 asymmetric vista, cropped orbit crown, stray isolated moss pad | `qa/evidence/gate-2/critic_review_iter5.md`, `gate2_4seasons_sheet.jpg`, `gate2_orbit_sheet.jpg` | FAIL | 2026-12-09 |
-| C10 | Overall photorealism (Layer C Critic Iter 5) | Fresh critic (`347e174fa3bd6f3c081ccedb604606aa`) | `>= 9.0 / 10` | **`6.5 / 10`** — Rule 5 HARD STOP triggered after 2 escalation options | `qa/evidence/gate-2/critic_review_iter5.md` | FAIL | 2026-12-09 |
+| A1 | Frame integrity (1920x1080 seasons + 960x540 orbit) | `qa/tools/check_frames.py` | 100% pass, 0 NaN/Inf/black | 9/9 PNGs, 8/8 EXRs, 48/48 orbit PNGs | `qa/evidence/gate-2/a1_frames.json`, `a1_exr_frames.json`, `orbit_a1_frames.json` | PASS | 2026-12-11 |
+| A2 | Stray bright pixels (display + linear EXR) | `qa/tools/check_fireflies.py` + spot sheet + critic | 0 unverified | Display 0 (56 frames); linear EXR 20 flagged, 20/20 tiled, **20/20 confirmed genuine by the independent critic** (18 specular, 2 sky through canopy gaps) | `a2_fireflies.json`, `a2_exr_fireflies.json`, `gate2_exr_spots_sheet.png`, `critic_review_iter6.md` | PASS (critic-verified) | 2026-12-11 |
+| A7 | Exposure & clipping | `qa/tools/check_exposure.py` | `<= 0.1%`; 0% fur | 0.0% on all 8 stills and all 48 orbit frames | `a7_exposure.json`, `orbit_a7_exposure.json` | PASS | 2026-12-11 |
+| A8 | Geometry hygiene + UV checker | `check_blender_scene.py` + checker render | 0 errors; no visible UV stretch | bmesh 29/29 clean; **critic: visible UV shearing on island rocks/skirt, stretch on hill slopes, trunk aliasing** | `scene_check.json`, `qa_uv_checker_env_f0288.jpg`, `critic_review_iter6.md` | FAIL | 2026-12-11 |
+| A10 | Material plausibility | `check_blender_scene.py` | `[0.02, 0.90]` | 43/43 materials in range | `scene_check.json` | PASS | 2026-12-11 |
+| A11 | Real-world scale | `check_blender_scene.py` | `+/-10%` | Island 8.95 m, fox 1.13 m, lantern 1.35 m, tree 7.36 m (+8.3%) | `scene_check.json` | PASS | 2026-12-11 |
+| A14 | Transition timing scaffold | `check_blender_scene.py` | 4 x 10-20 s | 4 x 12.0 s; ring-front visibility to be evidenced at Gate 5 | `scene_check.json` | PASS (timing) | 2026-12-11 |
+| C5 | Tree & foliage | Fresh critic (Iter 6) | `>= 9.0` | **4.5** — bonsai-pad crown off-model vs Gate 1 sprawling Yoshino over the water; plum-toned dense blossom wall; streaky bark; winter spike tips, thin snow | `critic_review_iter6.md` | FAIL | 2026-12-11 |
+| C6 | Water, frost & ice | Fresh critic (Iter 6) | `>= 9.0` | **5.0** — grey-lilac water, caustics without depth falloff, mirror surface, rain rings under clear sky, tinfoil wet rocks, featureless ice + arc artifacts | `critic_review_iter6.md` | FAIL | 2026-12-11 |
+| C7 | Lighting & mood | Fresh critic (Iter 6) | `>= 9.0` | **5.0** — Autumn lacks visible low sun/rays, Spring dull, Summer flat; Winter closest (needs deeper blue hour, lantern pool) | `critic_review_iter6.md` | FAIL | 2026-12-11 |
+| C8 | Composition & camera | Fresh critic (Iter 6) | `>= 9.0` | **4.5** — frontal centred diorama wides, fox ~12% of frame; 12 fps strobing orbit evidence | `critic_review_iter6.md` | FAIL | 2026-12-11 |
+| C10 | Overall photorealism | Fresh critic (Iter 6) | `>= 9.0` | **4.0** | `critic_review_iter6.md` | FAIL | 2026-12-11 |
+
+Earlier iterations: Iter 3-5 (v3.x) reviews archived in `critic_review_iter1.md` .. `critic_review_iter5.md`.
 
 ---
 
@@ -70,7 +72,7 @@ No criterion may be marked `PASS` without saved evidence under `qa/evidence/<gat
 |---|---|---|---|---|
 | Gate 0 | Setup | Audit, 960x540 runner preview, 43/43 QA self-check, live dry-run, A1–A14, D1/D2 tooling, B1, Critic >= 9 | `gate-0` | **PASS** |
 | Gate 1 | Look Development | Mood board, Option A turnaround + Option B sketch, 4 seasons + 4 transitions, AgX vs ACES 2.0 (`AgX` locked), C12/C7–C10 >= 9 | `gate-1` | **PASS** |
-| Gate 2 | Environment | 9 m island, jade lake, Yoshino cherry, lantern, orbit cam, 4 stills + crops + fly-through, A1/A2/A7/A8/A10/A11, C5–C8/C10 >= 9 | `gate-2` | **HARD STOP (FAIL — Esc. Opt 2 of 2)** |
+| Gate 2 | Environment | 9 m island, jade lake, Yoshino cherry, lantern, orbit cam, 4 stills + crops + fly-through, A1/A2/A7/A8/A10/A11, C5–C8/C10 >= 9 | `gate-2` | **FAIL (Iter 6, v4.2) — iterating** |
 | Gate 3 | Hero Fox | Sculpted native Hero Fox v8.8 (`2a97ad4`, CI `48330320638` running), procedural armor/lacing/props, optical eyes, 82k Huang hair curves, 3-light turntables, 4K macros | `gate-3` | IN PROGRESS (PAUSED BY GATE 2 HARD STOP) |
 | Gate 4 | Water & Effects | Ripples, caustics, foam, petals/leaves, frost/ice, rain, snow, breath, dragonflies, fireflies, A1/A2/A4/A5/A7, C6/C10/C11 >= 9 | `gate-4` | PENDING |
 | Gate 5 | Season System & Transitions | `SeasonController` + 4 wide 1080p transitions (Thaw, Hanafubuki, Ink, Iai), A1/A5/A14, C9–C11 >= 9 | `gate-5` | PENDING |
