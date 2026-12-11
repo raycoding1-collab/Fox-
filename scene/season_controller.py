@@ -38,6 +38,13 @@ TRANSITION_CENTERS = {
 }
 
 
+# Ring-front radius sweep (metres). The sweep starts at a NEGATIVE radius so that on the first transition frame
+# every ring-masked shader/Geometry-Nodes element (soft edge <= +/-0.8 m plus +/-0.45 m noise) is still fully
+# outside the ring: front_active can switch on without a single-frame partial pop near the trigger point.
+FRONT_RADIUS_START = -1.6
+FRONT_RADIUS_END = 18.0
+
+
 def _smoothstep(t: float) -> float:
     t = max(0.0, min(1.0, t))
     return t * t * (3.0 - 2.0 * t)
@@ -54,12 +61,13 @@ def evaluate_season_state(frame: int) -> dict:
 
     if s_from == s_to:
         progress = 0.0
-        front_radius = 0.0
+        front_radius = FRONT_RADIUS_START
         center = (0.0, 0.0, 0.0)
     else:
         raw_t = (f - start_f) / max(1, (end_f - start_f))
         progress = _smoothstep(raw_t)
-        front_radius = 18.0 * progress  # Sweeps across 9 m island + surrounding shelf
+        # Sweeps from just outside the trigger point across the 9 m island + surrounding shelf
+        front_radius = FRONT_RADIUS_START + (FRONT_RADIUS_END - FRONT_RADIUS_START) * progress
         center = TRANSITION_CENTERS[seg_name]
 
     p0 = SEASON_PROFILES[s_from]
@@ -103,7 +111,10 @@ def evaluate_visual_channels(frame: int) -> dict[str, float]:
     # Smooth global progress for fallback channels
     v_from = SEASON_VISUALS[s_from]
     v_to = SEASON_VISUALS[s_to]
-    prog = min(1.0, st["FrontRadius"] / 18.0) if in_trans else 0.0
+    prog = (
+        (st["FrontRadius"] - FRONT_RADIUS_START) / (FRONT_RADIUS_END - FRONT_RADIUS_START) if in_trans else 0.0
+    )
+    prog = max(0.0, min(1.0, prog))
 
     def lerp(i: int) -> float:
         return v_from[i] + (v_to[i] - v_from[i]) * prog
@@ -122,7 +133,7 @@ def evaluate_visual_channels(frame: int) -> dict[str, float]:
         "front_active": 1.0 if in_trans else 0.0,
         "front_origin_x": float(st["FrontCenter"][0]),
         "front_origin_y": float(st["FrontCenter"][1]),
-        "front_radius": float(st["FrontRadius"]) if in_trans else 0.0,
+        "front_radius": float(st["FrontRadius"]) if in_trans else FRONT_RADIUS_START,
         "from_blossom": float(v_from[0]),
         "to_blossom": float(v_to[0]),
         "from_leaf": float(v_from[1]),

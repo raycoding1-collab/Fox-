@@ -13,6 +13,16 @@ from pathlib import Path
 import bpy
 from scene.materials import load_asset_index, _load_image
 
+# Per-season key sun direction in WORLD space: (azimuth_deg measured CCW from +X, elevation_deg).
+# Chosen for the Gate 1 compositions (qa_wide looks toward azimuth ~100 deg): Spring/Summer suns sit just right of
+# frame for warm side-back light and luminous translucent canopy; Autumn backlights from inside the right third.
+SUN_AZ_ELEV = {
+    0: (45.0, 13.0),   # Spring dawn
+    1: (10.0, 36.0),   # Summer: side key from camera-right (fox & trunk lit; small sweeps to Spring/Autumn)
+    2: (74.0, 10.0),   # Autumn golden hour
+    3: (60.0, 25.0),   # Winter overcast (soft)
+}
+
 
 def build_seasonal_world(scene: bpy.types.Scene) -> None:
     """Build 4-season HDRI world shader with explicit keyframed cross-fades across the 3,456-frame loop."""
@@ -28,17 +38,25 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
     out.location = (920, 0)
 
     # (season_idx, name, hdri_id, peak_strength, tint_rgb, z_rot_rad)
-    # Distinct feature-film seasonal lighting moods matching Gate 1 approved keys:
-    #   Spring: luminous sunlit misty pastel morning sky (kloofendal_misty_morning_puresky)
-    #   Summer: dramatic golden storm-break dusk clouds aligned over right-hand vista (belfast_sunset_puresky) + crepuscular sunbreak!
-    #   Autumn: cool slate-blue upper sky contrast vs blazing low golden backlighting sun
-    #   Winter: dramatic overcast snowy blue-hour twilight clouds (kloofendal_overcast_puresky — ZERO flat cobalt starfield!)
+    # Each HDRI is rotated so the bright sun region of its sky sits at EXACTLY the same azimuth as the seasonal
+    # Key_Sun_Seasonal lamp (see SUN_AZ_ELEV below) -> one physically consistent sun per season (cast shadows point away
+    # from the brightest sky). Rotation = (azimuth of the HDRI sun in texture space) - (target world azimuth).
+    # Texture-space sun azimuths were measured from the CC0 EXRs (equirect peak luminance, Blender convention
+    # u = 0.5 - atan2(y, x) / 2pi): belfast_sunset_puresky -36.4 deg (elev 2.6),
+    # kloofendal_48d_partly_cloudy_puresky -34.2 deg (elev 48.0), kloofendal_overcast_puresky -29.5 deg (elev 23.0).
+    #   Spring: soft pastel dawn sky, low warm sun breaking over the right-hand bay (belfast_sunset_puresky)
+    #   Summer: luminous cumulus sky with the sun breaking from behind a cloud edge (kloofendal_48d_partly_cloudy_puresky)
+    #   Autumn: low golden backlight raking across the bay through valley mist (belfast_sunset_puresky, warmer)
+    #   Winter: overcast snowy blue-hour twilight (kloofendal_overcast_puresky, cold tint, no hard sun)
     season_specs = [
-        (0, "spring", "kloofendal_misty_morning_puresky", 1.12, (1.10, 1.03, 0.96), math.radians(125)),
-        (1, "summer", "belfast_sunset_puresky",           1.15, (1.12, 0.96, 0.80), math.radians(95)),
-        (2, "autumn", "belfast_sunset_puresky",           0.76, (0.86, 0.94, 1.14), math.radians(62)),
-        (3, "winter", "kloofendal_overcast_puresky",      0.72, (0.20, 0.34, 0.62), math.radians(-42)),
+        (0, "spring", "belfast_sunset_puresky",              1.05, (1.02, 0.99, 1.00), math.radians(-36.4 - SUN_AZ_ELEV[0][0])),
+        (1, "summer", "kloofendal_48d_partly_cloudy_puresky", 1.00, (1.06, 1.00, 0.92), math.radians(-34.2 - SUN_AZ_ELEV[1][0])),
+        (2, "autumn", "belfast_sunset_puresky",              0.95, (1.10, 0.94, 0.80), math.radians(-36.4 - SUN_AZ_ELEV[2][0])),
+        (3, "winter", "kloofendal_overcast_puresky",         0.70, (0.40, 0.53, 0.80), math.radians(-29.5 - SUN_AZ_ELEV[3][0])),
     ]
+    # Clamp each sky's own sun hot-spot: the explicit Key_Sun_Seasonal lamp is the ONLY direct sun (no double sun,
+    # no unbounded sky values) and backlit orbit frames keep the visible sky glow below display clipping (A7).
+    sky_clamp = 7.5
 
     # Exact seasonal keyframe envelope matching SeasonController holds (1..576 Spring, 865..1440 Summer, 1729..2304 Autumn, 2593..3168 Winter)
     season_envelopes = {
@@ -93,9 +111,15 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
         mul.location = (-320, y)
         nt.links.new(col_out, mul.inputs["A"])
 
+        clamp = nt.nodes.new("ShaderNodeVectorMath")
+        clamp.operation = "MINIMUM"
+        clamp.inputs[1].default_value = (sky_clamp, sky_clamp, sky_clamp)
+        clamp.location = (-200, y)
+        nt.links.new(mul.outputs["Result"], clamp.inputs[0])
+
         bg = nt.nodes.new("ShaderNodeBackground")
         bg.location = (-80, y)
-        nt.links.new(mul.outputs["Result"], bg.inputs["Color"])
+        nt.links.new(clamp.outputs["Vector"], bg.inputs["Color"])
 
         for frame, weight in season_envelopes[s_idx]:
             bg.inputs["Strength"].default_value = peak_str * weight
@@ -130,18 +154,22 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     collection.objects.link(sun_obj)
     sun_obj.location = (0.0, 0.0, 25.0)
 
-    # (frame, energy, color_rgb, rot_x_deg, rot_z_deg, angle_deg)
+    # (frame, energy, color_rgb, rot_x_deg, rot_z_deg, angle_deg); rot_x = 90 - elevation, rot_z = azimuth + 90
+    def _rot(season: int) -> tuple[float, float]:
+        az, el = SUN_AZ_ELEV[season]
+        return 90.0 - el, az + 90.0
+
+    sp, su, au, wi = _rot(0), _rot(1), _rot(2), _rot(3)
     sun_keys = [
-        (1,    10.5, (1.00, 0.93, 0.82), 74.0,  -54.0, 2.2),  # Spring radiant warm pastel morning sun sculpting blossoms, fox & caustics!
-        (576,  10.5, (1.00, 0.93, 0.82), 74.0,  -54.0, 2.2),
-        (865,  11.5, (1.00, 0.95, 0.84), 52.0,  -68.0, 1.5),  # Summer crisp sun -> blazing golden storm-break dusk
-        (1152, 14.8, (1.00, 0.78, 0.42), 74.0,  -50.0, 1.5),  # Dramatic golden storm-break sunbeam carving crepuscular valley rays!
-        (1440, 10.5, (1.00, 0.70, 0.34), 77.0,  -44.0, 1.7),
-        (1729, 15.8, (1.00, 0.68, 0.28), 78.0,  -42.0, 1.5),  # Autumn 3/4 golden backlighting kissing fox, crimson canopy & mist god rays!
-        (2304, 15.8, (1.00, 0.68, 0.28), 78.0,  -42.0, 1.5),
-        (2593,  2.65,(0.74, 0.86, 1.00), 63.0,  -58.0, 6.0),  # Winter crisp blue-hour moonlight rimming fresh white snowdrifts & branch snow!
-        (3168,  2.65,(0.74, 0.86, 1.00), 63.0,  -58.0, 6.0),
-        (3456, 10.5, (1.00, 0.93, 0.82), 74.0,  -54.0, 2.2),  # Seamless loop back to Spring
+        (1,    7.2,  (1.00, 0.86, 0.72), *sp, 2.4),  # Spring: low warm pastel dawn sun from the right-hand bay
+        (576,  7.2,  (1.00, 0.86, 0.72), *sp, 2.4),
+        (865,  9.0,  (1.00, 0.93, 0.80), *su, 1.2),  # Summer: crisp high sun breaking from a cumulus edge
+        (1440, 9.0,  (1.00, 0.90, 0.74), *su, 1.2),
+        (1729, 8.6,  (1.00, 0.70, 0.40), *au, 1.4),  # Autumn: low golden backlight through valley mist
+        (2304, 8.6,  (1.00, 0.70, 0.40), *au, 1.4),
+        (2593, 0.55, (0.70, 0.80, 1.00), *wi, 12.0),  # Winter: overcast blue hour (very soft, faint directional cue)
+        (3168, 0.55, (0.70, 0.80, 1.00), *wi, 12.0),
+        (3456, 7.2,  (1.00, 0.86, 0.72), *sp, 2.4),  # Seamless loop back to Spring
     ]
     for f, energy, col, rx, rz, ang in sun_keys:
         sun_data.energy = energy
@@ -238,11 +266,13 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     m_dens = nt.nodes.new("ShaderNodeValue")
     # Calibrated for 1 km alpine valley scale (creates silky multi-range mountain separation + golden Autumn god rays without milky wash!)
     for f, dens in [
-        (1,    0.0024), (576,  0.0024),  # Spring luminous pastel morning valley mist
-        (865,  0.0014), (1152, 0.0028), (1440, 0.0030),  # Summer golden storm-break crepuscular god rays!
-        (1729, 0.0038), (2304, 0.0038),  # Autumn golden crepuscular mist catching blazing low sun shafts!
-        (2593, 0.0020), (3168, 0.0020),  # Winter soft snowy blue-hour alpine haze
-        (3456, 0.0024),
+        # v4.1: ~2.3x thinner than v4.0 so the forested near headland and the far ranges stay legible (Gate 1 depth)
+        # while the low lake-surface layer (z < 18 m) still carries soft morning mist and autumn god rays.
+        (1,    0.00105), (576,  0.00105),  # Spring luminous pastel dawn mist
+        (865,  0.00070), (1440, 0.00085),  # Summer clear air, light haze building toward evening
+        (1729, 0.00165), (2304, 0.00165),  # Autumn golden valley mist catching low backlight shafts
+        (2593, 0.00110), (3168, 0.00110),  # Winter snowy blue-hour haze
+        (3456, 0.00105),
     ]:
         m_dens.outputs[0].default_value = dens
         m_dens.outputs[0].keyframe_insert("default_value", frame=f)

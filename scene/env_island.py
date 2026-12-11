@@ -1545,11 +1545,17 @@ def _mountain_surface_z(x: float, y: float, r: float, ang: float, r_inner: float
         return -5.0
 
     def _ridged(sx: float, sy: float, scale: float, seed_z: float) -> float:
-        n1 = 1.0 - abs(noise.noise(Vector((sx * scale, sy * scale, seed_z))))
-        n2 = 1.0 - abs(noise.noise(Vector((sx * scale * 2.2 + 4.1, sy * scale * 2.2 - 3.7, seed_z + 1.3))))
-        n3 = 1.0 - abs(noise.noise(Vector((sx * scale * 4.8 - 1.9, sy * scale * 4.8 + 2.4, seed_z + 2.7))))
-        n4 = 1.0 - abs(noise.noise(Vector((sx * scale * 10.5 + 7.2, sy * scale * 10.5 - 5.8, seed_z + 4.1))))
-        return (n1 ** 2.0) * 0.52 + (n2 ** 1.85) * 0.27 + (n3 ** 1.75) * 0.14 + (n4 ** 1.6) * 0.07
+        # Weathered, densely forested Japanese lake-district hills: broad rounded massifs (smooth fBm) carrying only
+        # softened ridge spurs (ridged^1.3 at reduced weight) -> no knife-edge alpine crests or faceted cut-paper ridgelines.
+        def _soft(n: float) -> float:
+            return 0.5 + 0.5 * n
+        r1 = noise.noise(Vector((sx * scale, sy * scale, seed_z)))
+        r2 = noise.noise(Vector((sx * scale * 2.2 + 4.1, sy * scale * 2.2 - 3.7, seed_z + 1.3)))
+        r3 = noise.noise(Vector((sx * scale * 4.8 - 1.9, sy * scale * 4.8 + 2.4, seed_z + 2.7)))
+        r4 = noise.noise(Vector((sx * scale * 10.5 + 7.2, sy * scale * 10.5 - 5.8, seed_z + 4.1)))
+        smooth = _soft(r1) * 0.56 + _soft(r2) * 0.26 + _soft(r3) * 0.12 + _soft(r4) * 0.06
+        ridged = ((1.0 - abs(r1)) ** 1.3) * 0.55 + ((1.0 - abs(r2)) ** 1.3) * 0.28 + ((1.0 - abs(r3)) ** 1.25) * 0.17
+        return 0.62 * smooth + 0.38 * ridged
 
     # Wide asymmetric open alpine lake bay sweeping past the right side of the island (ang ~ 45..112 deg -> camera right!)
     # Near-shore range h1 drops beneath the lake across the bay, revealing misty mid-range & far alpine peaks!
@@ -1584,8 +1590,9 @@ def _mountain_surface_z(x: float, y: float, r: float, ang: float, r_inner: float
 def build_distant_mountains(collection: bpy.types.Collection, mat_mountains: bpy.types.Material) -> bpy.types.Object:
     """Build smooth high-resolution 320x112 3-range asymmetric Japanese alpine mountain vista with uniform world UVs."""
     bm = bmesh.new()
-    segs = 320
-    n_rad = 112
+    # ~3x denser than v4.0 (320x112) so far-range ridgelines (r ~ 935 m) stay smooth at 4K/8K (~6 m vertex spacing).
+    segs = 960
+    n_rad = 224
     r_inner = 225.0
     r_outer = 1140.0
 

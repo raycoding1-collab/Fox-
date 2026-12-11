@@ -76,11 +76,14 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
     trk.up_axis = "UP_Y"
 
     # Frame-pure periodic orbital trajectory (starting at front-3/4 angle -68 deg, sweeping 360 deg cleanly with 100% uncropped crown headroom!)
+    # Seamless loop: the final key sits at frame TOTAL_FRAMES + 1 (never rendered) with the SAME pose as frame 1, and
+    # every location F-curve gets a Cycles modifier so Bezier handles are computed cyclically. Frame TOTAL_FRAMES is
+    # therefore exactly one step before frame 1 -> no duplicated frame and no ease-out/ease-in speed dip at the seam.
     n_keys = 72
     trunk_az = math.radians(150.0)
     for ki in range(n_keys + 1):
         u = ki / n_keys
-        frame = 1 + int(round(u * (TOTAL_FRAMES - 1)))
+        frame = 1 + int(round(u * TOTAL_FRAMES))
         ang = math.radians(-68.0) + 2.0 * math.pi * u
         d_ang = math.atan2(math.sin(ang - trunk_az), math.cos(ang - trunk_az))
         trunk_clear = math.exp(-((d_ang / 0.65) ** 2))
@@ -89,5 +92,22 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
         orb_obj.location = Vector((radius * math.cos(ang), radius * math.sin(ang), height))
         orb_obj.keyframe_insert("location", frame=frame)
 
+    _make_fcurves_cyclic(orb_obj)
     created["cam_orbit_main"] = orb_obj
     return created
+
+
+def _make_fcurves_cyclic(obj: bpy.types.Object) -> None:
+    """Add a Cycles modifier to every F-curve of obj's action (Blender 5.x slotted-action API)."""
+    from bpy_extras import anim_utils
+
+    ad = obj.animation_data
+    if ad is None or ad.action is None:
+        return
+    cb = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot)
+    if cb is None:
+        return
+    for fc in cb.fcurves:
+        if not any(m.type == "CYCLES" for m in fc.modifiers):
+            fc.modifiers.new("CYCLES")
+        fc.update()

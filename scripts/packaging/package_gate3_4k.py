@@ -14,13 +14,15 @@ DL_DIR = Path(f"build/dl_gate3_{RUN_ID}")
 OUT_DIR = Path("qa/evidence/gate-3")
 CROP_DIR = OUT_DIR / "crops"
 
-if DL_DIR.exists():
+PREFETCHED = DL_DIR.exists() and any(DL_DIR.iterdir())  # e.g. extracted from the ci-scratch draft release
+if DL_DIR.exists() and not PREFETCHED:
     shutil.rmtree(DL_DIR)
 DL_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 CROP_DIR.mkdir(parents=True, exist_ok=True)
 
-subprocess.check_call(["gh", "run", "download", RUN_ID, "-n", "evidence-gate3_lookdev-bundle", "-D", str(DL_DIR)])
+if not PREFETCHED:
+    subprocess.check_call(["gh", "run", "download", RUN_ID, "-n", "evidence-gate3_lookdev-bundle", "-D", str(DL_DIR)])
 
 # Copy Layer A JSONs
 for jname in [

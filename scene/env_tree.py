@@ -320,22 +320,41 @@ def _build_leaf_cluster_proto(collection: bpy.types.Collection, mat_leaf: bpy.ty
 def _build_canopy_gn_object(
     name: str,
     twig_points: list[tuple[Vector, Vector]],
+    twig_paths: list[list[Vector]],
     proto_obj: bpy.types.Object,
     ctrl_prop: str,
     seed: int,
     base_scale: float,
     collection: bpy.types.Collection,
 ) -> bpy.types.Object:
-    """Create a Geometry Nodes instanced canopy driven frame-purely by SeasonController."""
+    """Create a Geometry Nodes instanced canopy driven frame-purely by SeasonController.
+
+    v4.1: flowers/leaves are borne ALONG every fine shoot and spur (like a real Somei-yoshino, whose umbels sit on
+    short spurs all along 2nd-4th year wood) instead of 11-instance Gaussian balls at each tip. This turns the
+    crown from separate "bonsai cloud pads" into one continuous, lacy, light-filtering dome in which dark limbs
+    stay visible, while each twig tip keeps a slightly fuller terminal cluster.
+    """
     rng = random.Random(seed)
     verts = []
+    spacing = 0.085
+    for path in twig_paths:
+        for a, b in zip(path[:-1], path[1:]):
+            seg = b - a
+            seg_len = seg.length
+            if seg_len < 1e-6:
+                continue
+            n = max(1, int(round(seg_len / spacing)))
+            for k in range(n):
+                t = (k + rng.random()) / n
+                base_pt = a + seg * t
+                jitter = Vector((rng.gauss(0.0, 0.055), rng.gauss(0.0, 0.055), rng.gauss(0.012, 0.045)))
+                verts.append(base_pt + jitter)
     for tip_pos, _tip_dir in twig_points:
-        # Lush billowing sakura/leaf cloud anchored tightly to twigs (dense, cloud-like, zero sparse confetti!)
-        for _ in range(11):
+        for _ in range(3):
             jitter = Vector((
-                max(-0.34, min(0.34, rng.gauss(0.0, 0.17))),
-                max(-0.34, min(0.34, rng.gauss(0.0, 0.17))),
-                max(-0.22, min(0.26, rng.gauss(0.04, 0.14))),
+                max(-0.22, min(0.22, rng.gauss(0.0, 0.10))),
+                max(-0.22, min(0.22, rng.gauss(0.0, 0.10))),
+                max(-0.16, min(0.18, rng.gauss(0.03, 0.08))),
             ))
             verts.append(tip_pos + jitter)
 
@@ -684,6 +703,7 @@ def build_cherry_tree(
     rng = random.Random(2026)
     base = Vector((-2.05, 1.12, 0.34))
     twig_tips: list[tuple[Vector, Vector]] = []
+    twig_paths: list[list[Vector]] = []  # every fine shoot polyline -> blossoms/leaves borne ALONG twigs & spurs
     snow_boughs: list[tuple[list[Vector], list[float]]] = []
 
     # 1. Nine deeply gnarled, terrain-hugging serpentine buttress roots wrapping boulders & dipping naturally into water!
@@ -768,6 +788,7 @@ def build_cherry_tree(
             r_start = start_rad * (0.96 if fi == n_forks // 2 else 0.72)
             c_rads = [max(0.0016, r_start * ((1.0 - i / 6.0) ** 1.25)) for i in range(7)]
             _add_tube_spline(bm_twigs, c_pts, c_rads, segs=6, flute_amp=0.0, gnarl_amp=0.06, seed=seed_base + fi * 1.7)
+            twig_paths.append(c_pts[2:])
             twig_tips.append((c_pts[-1], f_dir))
             twig_tips.append((c_pts[-3], f_dir))
 
@@ -839,6 +860,7 @@ def build_cherry_tree(
                 tr0 = max(0.011, s_rads[min(len(s_rads) - 1, tk)] * 0.56)
                 t_rads = [max(0.0022, tr0 * ((1.0 - i / 7.0) ** 1.25)) for i in range(8)]
                 _add_tube_spline(bm_twigs, t_pts, t_rads, segs=6, flute_amp=0.0, gnarl_amp=0.09, seed=100.0 + tw_i)
+                twig_paths.append(t_pts[2:])
                 twig_tips.append((t_pts[-1], t_dir))
                 twig_tips.append((t_pts[-3], t_dir))
 
@@ -858,6 +880,7 @@ def build_cherry_tree(
                     f_pts = _sample_cubic(fp0, fp1, fp2, fp3, steps=6)
                     f_rads = [max(0.0017, 0.0064 * ((1.0 - i / 6.0) ** 1.25)) for i in range(7)]
                     _add_tube_spline(bm_twigs, f_pts, f_rads, segs=5, flute_amp=0.0, gnarl_amp=0.08, seed=300.0 + f_i)
+                    twig_paths.append(f_pts[1:])
                     twig_tips.append((f_pts[-1], f_dir))
 
                     # 5th-order delicate gnarled winter terminal forks (2 per 4th-order branch!)
@@ -876,6 +899,7 @@ def build_cherry_tree(
                         g_pts = _sample_cubic(gp0, gp1, gp2, gp3, steps=4)
                         g_rads = [max(0.0014, 0.0032 * ((1.0 - i / 4.0) ** 1.15)) for i in range(5)]
                         _add_tube_spline(bm_twigs, g_pts, g_rads, segs=4, flute_amp=0.0, gnarl_amp=0.06, seed=600.0 + g_i)
+                        twig_paths.append(g_pts)
 
         twig_tips.append((b_pts[-1], (b_pts[-1] - b_pts[-2]).normalized()))
 
@@ -971,6 +995,7 @@ def build_cherry_tree(
     _build_canopy_gn_object(
         "Cherry_Blossom_Canopy",
         twig_tips,
+        twig_paths,
         blossom_proto,
         ctrl_prop="blossom_amount",
         seed=501,
@@ -980,6 +1005,7 @@ def build_cherry_tree(
     _build_canopy_gn_object(
         "Cherry_Leaf_Canopy",
         twig_tips,
+        twig_paths,
         leaf_proto,
         ctrl_prop="leaf_amount",
         seed=709,

@@ -1,14 +1,31 @@
 # Production Progress Log
 
 ## Next action
-**Resume immediately on `"continue"` (Gate 2 v4.0 & Gate 3 v8.9 CI runs ALREADY DISPATCHED on GitHub Actions!):**
-1. Check the 3 in-flight CI runs dispatched from this commit (`gh run list -L 6` — `gate2_seasons` 1080p 8 shards, `gate2_orbit` 540p 4 shards, `gate3_lookdev` 4K 8 shards = 20 parallel runners).
-2. Package Gate 2 v4.0 (`python3 scripts/packaging/package_gate2_v32.py <SEASONS_RUN> <ORBIT_RUN>`) -> inspect 100% crops & 100% uncapped `gate2_exr_spots_sheet.png` -> write `qa/evidence/gate-2/layer_b_notes.md` -> invoke Fresh Independent Gate 2 Critic (`C5–C8, C10 >= 9.0`) -> update `qa/SCORECARD.md` & tag **`gate-2`** (and close Issue #1).
-3. Package Gate 3 v8.9 (`python3 scripts/packaging/package_gate3_4k.py <GATE3_RUN>`) -> inspect 100%/200% macro crops & 100% uncapped `gate3_exr_spots_sheet.png` -> write `qa/evidence/gate-3/layer_b_notes.md` -> invoke Fresh Independent Gate 3 Critic (`C1–C4, C10 >= 9.0`) -> update `qa/SCORECARD.md` & tag **`gate-3`**.
-4. Dispatch **Gate 4 (`gate4_effects`) + Gate 5 (`gate5_transitions`) + Gate 6 (`bench.yml` 4K benchmark)** in parallel on GitHub Actions -> package, pass Fresh Critics, tag **`gate-4`**, **`gate-5`**, **`gate-6`**.
-5. Launch self-driving final render (`render.yml` with `auto_chain=true`, lossless 4:4:4 `gbrp10le` FFV1 `< 2 GB` chunks -> auto-chains through `assemble.yml` -> Draft Release) + `stills_and_orbit.yml` (8× 8K stills + 360° orbit) + `pages.yml` -> Final Critic -> Publish Release -> tag **`gate-7`** -> `notify.yml` (`DONE`).
+**Environment v4.1 is committed; Gate 2 v4.1 CI evidence renders are dispatched (`gate2_seasons` 1080p 64 spp 8 shards + `gate2_orbit` 540p 28 spp 4 shards).**
+1. When both runs finish: `stage_evidence.yml` (run_id, `*-bundle`) -> download from the `ci-scratch` draft release into `build/dl_gate2_*` -> `python3 scripts/packaging/package_gate2_v32.py <SEASONS_RUN> <ORBIT_RUN>` -> Layer B (100% crops + 100% of `gate2_exr_spots_sheet.png`) -> fresh Gate 2 critic.
+2. Gate 3 v8.9 evidence (`48380987547`) is packaged in `qa/evidence/gate-3/` (uncommitted). Layer B found fundamental Hero Fox gaps (see 2026-12-11 entry) -> owner decision requested on approach / quality bar before further Gate 3 iteration.
+3. Gate 4/5 transition-smoothness backlog: replace scale-to-zero particle/petal visibility with spawn-time emission windows (particles already in the air finish falling), animate the shoulder petal blowing away instead of shrinking.
 
 Chronological log of completed tasks, commits, and gate outcomes.
+
+## 2026-12-11 — Environment v4.1 (Layer B fixes from v4.0 CI evidence) + Season-Transition Smoothness Fixes
+- **Handoff:** Took over from the previous agent. CI runs `48380973481` (gate2_seasons), `48380980008` (gate2_orbit) and `48380987547` (gate3_lookdev) all finished `success`. Review sandboxes cannot reach the Actions artifact blob hosts, so added `.github/workflows/stage_evidence.yml` (copies a run's bundles onto the private `ci-scratch` DRAFT release; never published, no tag) and made the Gate 2/3 packaging scripts reuse pre-extracted bundles.
+- **Gate 2 v4.0 Layer B (not submitted to a critic; Layer A failures + visible defects):** `A7` orbit FAIL (`orbit_0019` 0.133% clipped — haze band around the Summer HDRI sun), `A2` linear EXR 55 flagged spots pending verification, faceted beige low-poly mountain ridges, dark smudge on the Winter far range, flat grey Spring sky (`kloofendal_misty_morning_puresky` is featureless), HDRI sun and key sun lamp pointing in different directions (Summer ~170 deg apart -> shadows fall toward the brightest sky), mist optical depth ~2.4 at the horizon washing out all ranges, crazy-paving Voronoi lantern "granite", warm tan sandstone rock scan used as granite, pale bark, centred "diorama in a bowl" `qa_wide`, crown reading as separate cloud pads.
+- **Environment v4.1 fixes (`scene/lighting.py`, `scene/env_island.py`, `scene/materials.py`, `scene/env_tree.py`, `scene/config.py`):**
+  - One physically consistent sun per season: each HDRI is rotated so its measured sun azimuth (Blender equirect convention) matches `Key_Sun_Seasonal`; HDRI hot-spots clamped at 7.5 so the lamp is the only direct sun and backlit sky stays below display clipping (A7). Skies: Spring pastel dawn (`belfast_sunset`), Summer cumulus (`kloofendal_48d_partly_cloudy`), Autumn low golden backlight, Winter blue-hour overcast.
+  - Valley mist ~2.3x thinner (legible layered ranges, low lake mist kept).
+  - Mountains: rounded forested massifs (smooth fBm + softened ridges) on a 960x224 mesh (~3x denser); new A10-auditable canopy shader (domain-warped ~7 m + ~2 m Voronoi crowns, per-stand species/momiji colour, inter-crown shadow gaps, crown bump, snow on crown tops, rock only on true cliffs).
+  - Granite/bark/cliff albedo graded A10-safely (HUE_SAT Value=1 + clamped MIX toward a 0.035 constant): neutral weathered grey granite, darker Somei-yoshino bark; more moss on up-facing rock; stronger scanned rock normal detail.
+  - Lantern: ~1.6 mm salt-and-pepper crystal grain (constant ramp on per-grain random), noise chisel relief instead of cell pits, vertical rain-runoff streaks.
+  - Canopy instances distributed along every 3rd-5th order shoot (0.085 m spacing) instead of 11-instance balls at tips -> continuous lacy crown with visible limbs.
+  - `qa_wide` recomposed to the Gate 1 lakeside framing (trunk/crown left, fox centre, lantern right, open bay right) with the whole crown in frame.
+- **Season-transition smoothness (owner request: "make sure the transition between seasons looks super smooth"):**
+  - Ring-front radius now sweeps from -1.6 m (fully outside every +/-0.8 m soft edge + 0.45 m noise) to 18 m, removing a one-frame partial pop near the trigger point on the first frame of every transition.
+  - Seasonal sun azimuths kept within 15-64 deg of each other (no 190 deg sun swing during Hanafubuki); all lighting/sky/mist changes stay Bezier-eased over the 12 s window.
+  - Orbit camera loop made exactly periodic: last key at frame 3457 (= frame 1 pose) + Cycles F-modifiers -> no duplicated frame and no ease-in/ease-out speed dip at the 3456->1 seam (probe: identical per-frame steps across the seam).
+  - Local 480x270 strip across frames 574-580 and 862-867 shows no difference spike at either transition boundary.
+- **Gate 3 v8.9 Layer B (CI `48380987547`, packaged to `qa/evidence/gate-3/`, uncommitted):** Layer A `A1/A2(display)/A7` PASS, 1 linear-EXR spot pending verification. Visual inspection at 4K shows fundamental (not polish-level) gaps vs the Gate 1 concept: grey plush-toy fur with dark blotchy patches across forehead/cheek, cartoon eyes (flat orange iris, round black pupil), blob nose and drawn-on mouth, balloon-shaped hakama legs, and simplified cylindrical do-maru. Not submitted to a critic; approach decision escalated to the owner.
+- **Local verification:** `check_blender_scene.py` A8 (29 meshes) / A9 (0.0% fur inside armor) / A10 (43 materials) / A11 / A14 all PASS on the v4.1 build.
 
 ## 2026-12-09 — Environment v4.0 + Hero Fox v8.9 Complete, Locally Verified (`A8–A14 PASS`), Dispatched to GitHub Actions
 - **Environment v4.0 (`scene/env_island.py`, `scene/env_tree.py`, `scene/env_lantern.py`, `scene/lighting.py`, `scene/materials.py`, `scene/effects_water_particles.py`, `scene/cameras.py`, `scene/build_scene.py`, `qa/tools/check_fireflies.py`):**

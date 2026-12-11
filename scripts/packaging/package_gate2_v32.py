@@ -17,15 +17,23 @@ DL_O = Path(f"build/dl_gate2_orbit_{ORBIT_RUN}")
 OUT_DIR = Path("qa/evidence/gate-2")
 CROP_DIR = OUT_DIR / "crops"
 
+def _prefetched(d: Path) -> bool:
+    """True when the bundle was already extracted locally (e.g. from the ci-scratch draft release)."""
+    return d.exists() and any(d.iterdir())
+
+
+PREFETCHED = {d: _prefetched(d) for d in (DL_S, DL_O)}
 for d in (DL_S, DL_O):
-    if d.exists():
+    if d.exists() and not PREFETCHED[d]:
         shutil.rmtree(d)
     d.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 CROP_DIR.mkdir(parents=True, exist_ok=True)
 
-subprocess.check_call(["gh", "run", "download", SEASONS_RUN, "-n", "evidence-gate2_seasons-bundle", "-D", str(DL_S)])
-subprocess.check_call(["gh", "run", "download", ORBIT_RUN, "-n", "evidence-gate2_orbit-bundle", "-D", str(DL_O)])
+if not PREFETCHED[DL_S]:
+    subprocess.check_call(["gh", "run", "download", SEASONS_RUN, "-n", "evidence-gate2_seasons-bundle", "-D", str(DL_S)])
+if not PREFETCHED[DL_O]:
+    subprocess.check_call(["gh", "run", "download", ORBIT_RUN, "-n", "evidence-gate2_orbit-bundle", "-D", str(DL_O)])
 
 # Remove stale Iter 1-3 legacy files so only clean v3.2 evidence remains
 for stale in [
