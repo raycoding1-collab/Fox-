@@ -27,6 +27,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--view-transform", default="AgX", choices=["AgX", "ACES 2.0"])
     parser.add_argument("--seed-offset", type=int, default=0)
     parser.add_argument("--skip-exr", action="store_true", help="Only write PNG output")
+    parser.add_argument("--motion-blur", default="false", help="true/false: 180-degree shutter (final film setting)")
     parser.add_argument("--out-dir", required=True)
     return parser.parse_args(argv)
 
@@ -45,6 +46,9 @@ def main() -> None:
     scene.cycles.samples = args.samples
     scene.cycles.seed = args.seed_offset
     scene.view_settings.view_transform = args.view_transform
+    scene.render.use_motion_blur = str(args.motion_blur).lower() in ("1", "true", "yes")
+    scene.render.motion_blur_shutter = 0.5
+    scene.render.motion_blur_position = "CENTER"
     scene.frame_set(args.frame)
 
     out_dir = Path(args.out_dir)

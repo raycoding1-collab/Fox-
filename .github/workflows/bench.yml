@@ -38,6 +38,11 @@ on:
         description: "Release tag providing the Hero Fox v9 base mesh; empty = procedural fox"
         required: false
         default: "assets-fox-base-v2-std"
+      motion_blur:
+        description: "Render with the final 180-degree shutter motion blur"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write   # read DRAFT releases (Hero Fox base mesh); nothing is pushed
@@ -148,6 +153,7 @@ jobs:
             --samples "$SAMPLES" \
             --frame "$FRAME" \
             --view-transform "$VIEW_TRANSFORM" \
+            --motion-blur "${{ inputs.motion_blur }}" \
             --out-dir build/bench_target 2>&1 | tee build/bench_target.log
 
       - name: Render 4x-sample reference frame
@@ -162,6 +168,7 @@ jobs:
             --frame "$FRAME" \
             --view-transform "$VIEW_TRANSFORM" \
             --seed-offset 1000 \
+            --motion-blur "${{ inputs.motion_blur }}" \
             --out-dir build/bench_ref 2>&1 | tee build/bench_ref.log
 
       - name: Evaluate A3 sampling adequacy (full + fur/eye/water 100% crops) & A12 budget
