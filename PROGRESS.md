@@ -1,15 +1,19 @@
 # Production Progress Log
 
 ## Next action
-**Environment v4.2 (`a4f2eba`) Gate 2 CI evidence renders are running; Hero Fox image-to-3D rebuild (owner-approved approach) in progress.**
-1. Gate 2: when the v4.2 `gate_evidence.yml` runs finish -> `stage_evidence.yml` -> package (`scripts/packaging/package_gate2_v32.py`) -> Layer B (100% crops + 100% of the EXR spot sheet) -> fresh independent Gate 2 critic (C5-C8, C10).
-2. Hero Fox (Gate 3): owner chose the image-to-3D rebuild from the Gate 1 turnaround.
-   - TRELLIS / TRELLIS.2 Spaces (`gen_fox_mesh_trellis.yml`) are reachable but refuse anonymous runner calls: *"You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token"*. **Owner action to unblock:** add an `HF_TOKEN` repository secret (Settings -> Secrets and variables -> Actions) from the existing HF account, then re-run `gen_fox_mesh_trellis.yml`; or approve the Hugging Face MCP Space calls in a session.
-   - Meanwhile CPU Hunyuan3D-2mini runs (`gen_fox_mesh.yml`, FlashVDM off, clean-plate inputs) were dispatched: turbo -> draft `assets-fox-base-v2`, standard -> draft `assets-fox-base-v2-std`.
-   - Then: render with `gate_evidence.yml` `fox_base_tag=<tag>` (head GLB hook in `scene/fox_anatomy.py`), refit eyes/nose/fur/armor, Layer B, Gate 3 critic.
-3. Gate 4/5 smoothness work done so far: spawn-time particle emission, petal blow-off, organic canopy ring wave, no first-frame ring pop, periodic orbit camera, eased lantern schedule, Summer day-to-dusk arc.
+**Gate 2 Iteration 6 (v4.2) FAILED a fresh independent critic (C5 4.5, C6 5.0, C7 5.0, C8 4.5, C10 4.0; A8 UV visual FAIL). Environment v4.3 (`cbd4902`) addresses every blocking item; its Gate 2 CI evidence is rendering. Owner instruction: nothing goes to the final render until every gate genuinely passes.**
+1. Gate 2: when the v4.3 `gate_evidence.yml` runs finish -> stage -> package -> Layer B -> fresh critic (Iter 7). On PASS record critic-verified A2 highlights (allowlist) and tag `gate-2`.
+2. Hero Fox (Gate 3): CPU Hunyuan3D-2mini now WORKS (FlashVDM off): head meshes were generated (183k-270k verts) but the jobs were killed before upload; re-dispatched as parallel per-mode jobs publishing to draft `assets-fox-base-v2-std`. Next: download, integrate via the head-GLB hook in `scene/fox_anatomy.py`, refit eyes/nose/fur, render Gate 3 lookdev, Layer B, critic. TRELLIS Spaces still need an `HF_TOKEN` repo secret (owner action) if higher fidelity is wanted.
+3. Gate 5: `gate5_transitions_full` (every frame of all 4 transitions, A5 on the runner) running on v4.2; re-run on the final environment before the Gate 5 critic.
+4. Gate 6: `cam_film_main` one-take camera added (1 orbit per season cycle, close fox portrait mid-hold, wide mid-transition, cyclic seamless loop; probe: >= 0.98 m clearance, seam step == normal step).
 
 Chronological log of completed tasks, commits, and gate outcomes.
+
+## 2026-12-11 (cont.) — Gate 2 Iter 6 critic FAIL -> Environment v4.3; CPU image-to-3D fox heads generated
+- **Gate 2 Iter 6 (v4.2, CI `48811274932` + `48811278718`):** Layer A A1/A2/A7/A10/A11/A14 PASS; independent critic confirmed 20/20 EXR spots genuine; **FAIL** on A8 (UV checker shearing/stretch) and every C line (C5 4.5, C6 5.0, C7 5.0, C8 4.5, C10 4.0). Verbatim: `qa/evidence/gate-2/critic_review_iter6.md`.
+- **Environment v4.3 (`cbd4902`):** Gate 1 Yoshino tree habit (horizontal tiers over the water, forked limb tips), paler open blossom crown, Gate 1 3/4 `qa_wide` framing, Autumn backlight above the ridge (the sun had been set below the 11.3 deg mountain horizon) with radial near-island mist for shafts, jade water + wind patches + depth/sun-attenuated caustics, narrow wet band, winter ice frost/cracks/bubbles with a crisp edge, deeper blue hour + lantern spill + visible snowfall, rain moved out of the clear Summer frame, matte dragonflies, lantern lichen + soot, uniform 1 m texel-density unwrap of 38 environment meshes (A8), 24 fps 144-frame orbit evidence + camera metadata.
+- **Hero Fox:** the CPU Hunyuan3D-2mini route works with FlashVDM disabled (head meshes generated: turbo 270k verts / 79 min, standard 183k verts / 60 min) but both jobs were killed before upload (OOM on the full character, 3 h limit). Re-dispatched as parallel per-mode jobs that publish immediately.
+- **Local verification:** A8/A9/A10/A11/A14 PASS on v4.3; tree height 7.22 m (+6.2%).
 
 ## 2026-12-11 (cont.) — Environment v4.2, Season-Transition Smoothness Pass 2, Hero Fox Image-to-3D Attempts
 - **Gate 2 v4.1 CI evidence (`48803062466` seasons, `48803066019` orbit):** `A1` PASS (9/9 PNG, 8/8 EXR, 48/48 orbit), `A7` PASS incl. all 48 orbit frames (v4.0 orbit clipping fixed), `A2` display PASS (0); `A2` linear EXR 45 flagged spots, 100% tiled on `gate2_exr_spots_sheet.png` (Spring: armor/kabuto/wet-rock specular glints + one sunlit petal; Autumn: sky pixels through leaf gaps; water detail: brass crest/water/rock glints; Summer: 25 emissive fireflies).
