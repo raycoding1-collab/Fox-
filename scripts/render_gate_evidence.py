@@ -356,7 +356,7 @@ def _run_gate5_transitions(scene, args, out_dir: Path) -> list[dict]:
             frame = f0 + int(round(k * (f1 - f0) / max(1, n_steps - 1)))
             tasks.append((tname, frame, k))
 
-    scene.camera = bpy.data.objects["qa_wide"]
+    scene.camera = bpy.data.objects.get("qa_transition_wide") or bpy.data.objects["qa_wide"]
     records = []
     for idx, (tname, frame, k) in enumerate(tasks):
         if idx % args.shard_count != args.shard_idx:
@@ -391,7 +391,7 @@ def _run_gate5_transitions_full(scene, args, out_dir: Path) -> list[dict]:
         for k, frame in enumerate(range(f0 - margin, f1 + margin + 1)):
             wrapped = ((frame - 1) % 3456) + 1
             tasks.append((tname, wrapped, k))
-    scene.camera = bpy.data.objects["qa_wide"]
+    scene.camera = bpy.data.objects.get("qa_transition_wide") or bpy.data.objects["qa_wide"]
     records = []
     # Contiguous blocks per shard (better BVH/texture-cache reuse than round-robin)
     per = (len(tasks) + args.shard_count - 1) // args.shard_count

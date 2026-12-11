@@ -50,6 +50,24 @@ def create_qa_cameras(collection: bpy.types.Collection) -> dict[str, bpy.types.O
     collection.objects.link(arm_obj)
     created["qa_armor_macro"] = arm_obj
 
+    # Full-island establishing wide used for transition evidence (A14: ring-shaped season front visible whole)
+    tw_data = bpy.data.cameras.new("qa_transition_wide")
+    tw_data.lens = 22.5
+    tw_data.sensor_width = 36.0
+    tw_data.clip_start = 0.05
+    tw_data.clip_end = 2500.0
+    tw_data.dof.use_dof = True
+    tw_data.dof.aperture_fstop = 5.6
+    tw_loc = Vector((2.8, -10.8, 1.65))
+    tw_tgt = Vector((-0.2, 1.0, 2.6))
+    tw_data.dof.focus_distance = (tw_tgt - tw_loc).length
+    tw_obj = bpy.data.objects.new("qa_transition_wide", tw_data)
+    tw_obj.location = tw_loc
+    _aim_camera_at(tw_obj, tuple(tw_tgt))
+    tw_obj["qa_description"] = "Full-island establishing wide for season-transition evidence: whole island, crown and shelf in frame."
+    collection.objects.link(tw_obj)
+    created["qa_transition_wide"] = tw_obj
+
     # Continuous 1-take 360-degree film orbit camera (`cam_orbit_main`)
     # Seamless loop: frame 1 == frame TOTAL_FRAMES + 1 (exact periodic trig path around the island)
     target_empty = bpy.data.objects.new("Orbit_Focus_Target", None)
