@@ -2,7 +2,7 @@
   "check_id": "A2",
   "name": "Stray bright pixels (fireflies)",
   "threshold": "0 unverified isolated bright pixels (>10x 5x5 local median)",
-  "checked_count": 48,
+  "checked_count": 144,
   "total_unverified_fireflies": 0,
   "pass": true,
   "frames": [
@@ -384,6 +384,774 @@
     },
     {
       "file": "build/merged/orbit_0047.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0048.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0049.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0050.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0051.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0052.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0053.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0054.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0055.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0056.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0057.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0058.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0059.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0060.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0061.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0062.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0063.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0064.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0065.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0066.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0067.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0068.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0069.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0070.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0071.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0072.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0073.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0074.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0075.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0076.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0077.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0078.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0079.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0080.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0081.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0082.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0083.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0084.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0085.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0086.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0087.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0088.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0089.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0090.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0091.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0092.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0093.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0094.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0095.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0096.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0097.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0098.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0099.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0100.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0101.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0102.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0103.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0104.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0105.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0106.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0107.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0108.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0109.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0110.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0111.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0112.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0113.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0114.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0115.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0116.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0117.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0118.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0119.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0120.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0121.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0122.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0123.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0124.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0125.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0126.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0127.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0128.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0129.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0130.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0131.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0132.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0133.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0134.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0135.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0136.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0137.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0138.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0139.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0140.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0141.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0142.png",
+      "is_exr": false,
+      "unverified_firefly_count": 0,
+      "verified_highlight_count": 0,
+      "flagged": [],
+      "pass": true
+    },
+    {
+      "file": "build/merged/orbit_0143.png",
       "is_exr": false,
       "unverified_firefly_count": 0,
       "verified_highlight_count": 0,

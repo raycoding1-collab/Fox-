@@ -3,7 +3,7 @@
   "name": "Stray bright pixels (fireflies)",
   "threshold": "0 unverified isolated bright pixels (>10x 5x5 local median)",
   "checked_count": 8,
-  "total_unverified_fireflies": 20,
+  "total_unverified_fireflies": 100,
   "pass": false,
   "frames": [
     {
@@ -25,44 +25,53 @@
     {
       "file": "build/merged/detail_water_spring_f0288.exr",
       "is_exr": true,
-      "unverified_firefly_count": 4,
+      "unverified_firefly_count": 5,
       "verified_highlight_count": 0,
       "flagged": [
+        {
+          "x": 708,
+          "y": 314,
+          "cluster_px": 1,
+          "peak_luma": 2.0324,
+          "local_median": 0.1273,
+          "ratio": 15.96,
+          "crop_200pct": "build/merged/firefly_crops_exr/detail_water_spring_f0288_firefly_708_314_200pct.png"
+        },
         {
           "x": 690,
           "y": 322,
           "cluster_px": 1,
-          "peak_luma": 3.0391,
-          "local_median": 0.2155,
-          "ratio": 14.1,
+          "peak_luma": 3.1903,
+          "local_median": 0.2335,
+          "ratio": 13.66,
           "crop_200pct": "build/merged/firefly_crops_exr/detail_water_spring_f0288_firefly_690_322_200pct.png"
         },
         {
           "x": 709,
           "y": 322,
           "cluster_px": 2,
-          "peak_luma": 3.9217,
-          "local_median": 0.3196,
-          "ratio": 12.27,
+          "peak_luma": 4.5585,
+          "local_median": 0.3673,
+          "ratio": 12.41,
           "crop_200pct": "build/merged/firefly_crops_exr/detail_water_spring_f0288_firefly_709_322_200pct.png"
         },
         {
-          "x": 1726,
-          "y": 755,
+          "x": 707,
+          "y": 334,
           "cluster_px": 1,
-          "peak_luma": 2.3843,
-          "local_median": 0.1698,
-          "ratio": 14.04,
-          "crop_200pct": "build/merged/firefly_crops_exr/detail_water_spring_f0288_firefly_1726_755_200pct.png"
+          "peak_luma": 2.9162,
+          "local_median": 0.139,
+          "ratio": 20.98,
+          "crop_200pct": "build/merged/firefly_crops_exr/detail_water_spring_f0288_firefly_707_334_200pct.png"
         },
         {
-          "x": 851,
-          "y": 810,
-          "cluster_px": 2,
-          "peak_luma": 3.7567,
-          "local_median": 0.2612,
-          "ratio": 14.38,
-          "crop_200pct": "build/merged/firefly_crops_exr/detail_water_spring_f0288_firefly_851_810_200pct.png"
+          "x": 914,
+          "y": 433,
+          "cluster_px": 1,
+          "peak_luma": 2.9979,
+          "local_median": 0.2954,
+          "ratio": 10.15,
+          "crop_200pct": "build/merged/firefly_crops_exr/detail_water_spring_f0288_firefly_914_433_200pct.png"
         }
       ],
       "pass": false
@@ -78,26 +87,818 @@
     {
       "file": "build/merged/season_autumn_wide_f2016.exr",
       "is_exr": true,
-      "unverified_firefly_count": 2,
+      "unverified_firefly_count": 90,
       "verified_highlight_count": 0,
       "flagged": [
         {
-          "x": 1470,
-          "y": 332,
+          "x": 1482,
+          "y": 0,
           "cluster_px": 1,
-          "peak_luma": 2.0122,
-          "local_median": 0.1606,
-          "ratio": 12.53,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1470_332_200pct.png"
+          "peak_luma": 2.2377,
+          "local_median": 0.1871,
+          "ratio": 11.96,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1482_0_200pct.png"
         },
         {
-          "x": 1578,
-          "y": 385,
+          "x": 1515,
+          "y": 9,
+          "cluster_px": 1,
+          "peak_luma": 2.5203,
+          "local_median": 0.2478,
+          "ratio": 10.17,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1515_9_200pct.png"
+        },
+        {
+          "x": 1484,
+          "y": 20,
+          "cluster_px": 1,
+          "peak_luma": 2.5261,
+          "local_median": 0.1962,
+          "ratio": 12.88,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1484_20_200pct.png"
+        },
+        {
+          "x": 1786,
+          "y": 23,
+          "cluster_px": 1,
+          "peak_luma": 2.0135,
+          "local_median": 0.1668,
+          "ratio": 12.07,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1786_23_200pct.png"
+        },
+        {
+          "x": 1485,
+          "y": 27,
+          "cluster_px": 1,
+          "peak_luma": 2.7328,
+          "local_median": 0.2277,
+          "ratio": 12.0,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1485_27_200pct.png"
+        },
+        {
+          "x": 1453,
+          "y": 64,
+          "cluster_px": 1,
+          "peak_luma": 2.4974,
+          "local_median": 0.1994,
+          "ratio": 12.52,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1453_64_200pct.png"
+        },
+        {
+          "x": 1350,
+          "y": 83,
+          "cluster_px": 1,
+          "peak_luma": 2.2173,
+          "local_median": 0.211,
+          "ratio": 10.51,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1350_83_200pct.png"
+        },
+        {
+          "x": 1386,
+          "y": 83,
+          "cluster_px": 2,
+          "peak_luma": 2.897,
+          "local_median": 0.1272,
+          "ratio": 22.77,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1386_83_200pct.png"
+        },
+        {
+          "x": 1382,
+          "y": 84,
+          "cluster_px": 1,
+          "peak_luma": 2.133,
+          "local_median": 0.1238,
+          "ratio": 17.23,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1382_84_200pct.png"
+        },
+        {
+          "x": 1449,
+          "y": 86,
+          "cluster_px": 1,
+          "peak_luma": 2.1632,
+          "local_median": 0.1227,
+          "ratio": 17.63,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1449_86_200pct.png"
+        },
+        {
+          "x": 1324,
+          "y": 87,
+          "cluster_px": 1,
+          "peak_luma": 4.0594,
+          "local_median": 0.379,
+          "ratio": 10.71,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1324_87_200pct.png"
+        },
+        {
+          "x": 1441,
+          "y": 87,
+          "cluster_px": 1,
+          "peak_luma": 3.373,
+          "local_median": 0.2579,
+          "ratio": 13.08,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1441_87_200pct.png"
+        },
+        {
+          "x": 1188,
+          "y": 88,
+          "cluster_px": 1,
+          "peak_luma": 2.5051,
+          "local_median": 0.1816,
+          "ratio": 13.8,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1188_88_200pct.png"
+        },
+        {
+          "x": 1433,
+          "y": 88,
+          "cluster_px": 1,
+          "peak_luma": 2.0085,
+          "local_median": 0.1496,
+          "ratio": 13.43,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1433_88_200pct.png"
+        },
+        {
+          "x": 1490,
+          "y": 89,
+          "cluster_px": 2,
+          "peak_luma": 3.4295,
+          "local_median": 0.2455,
+          "ratio": 13.97,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1490_89_200pct.png"
+        },
+        {
+          "x": 1476,
+          "y": 91,
+          "cluster_px": 1,
+          "peak_luma": 3.4661,
+          "local_median": 0.1489,
+          "ratio": 23.27,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1476_91_200pct.png"
+        },
+        {
+          "x": 1484,
+          "y": 91,
+          "cluster_px": 1,
+          "peak_luma": 2.1248,
+          "local_median": 0.1896,
+          "ratio": 11.21,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1484_91_200pct.png"
+        },
+        {
+          "x": 1344,
+          "y": 92,
+          "cluster_px": 2,
+          "peak_luma": 2.3402,
+          "local_median": 0.1711,
+          "ratio": 13.68,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1344_92_200pct.png"
+        },
+        {
+          "x": 1439,
+          "y": 95,
+          "cluster_px": 1,
+          "peak_luma": 2.0963,
+          "local_median": 0.2095,
+          "ratio": 10.0,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1439_95_200pct.png"
+        },
+        {
+          "x": 1438,
+          "y": 98,
+          "cluster_px": 2,
+          "peak_luma": 3.845,
+          "local_median": 0.1955,
+          "ratio": 19.67,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1438_98_200pct.png"
+        },
+        {
+          "x": 1323,
+          "y": 103,
+          "cluster_px": 1,
+          "peak_luma": 2.8928,
+          "local_median": 0.0478,
+          "ratio": 60.47,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1323_103_200pct.png"
+        },
+        {
+          "x": 1287,
+          "y": 108,
+          "cluster_px": 1,
+          "peak_luma": 2.0957,
+          "local_median": 0.0316,
+          "ratio": 66.29,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1287_108_200pct.png"
+        },
+        {
+          "x": 1217,
+          "y": 111,
+          "cluster_px": 1,
+          "peak_luma": 3.3422,
+          "local_median": 0.2367,
+          "ratio": 14.12,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1217_111_200pct.png"
+        },
+        {
+          "x": 1220,
+          "y": 112,
+          "cluster_px": 2,
+          "peak_luma": 3.1804,
+          "local_median": 0.1727,
+          "ratio": 18.41,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1220_112_200pct.png"
+        },
+        {
+          "x": 1262,
+          "y": 114,
+          "cluster_px": 1,
+          "peak_luma": 2.8016,
+          "local_median": 0.1125,
+          "ratio": 24.89,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1262_114_200pct.png"
+        },
+        {
+          "x": 1230,
+          "y": 117,
+          "cluster_px": 1,
+          "peak_luma": 2.7232,
+          "local_median": 0.155,
+          "ratio": 17.57,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1230_117_200pct.png"
+        },
+        {
+          "x": 846,
+          "y": 123,
+          "cluster_px": 2,
+          "peak_luma": 2.909,
+          "local_median": 0.1117,
+          "ratio": 26.04,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_846_123_200pct.png"
+        },
+        {
+          "x": 1230,
+          "y": 132,
+          "cluster_px": 2,
+          "peak_luma": 3.5015,
+          "local_median": 0.2408,
+          "ratio": 14.54,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1230_132_200pct.png"
+        },
+        {
+          "x": 1087,
+          "y": 275,
+          "cluster_px": 1,
+          "peak_luma": 2.7102,
+          "local_median": 0.0624,
+          "ratio": 43.45,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1087_275_200pct.png"
+        },
+        {
+          "x": 1045,
+          "y": 281,
+          "cluster_px": 1,
+          "peak_luma": 2.1792,
+          "local_median": 0.212,
+          "ratio": 10.28,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1045_281_200pct.png"
+        },
+        {
+          "x": 1440,
+          "y": 354,
+          "cluster_px": 2,
+          "peak_luma": 2.7157,
+          "local_median": 0.1829,
+          "ratio": 14.85,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1440_354_200pct.png"
+        },
+        {
+          "x": 1551,
+          "y": 354,
+          "cluster_px": 1,
+          "peak_luma": 3.0507,
+          "local_median": 0.0817,
+          "ratio": 37.33,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1551_354_200pct.png"
+        },
+        {
+          "x": 1528,
+          "y": 355,
+          "cluster_px": 2,
+          "peak_luma": 2.6343,
+          "local_median": 0.1083,
+          "ratio": 24.31,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1528_355_200pct.png"
+        },
+        {
+          "x": 1467,
+          "y": 357,
+          "cluster_px": 1,
+          "peak_luma": 2.1255,
+          "local_median": 0.2088,
+          "ratio": 10.18,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1467_357_200pct.png"
+        },
+        {
+          "x": 1573,
+          "y": 357,
+          "cluster_px": 1,
+          "peak_luma": 2.3981,
+          "local_median": 0.2309,
+          "ratio": 10.38,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1573_357_200pct.png"
+        },
+        {
+          "x": 1548,
+          "y": 359,
+          "cluster_px": 2,
+          "peak_luma": 2.0798,
+          "local_median": 0.082,
+          "ratio": 25.37,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1548_359_200pct.png"
+        },
+        {
+          "x": 1684,
+          "y": 359,
+          "cluster_px": 1,
+          "peak_luma": 2.0585,
+          "local_median": 0.2022,
+          "ratio": 10.18,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1684_359_200pct.png"
+        },
+        {
+          "x": 1408,
+          "y": 360,
+          "cluster_px": 1,
+          "peak_luma": 2.2212,
+          "local_median": 0.1025,
+          "ratio": 21.67,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1408_360_200pct.png"
+        },
+        {
+          "x": 1527,
+          "y": 361,
+          "cluster_px": 1,
+          "peak_luma": 2.1793,
+          "local_median": 0.217,
+          "ratio": 10.04,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1527_361_200pct.png"
+        },
+        {
+          "x": 1608,
+          "y": 361,
+          "cluster_px": 1,
+          "peak_luma": 2.4386,
+          "local_median": 0.2083,
+          "ratio": 11.7,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1608_361_200pct.png"
+        },
+        {
+          "x": 1394,
+          "y": 362,
+          "cluster_px": 2,
+          "peak_luma": 3.3609,
+          "local_median": 0.2132,
+          "ratio": 15.77,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1394_362_200pct.png"
+        },
+        {
+          "x": 1416,
+          "y": 363,
+          "cluster_px": 1,
+          "peak_luma": 4.1197,
+          "local_median": 0.2652,
+          "ratio": 15.54,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1416_363_200pct.png"
+        },
+        {
+          "x": 1507,
+          "y": 364,
+          "cluster_px": 1,
+          "peak_luma": 3.0417,
+          "local_median": 0.283,
+          "ratio": 10.75,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1507_364_200pct.png"
+        },
+        {
+          "x": 1555,
+          "y": 364,
+          "cluster_px": 1,
+          "peak_luma": 2.0901,
+          "local_median": 0.1277,
+          "ratio": 16.37,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1555_364_200pct.png"
+        },
+        {
+          "x": 1428,
+          "y": 365,
+          "cluster_px": 1,
+          "peak_luma": 2.038,
+          "local_median": 0.1693,
+          "ratio": 12.04,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1428_365_200pct.png"
+        },
+        {
+          "x": 1646,
+          "y": 368,
+          "cluster_px": 2,
+          "peak_luma": 2.2035,
+          "local_median": 0.1289,
+          "ratio": 17.09,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1646_368_200pct.png"
+        },
+        {
+          "x": 1654,
+          "y": 367,
+          "cluster_px": 1,
+          "peak_luma": 2.3067,
+          "local_median": 0.2124,
+          "ratio": 10.86,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1654_367_200pct.png"
+        },
+        {
+          "x": 1674,
+          "y": 367,
+          "cluster_px": 1,
+          "peak_luma": 2.0233,
+          "local_median": 0.1551,
+          "ratio": 13.05,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1674_367_200pct.png"
+        },
+        {
+          "x": 1672,
+          "y": 391,
+          "cluster_px": 1,
+          "peak_luma": 2.086,
+          "local_median": 0.2041,
+          "ratio": 10.22,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1672_391_200pct.png"
+        },
+        {
+          "x": 1659,
+          "y": 392,
+          "cluster_px": 1,
+          "peak_luma": 2.1481,
+          "local_median": 0.2076,
+          "ratio": 10.34,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1659_392_200pct.png"
+        },
+        {
+          "x": 1444,
+          "y": 396,
+          "cluster_px": 1,
+          "peak_luma": 2.3988,
+          "local_median": 0.1568,
+          "ratio": 15.3,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1444_396_200pct.png"
+        },
+        {
+          "x": 1715,
+          "y": 399,
+          "cluster_px": 1,
+          "peak_luma": 2.0462,
+          "local_median": 0.1899,
+          "ratio": 10.77,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1715_399_200pct.png"
+        },
+        {
+          "x": 1464,
+          "y": 403,
+          "cluster_px": 1,
+          "peak_luma": 2.7407,
+          "local_median": 0.2201,
+          "ratio": 12.45,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1464_403_200pct.png"
+        },
+        {
+          "x": 1414,
+          "y": 408,
+          "cluster_px": 1,
+          "peak_luma": 2.0805,
+          "local_median": 0.1949,
+          "ratio": 10.67,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1414_408_200pct.png"
+        },
+        {
+          "x": 1420,
+          "y": 416,
+          "cluster_px": 1,
+          "peak_luma": 3.4781,
+          "local_median": 0.3362,
+          "ratio": 10.34,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1420_416_200pct.png"
+        },
+        {
+          "x": 1424,
+          "y": 418,
+          "cluster_px": 1,
+          "peak_luma": 2.2773,
+          "local_median": 0.0921,
+          "ratio": 24.73,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1424_418_200pct.png"
+        },
+        {
+          "x": 1277,
+          "y": 423,
+          "cluster_px": 1,
+          "peak_luma": 3.4218,
+          "local_median": 0.0541,
+          "ratio": 63.3,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1277_423_200pct.png"
+        },
+        {
+          "x": 1899,
+          "y": 425,
+          "cluster_px": 1,
+          "peak_luma": 3.1945,
+          "local_median": 0.2474,
+          "ratio": 12.91,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1899_425_200pct.png"
+        },
+        {
+          "x": 1418,
+          "y": 434,
+          "cluster_px": 2,
+          "peak_luma": 3.0318,
+          "local_median": 0.1591,
+          "ratio": 19.06,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1418_434_200pct.png"
+        },
+        {
+          "x": 1266,
+          "y": 436,
+          "cluster_px": 2,
+          "peak_luma": 2.792,
+          "local_median": 0.0836,
+          "ratio": 33.41,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1266_436_200pct.png"
+        },
+        {
+          "x": 1204,
+          "y": 437,
+          "cluster_px": 1,
+          "peak_luma": 3.7281,
+          "local_median": 0.1741,
+          "ratio": 21.42,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1204_437_200pct.png"
+        },
+        {
+          "x": 1164,
+          "y": 442,
+          "cluster_px": 2,
+          "peak_luma": 3.0833,
+          "local_median": 0.1873,
+          "ratio": 16.46,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1164_442_200pct.png"
+        },
+        {
+          "x": 1227,
+          "y": 444,
+          "cluster_px": 2,
+          "peak_luma": 2.4916,
+          "local_median": 0.0617,
+          "ratio": 40.41,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1227_444_200pct.png"
+        },
+        {
+          "x": 1232,
+          "y": 443,
+          "cluster_px": 2,
+          "peak_luma": 3.2682,
+          "local_median": 0.0992,
+          "ratio": 32.93,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1232_443_200pct.png"
+        },
+        {
+          "x": 1258,
+          "y": 444,
+          "cluster_px": 1,
+          "peak_luma": 2.2675,
+          "local_median": 0.1589,
+          "ratio": 14.27,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1258_444_200pct.png"
+        },
+        {
+          "x": 1262,
+          "y": 444,
+          "cluster_px": 1,
+          "peak_luma": 3.2278,
+          "local_median": 0.3168,
+          "ratio": 10.19,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1262_444_200pct.png"
+        },
+        {
+          "x": 1221,
+          "y": 445,
+          "cluster_px": 1,
+          "peak_luma": 2.1338,
+          "local_median": 0.087,
+          "ratio": 24.52,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1221_445_200pct.png"
+        },
+        {
+          "x": 1254,
+          "y": 445,
+          "cluster_px": 2,
+          "peak_luma": 3.1142,
+          "local_median": 0.2529,
+          "ratio": 12.31,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1254_445_200pct.png"
+        },
+        {
+          "x": 1146,
+          "y": 448,
+          "cluster_px": 2,
+          "peak_luma": 2.5714,
+          "local_median": 0.1592,
+          "ratio": 16.15,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1146_448_200pct.png"
+        },
+        {
+          "x": 1169,
+          "y": 447,
+          "cluster_px": 1,
+          "peak_luma": 3.0946,
+          "local_median": 0.1836,
+          "ratio": 16.85,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1169_447_200pct.png"
+        },
+        {
+          "x": 1312,
+          "y": 447,
+          "cluster_px": 1,
+          "peak_luma": 2.7158,
+          "local_median": 0.133,
+          "ratio": 20.41,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1312_447_200pct.png"
+        },
+        {
+          "x": 1411,
+          "y": 448,
+          "cluster_px": 1,
+          "peak_luma": 3.0007,
+          "local_median": 0.2015,
+          "ratio": 14.89,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1411_448_200pct.png"
+        },
+        {
+          "x": 1251,
+          "y": 449,
+          "cluster_px": 1,
+          "peak_luma": 2.9619,
+          "local_median": 0.1781,
+          "ratio": 16.63,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1251_449_200pct.png"
+        },
+        {
+          "x": 1299,
+          "y": 450,
+          "cluster_px": 1,
+          "peak_luma": 2.4104,
+          "local_median": 0.2339,
+          "ratio": 10.31,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1299_450_200pct.png"
+        },
+        {
+          "x": 1239,
+          "y": 452,
+          "cluster_px": 1,
+          "peak_luma": 2.6598,
+          "local_median": 0.2236,
+          "ratio": 11.9,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1239_452_200pct.png"
+        },
+        {
+          "x": 1260,
+          "y": 452,
+          "cluster_px": 1,
+          "peak_luma": 2.7296,
+          "local_median": 0.1156,
+          "ratio": 23.61,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1260_452_200pct.png"
+        },
+        {
+          "x": 1243,
+          "y": 453,
+          "cluster_px": 1,
+          "peak_luma": 3.214,
+          "local_median": 0.2826,
+          "ratio": 11.37,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1243_453_200pct.png"
+        },
+        {
+          "x": 1261,
+          "y": 454,
+          "cluster_px": 1,
+          "peak_luma": 3.3232,
+          "local_median": 0.1469,
+          "ratio": 22.62,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1261_454_200pct.png"
+        },
+        {
+          "x": 1238,
+          "y": 459,
+          "cluster_px": 1,
+          "peak_luma": 2.1781,
+          "local_median": 0.0965,
+          "ratio": 22.58,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1238_459_200pct.png"
+        },
+        {
+          "x": 1322,
+          "y": 461,
+          "cluster_px": 1,
+          "peak_luma": 2.3778,
+          "local_median": 0.2187,
+          "ratio": 10.87,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1322_461_200pct.png"
+        },
+        {
+          "x": 1331,
+          "y": 461,
+          "cluster_px": 1,
+          "peak_luma": 3.575,
+          "local_median": 0.242,
+          "ratio": 14.78,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1331_461_200pct.png"
+        },
+        {
+          "x": 1328,
+          "y": 466,
+          "cluster_px": 2,
+          "peak_luma": 2.7667,
+          "local_median": 0.2107,
+          "ratio": 13.13,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1328_466_200pct.png"
+        },
+        {
+          "x": 1272,
+          "y": 472,
+          "cluster_px": 1,
+          "peak_luma": 2.7579,
+          "local_median": 0.2188,
+          "ratio": 12.6,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1272_472_200pct.png"
+        },
+        {
+          "x": 946,
+          "y": 672,
+          "cluster_px": 2,
+          "peak_luma": 2.7003,
+          "local_median": 0.2106,
+          "ratio": 12.82,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_946_672_200pct.png"
+        },
+        {
+          "x": 879,
+          "y": 738,
+          "cluster_px": 2,
+          "peak_luma": 3.1831,
+          "local_median": 0.1159,
+          "ratio": 27.45,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_879_738_200pct.png"
+        },
+        {
+          "x": 1394,
+          "y": 818,
+          "cluster_px": 1,
+          "peak_luma": 3.6054,
+          "local_median": 0.2653,
+          "ratio": 13.59,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1394_818_200pct.png"
+        },
+        {
+          "x": 1256,
+          "y": 863,
+          "cluster_px": 2,
+          "peak_luma": 7.3048,
+          "local_median": 0.6445,
+          "ratio": 11.33,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1256_863_200pct.png"
+        },
+        {
+          "x": 1295,
+          "y": 869,
+          "cluster_px": 1,
+          "peak_luma": 6.0688,
+          "local_median": 0.5933,
+          "ratio": 10.23,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1295_869_200pct.png"
+        },
+        {
+          "x": 1321,
+          "y": 961,
           "cluster_px": 1,
           "peak_luma": 2.1783,
-          "local_median": 0.1621,
-          "ratio": 13.44,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1578_385_200pct.png"
+          "local_median": 0.1815,
+          "ratio": 12.0,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1321_961_200pct.png"
+        },
+        {
+          "x": 1287,
+          "y": 992,
+          "cluster_px": 1,
+          "peak_luma": 2.2843,
+          "local_median": 0.1229,
+          "ratio": 18.59,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_autumn_wide_f2016_firefly_1287_992_200pct.png"
         }
       ],
       "pass": false
@@ -105,107 +906,53 @@
     {
       "file": "build/merged/season_spring_wide_f0288.exr",
       "is_exr": true,
-      "unverified_firefly_count": 11,
+      "unverified_firefly_count": 5,
       "verified_highlight_count": 0,
       "flagged": [
         {
-          "x": 971,
-          "y": 712,
-          "cluster_px": 1,
-          "peak_luma": 5.9794,
-          "local_median": 0.344,
-          "ratio": 17.38,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_971_712_200pct.png"
-        },
-        {
-          "x": 973,
-          "y": 716,
+          "x": 848,
+          "y": 752,
           "cluster_px": 2,
-          "peak_luma": 3.8682,
-          "local_median": 0.2635,
-          "ratio": 14.68,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_973_716_200pct.png"
+          "peak_luma": 2.8246,
+          "local_median": 0.1914,
+          "ratio": 14.76,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_848_752_200pct.png"
         },
         {
-          "x": 974,
-          "y": 721,
+          "x": 882,
+          "y": 751,
           "cluster_px": 1,
-          "peak_luma": 6.0799,
-          "local_median": 0.2967,
-          "ratio": 20.49,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_974_721_200pct.png"
+          "peak_luma": 3.5795,
+          "local_median": 0.3428,
+          "ratio": 10.44,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_882_751_200pct.png"
         },
         {
-          "x": 977,
-          "y": 730,
-          "cluster_px": 1,
-          "peak_luma": 6.6175,
-          "local_median": 0.3923,
-          "ratio": 16.87,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_977_730_200pct.png"
-        },
-        {
-          "x": 978,
-          "y": 734,
+          "x": 888,
+          "y": 754,
           "cluster_px": 2,
-          "peak_luma": 4.9843,
-          "local_median": 0.2317,
-          "ratio": 21.51,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_978_734_200pct.png"
+          "peak_luma": 2.3876,
+          "local_median": 0.1397,
+          "ratio": 17.1,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_888_754_200pct.png"
         },
         {
-          "x": 970,
-          "y": 768,
+          "x": 879,
+          "y": 763,
+          "cluster_px": 1,
+          "peak_luma": 2.8283,
+          "local_median": 0.1528,
+          "ratio": 18.51,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_879_763_200pct.png"
+        },
+        {
+          "x": 1186,
+          "y": 852,
           "cluster_px": 2,
-          "peak_luma": 2.8028,
-          "local_median": 0.1484,
-          "ratio": 18.89,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_970_768_200pct.png"
-        },
-        {
-          "x": 898,
-          "y": 771,
-          "cluster_px": 2,
-          "peak_luma": 4.3475,
-          "local_median": 0.2154,
-          "ratio": 20.18,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_898_771_200pct.png"
-        },
-        {
-          "x": 1335,
-          "y": 949,
-          "cluster_px": 1,
-          "peak_luma": 4.3372,
-          "local_median": 0.4011,
-          "ratio": 10.81,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_1335_949_200pct.png"
-        },
-        {
-          "x": 941,
-          "y": 972,
-          "cluster_px": 1,
-          "peak_luma": 2.4039,
-          "local_median": 0.2106,
-          "ratio": 11.41,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_941_972_200pct.png"
-        },
-        {
-          "x": 934,
-          "y": 978,
-          "cluster_px": 1,
-          "peak_luma": 2.3472,
-          "local_median": 0.1584,
-          "ratio": 14.82,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_934_978_200pct.png"
-        },
-        {
-          "x": 558,
-          "y": 1011,
-          "cluster_px": 1,
-          "peak_luma": 2.1054,
-          "local_median": 0.1929,
-          "ratio": 10.92,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_558_1011_200pct.png"
+          "peak_luma": 3.4815,
+          "local_median": 0.2706,
+          "ratio": 12.87,
+          "crop_200pct": "build/merged/firefly_crops_exr/season_spring_wide_f0288_firefly_1186_852_200pct.png"
         }
       ],
       "pass": false
@@ -213,38 +960,10 @@
     {
       "file": "build/merged/season_summer_wide_f1152.exr",
       "is_exr": true,
-      "unverified_firefly_count": 3,
+      "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
-      "flagged": [
-        {
-          "x": 395,
-          "y": 903,
-          "cluster_px": 1,
-          "peak_luma": 2.4381,
-          "local_median": 0.1389,
-          "ratio": 17.55,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_summer_wide_f1152_firefly_395_903_200pct.png"
-        },
-        {
-          "x": 940,
-          "y": 976,
-          "cluster_px": 1,
-          "peak_luma": 2.0789,
-          "local_median": 0.1727,
-          "ratio": 12.04,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_summer_wide_f1152_firefly_940_976_200pct.png"
-        },
-        {
-          "x": 397,
-          "y": 981,
-          "cluster_px": 1,
-          "peak_luma": 2.3339,
-          "local_median": 0.1513,
-          "ratio": 15.43,
-          "crop_200pct": "build/merged/firefly_crops_exr/season_summer_wide_f1152_firefly_397_981_200pct.png"
-        }
-      ],
-      "pass": false
+      "flagged": [],
+      "pass": true
     },
     {
       "file": "build/merged/season_winter_wide_f2880.exr",

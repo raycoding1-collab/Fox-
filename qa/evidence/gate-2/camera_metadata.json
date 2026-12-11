@@ -1,0 +1,111 @@
+{
+  "qa_wide": {
+    "location": [
+      3.6,
+      -7.6,
+      1.4
+    ],
+    "target": [
+      -0.45,
+      0.35,
+      1.95
+    ],
+    "lens": 34.0,
+    "fstop": 4.0,
+    "description": "Gate 1 key-frame grammar: low 3/4 lakeside view at 34 mm, leaning cherry trunk behind-left with its horizontal blossom/leaf tiers overhanging the top of frame, kneeling fox (~20% of frame height) left of centre, stone lantern right, lake and forested ranges behind."
+  },
+  "qa_medium_fox": {
+    "location": [
+      1.55,
+      -3.55,
+      1.38
+    ],
+    "target": [
+      0.0,
+      -0.25,
+      1.08
+    ],
+    "lens": 50.0,
+    "fstop": 2.8,
+    "description": "Medium framing of kneeling fox, full bare ears, Edo do-maru armor, katana, kabuto on flat stone, and curled white tail."
+  },
+  "qa_face_closeup": {
+    "location": [
+      0.46,
+      -2.02,
+      1.56
+    ],
+    "target": [
+      0.0,
+      -0.36,
+      1.53
+    ],
+    "lens": 78.0,
+    "fstop": 5.6,
+    "description": "Portrait close-up of fox head, full bare furry ears with generous headroom, slender vulpine muzzle, nose pores, whiskers, recessed amber almond eyes, and layered chest ruff + brass mon."
+  },
+  "qa_eye_macro": {
+    "location": [
+      0.115,
+      -0.84,
+      1.522
+    ],
+    "target": [
+      0.036,
+      -0.456,
+      1.509
+    ],
+    "lens": 100.0,
+    "fstop": 11.0,
+    "description": "100 mm macro shot focused precisely on recessed left eye cornea, tear meniscus, radial amber iris, slanted almond waterline, lashes, and adjacent velvety muzzle fur."
+  },
+  "qa_water_edge": {
+    "location": [
+      5.6,
+      -5.4,
+      1.38
+    ],
+    "target": [
+      2.35,
+      -1.75,
+      0.48
+    ],
+    "lens": 32.0,
+    "fstop": 5.6,
+    "description": "50/50 shoreline framing: shallow jade water shelf, Poisson-spaced submerged river cobbles with caustics, wet mossy granite shore, and full stone lantern."
+  },
+  "qa_canopy": {
+    "location": [
+      -0.25,
+      -4.15,
+      2.75
+    ],
+    "target": [
+      -0.75,
+      0.35,
+      3.65
+    ],
+    "lens": 50.0,
+    "fstop": 4.0,
+    "description": "True close-up detail shot of ancient gnarled lenticel-rich Yoshino cherry bough forks, weeping twigs, translucent Spring sakura blossoms, and 3D sculpted Winter branch snow ribbons."
+  },
+  "cam_orbit_main": {
+    "lens": 24.5,
+    "fstop": 4.0,
+    "path": "360 deg periodic orbit, radius 12.0-15.4 m, height 1.8-5.0 m, focus on island heart",
+    "evidence_sampling": "144 frames over the full 3456-frame loop, played at 24 fps"
+  },
+  "qa_lantern_macro": {
+    "lens": 65.0,
+    "location": [
+      1.25,
+      -3.75,
+      1.35
+    ],
+    "target": [
+      2.35,
+      -1.65,
+      1.05
+    ]
+  }
+}

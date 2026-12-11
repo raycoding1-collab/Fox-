@@ -14,8 +14,8 @@
       "channels": 4,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.032758,
-      "max_luma": 0.982649,
+      "mean_luma": 0.177634,
+      "max_luma": 2.781225,
       "pass": true,
       "issues": []
     },
@@ -26,8 +26,8 @@
       "channels": 4,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.207609,
-      "max_luma": 6.511226,
+      "mean_luma": 0.188615,
+      "max_luma": 8.520486,
       "pass": true,
       "issues": []
     },
@@ -38,8 +38,8 @@
       "channels": 4,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.10009,
-      "max_luma": 7.901413,
+      "mean_luma": 0.107273,
+      "max_luma": 4.55849,
       "pass": true,
       "issues": []
     },
@@ -50,8 +50,8 @@
       "channels": 4,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.132267,
-      "max_luma": 0.745772,
+      "mean_luma": 0.144159,
+      "max_luma": 0.545856,
       "pass": true,
       "issues": []
     },
@@ -62,8 +62,8 @@
       "channels": 4,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.41505,
-      "max_luma": 7.477793,
+      "mean_luma": 0.473339,
+      "max_luma": 11.641525,
       "pass": true,
       "issues": []
     },
@@ -74,8 +74,8 @@
       "channels": 4,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.366751,
-      "max_luma": 8.039651,
+      "mean_luma": 0.137735,
+      "max_luma": 9.008326,
       "pass": true,
       "issues": []
     },
@@ -86,8 +86,8 @@
       "channels": 4,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.135298,
-      "max_luma": 3.961213,
+      "mean_luma": 0.077074,
+      "max_luma": 0.959959,
       "pass": true,
       "issues": []
     },
@@ -98,8 +98,8 @@
       "channels": 4,
       "nan_count": 0,
       "inf_count": 0,
-      "mean_luma": 0.260177,
-      "max_luma": 3.754149,
+      "mean_luma": 0.133145,
+      "max_luma": 7.634033,
       "pass": true,
       "issues": []
     }

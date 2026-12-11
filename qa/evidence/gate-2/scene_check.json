@@ -8,66 +8,16 @@
       "check_id": "A8",
       "name": "Geometry hygiene",
       "threshold": "0 non-manifold edges, 0 flipped/inconsistent normals, 0 NaN verts, 0 degenerate faces on evaluated hero meshes",
-      "checked_count": 29,
+      "checked_count": 17,
       "pass": true,
       "meshes": [
-        {
-          "object": "Armor_Brass_Mon_Fittings",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0004,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Armor_DoMaru_Lacquer",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.00769,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Armor_Odoshi_Lacing",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.00186,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Armor_Vermilion_Silk",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.00081,
-          "flipped_normals": false,
-          "pass": true
-        },
         {
           "object": "CherryTree_Hero",
           "non_manifold_edges": 0,
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 5.13783,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_Claws",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0,
+          "signed_volume": 4.8481,
           "flipped_normals": false,
           "pass": true
         },
@@ -117,77 +67,7 @@
           "inconsistent_normal_edges": 0,
           "nan_verts": 0,
           "degenerate_faces": 0,
-          "signed_volume": 0.0627,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_Hitatare_Hakama",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.07131,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_MouthLip",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_Nose",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 3e-05,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_TearLine_L",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_TearLine_R",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_UpperLid_L",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0,
-          "flipped_normals": false,
-          "pass": true
-        },
-        {
-          "object": "Fox_UpperLid_R",
-          "non_manifold_edges": 0,
-          "inconsistent_normal_edges": 0,
-          "nan_verts": 0,
-          "degenerate_faces": 0,
-          "signed_volume": 0.0,
+          "signed_volume": 0.11783,
           "flipped_normals": false,
           "pass": true
         },
@@ -308,15 +188,15 @@
       "name": "Interpenetration",
       "threshold": "0 armor-body overlaps; < 0.5% fur points inside armor",
       "armor_body_overlaps": [],
-      "fur_points_checked": 7405,
-      "fur_points_inside_percent": 0.0,
+      "fur_points_checked": 4958,
+      "fur_points_inside_percent": 0.1008,
       "pass": true
     },
     "A10": {
       "check_id": "A10",
       "name": "Material plausibility",
       "threshold": "All non-metal linear albedos (constants, textures, ramps, hair) in [0.02, 0.90]",
-      "checked_count": 43,
+      "checked_count": 37,
       "pass": true,
       "materials": [
         {
@@ -380,27 +260,13 @@
           "pass": true
         },
         {
-          "material": "Mat_CharcoalSilk",
-          "node": "Principled BSDF",
-          "metallic_linked": false,
-          "sources": [
-            {
-              "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.022,
-              "max_rgb": 0.052,
-              "pass": true
-            }
-          ],
-          "pass": true
-        },
-        {
           "material": "Mat_CherryBlossom",
           "node": "Principled BSDF",
           "metallic_linked": false,
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.65,
+              "min_rgb": 0.72,
               "max_rgb": 0.9,
               "pass": true
             }
@@ -416,23 +282,6 @@
               "source": "VALTORGB:Color Ramp",
               "min_rgb": 0.03,
               "max_rgb": 0.32,
-              "pass": true
-            }
-          ],
-          "pass": true
-        },
-        {
-          "material": "Mat_DarkLipRim",
-          "node": "Principled BSDF",
-          "metallic_linked": false,
-          "sources": [
-            {
-              "source": "constant",
-              "rgb": [
-                0.024,
-                0.021,
-                0.022
-              ],
               "pass": true
             }
           ],
@@ -495,73 +344,15 @@
           "pass": true
         },
         {
-          "material": "Mat_FoxClaws",
+          "material": "Mat_FoxV9_Body",
           "node": "Principled BSDF",
-          "metallic_linked": false,
+          "metallic_linked": true,
           "sources": [
             {
-              "source": "constant",
-              "rgb": [
-                0.032,
-                0.028,
-                0.026
-              ],
-              "pass": true
-            }
-          ],
-          "pass": true
-        },
-        {
-          "material": "Mat_FoxLashes",
-          "node": "Principled Hair BSDF",
-          "parametrization": "COLOR",
-          "sources": [
-            {
-              "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.022,
-              "max_rgb": 0.083,
-              "pass": true
-            }
-          ],
-          "pass": true
-        },
-        {
-          "material": "Mat_FoxMarkings_Huang",
-          "node": "Principled Hair BSDF",
-          "parametrization": "COLOR",
-          "sources": [
-            {
-              "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.14,
-              "max_rgb": 0.4,
-              "pass": true
-            }
-          ],
-          "pass": true
-        },
-        {
-          "material": "Mat_FoxUndercoat",
-          "node": "Principled BSDF",
-          "metallic_linked": false,
-          "sources": [
-            {
-              "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.64,
-              "max_rgb": 0.85,
-              "pass": true
-            }
-          ],
-          "pass": true
-        },
-        {
-          "material": "Mat_FoxWhiskers",
-          "node": "Principled Hair BSDF",
-          "parametrization": "COLOR",
-          "sources": [
-            {
-              "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.75,
-              "max_rgb": 0.9,
+              "source": "TEX_IMAGE:fox_v9_albedo.png",
+              "colorspace": "sRGB",
+              "p0_5_linear": 0.0252,
+              "p99_5_linear": 0.6308,
               "pass": true
             }
           ],
@@ -609,9 +400,9 @@
             {
               "source": "constant",
               "rgb": [
+                0.03,
                 0.06,
-                0.24,
-                0.28
+                0.06
               ],
               "pass": true
             }
@@ -833,6 +624,20 @@
           "pass": true
         },
         {
+          "material": "Mat_LakeWater",
+          "node": "Principled BSDF.001",
+          "metallic_linked": false,
+          "sources": [
+            {
+              "source": "VALTORGB:Color Ramp",
+              "min_rgb": 0.46,
+              "max_rgb": 0.88,
+              "pass": true
+            }
+          ],
+          "pass": true
+        },
+        {
           "material": "Mat_LanternWick",
           "node": "Principled BSDF",
           "metallic_linked": false,
@@ -893,20 +698,6 @@
                 0.76,
                 0.84
               ],
-              "pass": true
-            }
-          ],
-          "pass": true
-        },
-        {
-          "material": "Mat_NoseLeather",
-          "node": "Principled BSDF",
-          "metallic_linked": false,
-          "sources": [
-            {
-              "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.022,
-              "max_rgb": 0.048,
               "pass": true
             }
           ],
@@ -1072,6 +863,21 @@
               "pass": true
             },
             {
+              "source": "VALTORGB:Color Ramp.002",
+              "min_rgb": 0.18,
+              "max_rgb": 0.318,
+              "pass": true
+            },
+            {
+              "source": "RGB:Color.001",
+              "rgb": [
+                0.03,
+                0.028,
+                0.027
+              ],
+              "pass": true
+            },
+            {
               "source": "TEX_IMAGE:mossy_rock_Diffuse_4k_t45_45_45_a10.png",
               "colorspace": "sRGB",
               "p0_5_linear": 0.0284,
@@ -1169,7 +975,7 @@
           "sources": [
             {
               "source": "VALTORGB:Color Ramp",
-              "min_rgb": 0.69,
+              "min_rgb": 0.73,
               "max_rgb": 0.9,
               "pass": true
             }
@@ -1237,8 +1043,8 @@
           "object": "Fox_Hero",
           "metric": "height_z",
           "target_m": 1.15,
-          "measured_m": 1.1312,
-          "rel_error_percent": 1.64,
+          "measured_m": 1.1279,
+          "rel_error_percent": 1.92,
           "tolerance_percent": 10.0,
           "pass": true
         },
@@ -1246,8 +1052,8 @@
           "object": "CherryTree_Hero",
           "metric": "height_z",
           "target_m": 6.8,
-          "measured_m": 7.3639,
-          "rel_error_percent": 8.29,
+          "measured_m": 7.2212,
+          "rel_error_percent": 6.19,
           "tolerance_percent": 10.0,
           "pass": true
         },

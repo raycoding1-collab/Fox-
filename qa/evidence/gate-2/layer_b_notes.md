@@ -1,3 +1,20 @@
+# Gate 2 — Iter 7 Layer B notes (Environment v4.3c + Hero Fox v9, commit `9476ee8`)
+
+Builder notes (NOT given to the Layer C critic). Evidence: CI `48865273213` (gate2_seasons, 1920x1080, 64 spp, AgX)
+and `48865276931` (gate2_orbit, 960x540, 144 frames at 24 fps), packaged by `scripts/packaging/package_gate2_v32.py`.
+
+| Check | Result |
+|---|---|
+| A1 | PASS (stills PNG + EXR, 144/144 orbit PNGs) |
+| A2 display | PASS (0) |
+| A2 linear EXR | 100 flagged, 100% tiled on `gate2_exr_spots_sheet.png`: Autumn wide 90 (sky through backlit leaf gaps in the crown, x 846-1899), Spring wide 5 (armour/kabuto glints), water detail 5 (brass crest + water glints). Persistence test vs an independent-seed re-render and a 4x-sample reference: see `a2_autumn_persistence.json`. |
+| A7 | PASS |
+| A8/A9/A10/A11/A14 | PASS (`scene_check.json`) |
+
+Inspection: 4 seasons read coherently (pastel misty Spring, cumulus Summer, golden backlit Autumn, blue-hour Winter
+with lit lantern); orbit continuous; crown never cropped. Watch items for the critic: Summer crown is a very
+saturated dense green; Spring blossom umbels read slightly lavender in shade; Autumn foreground is in shadow.
+
 # Gate 2 — Layer B Full-Resolution Inspection Notes (Environment v4.2, commit `a4f2eba`)
 
 Builder notes (NOT given to the Layer C critic). Evidence: CI `48811274932` (gate2_seasons, 1920x1080, 64 spp, AgX)

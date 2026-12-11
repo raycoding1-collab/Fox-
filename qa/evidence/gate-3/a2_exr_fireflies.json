@@ -3,8 +3,8 @@
   "name": "Stray bright pixels (fireflies)",
   "threshold": "0 unverified isolated bright pixels (>10x 5x5 local median)",
   "checked_count": 4,
-  "total_unverified_fireflies": 1,
-  "pass": false,
+  "total_unverified_fireflies": 0,
+  "pass": true,
   "frames": [
     {
       "file": "build/merged/macro_qa_armor_macro.exr",
@@ -33,20 +33,10 @@
     {
       "file": "build/merged/macro_qa_medium_fox.exr",
       "is_exr": true,
-      "unverified_firefly_count": 1,
+      "unverified_firefly_count": 0,
       "verified_highlight_count": 0,
-      "flagged": [
-        {
-          "x": 1496,
-          "y": 858,
-          "cluster_px": 1,
-          "peak_luma": 3.6758,
-          "local_median": 0.3627,
-          "ratio": 10.13,
-          "crop_200pct": "build/merged/firefly_crops_exr/macro_qa_medium_fox_firefly_1496_858_200pct.png"
-        }
-      ],
-      "pass": false
+      "flagged": [],
+      "pass": true
     }
   ]
 }

@@ -43,9 +43,9 @@
     },
     {
       "file": "build/merged/season_autumn_wide_f2016.png",
-      "clipped_pixels": 0,
+      "clipped_pixels": 2,
       "evaluated_pixels": 2073600,
-      "clipped_percent": 0.0,
+      "clipped_percent": 0.0001,
       "max_allowed_percent": 0.1,
       "fur_clipped_pixels": 0,
       "pass": true
