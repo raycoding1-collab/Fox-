@@ -23,6 +23,9 @@ from PIL import Image, ImageDraw
 from hy3dgen.rembg import BackgroundRemover
 from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from generate_fox_mesh_trellis import prepare_inputs  # noqa: E402  (clean-plate prop removal)
+
 
 def _prepare_rgba_view(
     src: Path,
@@ -78,22 +81,11 @@ def _generate_one(
     seed: int,
 ) -> dict:
     prep_dir = out_dir / f"inputs_{mode}"
+    clean = prepare_inputs(tdir, out_dir / "clean_inputs")  # props painted out with a per-row clean plate
     if mode == "head_hires":
-        # High-resolution Gate 1 face & ears portrait for ultra-clean sculpted vulpine cranium, muzzle, and ears
-        img = _prepare_rgba_view(
-            tdir / "option_a_turnaround_face_closeup.jpg",
-            prep_dir / "head_closeup.png",
-            rembg,
-            (0.08, 0.02, 0.92, 0.78),
-        )
+        img = _prepare_rgba_view(clean["head"], prep_dir / "head_closeup.png", rembg, (0.0, 0.0, 1.0, 1.0))
     else:
-        img = _prepare_rgba_view(
-            tdir / "option_a_turnaround_front.jpg",
-            prep_dir / "front.png",
-            rembg,
-            (0.21, 0.12, 0.90, 0.89),
-            mask_rects_norm=[(0.0, 0.70, 0.27, 1.0), (0.60, 0.84, 1.0, 1.0)],
-        )
+        img = _prepare_rgba_view(clean["front"], prep_dir / "front.png", rembg, (0.10, 0.08, 0.92, 0.92))
 
     t0 = time.monotonic()
     print(f"[{mode}] Running Hunyuan3D-2mini-turbo on CPU (steps={steps}, octree={octree_res}, seed={seed})...", flush=True)
@@ -137,6 +129,8 @@ def main() -> int:
     parser.add_argument("--octree-res", type=int, default=224)
     parser.add_argument("--steps", type=int, default=5)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--subfolder", default="hunyuan3d-dit-v2-mini-turbo")
+    parser.add_argument("--flashvdm", action="store_true", help="Enable FlashVDM (CUDA-oriented; empty volumes seen on CPU)")
     args = parser.parse_args()
 
     torch.set_num_threads(max(1, torch.get_num_threads()))
@@ -147,13 +141,14 @@ def main() -> int:
     print("Loading tencent/Hunyuan3D-2mini (hunyuan3d-dit-v2-mini-turbo)...", flush=True)
     pipeline = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
         "tencent/Hunyuan3D-2mini",
-        subfolder="hunyuan3d-dit-v2-mini-turbo",
+        subfolder=args.subfolder,
         device="cpu",
         dtype=dtype,
         use_safetensors=True,
         variant="fp16",
     )
-    pipeline.enable_flashvdm(enabled=True, mc_algo="mc", replace_vae=True)
+    if args.flashvdm:
+        pipeline.enable_flashvdm(enabled=True, mc_algo="mc", replace_vae=True)
     pipeline.to("cpu", dtype)
 
     tdir = Path(args.turnaround_dir)
@@ -161,7 +156,7 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     report = {
-        "model": "tencent/Hunyuan3D-2mini (hunyuan3d-dit-v2-mini-turbo + flashvdm)",
+        "model": f"tencent/Hunyuan3D-2mini ({args.subfolder}{' + flashvdm' if args.flashvdm else ', standard VAE decode'})",
         "dtype": str(dtype),
         "meshes": [],
     }

@@ -16,9 +16,17 @@ on:
         required: true
         default: "5"
       release_tag:
-        description: "GitHub Release tag to publish generated .glb base meshes"
+        description: "DRAFT GitHub Release tag to publish generated .glb base meshes"
         required: true
-        default: "assets-fox-base-v1"
+        default: "assets-fox-base-v2"
+      subfolder:
+        description: "Hunyuan3D-2mini model subfolder (hunyuan3d-dit-v2-mini-turbo | hunyuan3d-dit-v2-mini)"
+        required: true
+        default: "hunyuan3d-dit-v2-mini-turbo"
+      flashvdm:
+        description: "Enable FlashVDM decoding (CUDA-oriented; produced empty volumes on CPU)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -64,13 +72,14 @@ jobs:
             --out-dir build/fox_meshes \
             --modes "$MODES" \
             --octree-res "$OCTREE_RES" \
-            --steps "$STEPS"
+            --steps "$STEPS" \
+            --subfolder "${{ inputs.subfolder }}" ${{ inputs.flashvdm && '--flashvdm' || '' }}
           ls -lh build/fox_meshes/
 
       - name: Publish generated .glb base meshes to GitHub Release (keeping git < 500 MB)
         run: |
           gh release view "$RELEASE_TAG" -R "$GH_REPO" >/dev/null 2>&1 || \
-            gh release create "$RELEASE_TAG" -R "$GH_REPO" --prerelease \
+            gh release create "$RELEASE_TAG" -R "$GH_REPO" --draft \
               --title "Hero Fox 3D Base Meshes ($RELEASE_TAG)" \
               --notes "Multi-view Hunyuan3D-2mv-turbo base meshes generated deterministically from Gate 1 Option A orthographic turnaround views."
           gh release upload "$RELEASE_TAG" -R "$GH_REPO" \
