@@ -46,6 +46,20 @@ on:
         description: "Optional GitHub Release tag providing bakes.tar.gz"
         required: false
         default: ""
+      fox_base_tag:
+        description: "Release tag providing the Hero Fox v9 base mesh (fox_full_character_base.glb); empty = procedural fox"
+        required: false
+        default: "assets-fox-base-v2-std"
+      motion_blur:
+        description: "Enable physical camera/object motion blur (180-degree shutter)"
+        type: boolean
+        required: false
+        default: true
+      qa_enforce:
+        description: "Fail chunks on Layer A QA (true for production; false = report-only, for preview renders)"
+        type: boolean
+        required: false
+        default: true
       firefly_allowlist:
         description: "Optional path to critic-verified physical highlights JSON (A2)"
         required: false
@@ -156,6 +170,9 @@ jobs:
       CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
       BAKES_RELEASE_TAG: ${{ inputs.bakes_release_tag }}
       FIREFLY_ALLOWLIST: ${{ inputs.firefly_allowlist }}
+      FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
+      MOTION_BLUR: ${{ inputs.motion_blur }}
+      QA_ENFORCE: ${{ inputs.qa_enforce }}
     steps:
       - uses: actions/checkout@v4
 
@@ -219,21 +236,25 @@ jobs:
         if: steps.resume_check.outputs.skip != 'true'
         run: python3 scripts/fetch_assets.py --cache-dir build/assets/polyhaven
 
-      - name: Fetch sculpted Hero Fox base meshes (if published)
-        if: steps.resume_check.outputs.skip != 'true'
+      - name: Download Hero Fox v9 base mesh (strict when a tag is given)
+        if: steps.resume_check.outputs.skip != 'true' && env.FOX_BASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p build/assets/fox_base
-          gh release download assets-fox-base-v1 -R "$GH_REPO" -p '*.glb' -D build/assets/fox_base 2>/dev/null || true
+          gh release download "$FOX_BASE_TAG" -R "$GH_REPO" -p 'fox_full_character_base.glb' -D build/assets/fox_base
+          ls -lh build/assets/fox_base/
+          python3 scripts/prepare_fox_v9_inputs.py
 
       - name: Build scene deterministically
         if: steps.resume_check.outputs.skip != 'true'
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
+          FOX_ARGS=""
+          if [ -n "$FOX_BASE_TAG" ]; then FOX_ARGS="--fox-model v9"; fi
           "$BLENDER_BIN" -b --factory-startup -P scene/build_scene.py -- \
             --output build/scene.blend \
-            --view-transform "$VIEW_TRANSFORM"
+            --view-transform "$VIEW_TRANSFORM" $FOX_ARGS
 
       - name: Render contiguous chunk (resumable Overwrite=Off, Placeholders=On)
         if: steps.resume_check.outputs.skip != 'true'
@@ -247,6 +268,7 @@ jobs:
             --height "$HEIGHT" \
             --samples "$SAMPLES" \
             --view-transform "$VIEW_TRANSFORM" \
+            --motion-blur "$MOTION_BLUR" \
             --out-dir build/chunk
 
       - name: Encode full-chroma 4:4:4 10-bit lossless FFV1 segment (gbrp10le, < 2 GB)
@@ -278,7 +300,10 @@ jobs:
             --expected-count "$EXPECTED" \
             --disk-paths "$HOME/.local/blender-5.2.5" "$HOME/.cache/blender-downloads" build \
             $ALLOW_ARG \
-            --output build/chunk/qa_report.json
+            --output build/chunk/qa_report.json || {
+              if [ "$QA_ENFORCE" = "true" ]; then exit 1; fi
+              echo "::warning::Layer A QA failed on this chunk (report-only preview mode: qa_enforce=false)"
+            }
 
       - name: Publish verified 4:4:4 segment to chunks Release (with jittered retry)
         if: steps.resume_check.outputs.skip != 'true'
@@ -334,6 +359,9 @@ jobs:
       VIEW_TRANSFORM: ${{ inputs.view_transform }}
       BAKES_RELEASE_TAG: ${{ inputs.bakes_release_tag }}
       FIREFLY_ALLOWLIST: ${{ inputs.firefly_allowlist }}
+      FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
+      MOTION_BLUR: ${{ inputs.motion_blur }}
+      QA_ENFORCE: ${{ inputs.qa_enforce }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Verify round completion & chain next round or assembly
@@ -393,6 +421,9 @@ jobs:
               -f chunks_release_tag="$CHUNKS_TAG" \
               -f bakes_release_tag="$BAKES_RELEASE_TAG" \
               -f firefly_allowlist="$FIREFLY_ALLOWLIST" \
+              -f fox_base_tag="$FOX_BASE_TAG" \
+              -f motion_blur="$MOTION_BLUR" \
+              -f qa_enforce="$QA_ENFORCE" \
               -f auto_chain=true \
               -f final_release_tag="$FINAL_RELEASE_TAG" \
               -f dry_run="$DRY_RUN"

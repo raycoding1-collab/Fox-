@@ -27,6 +27,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--view-transform", default="AgX", choices=["AgX", "ACES 2.0"])
     parser.add_argument("--tile-size", type=int, default=1024)
     parser.add_argument("--exr-every", type=int, default=24, help="Also save linear EXR every Nth frame")
+    parser.add_argument("--motion-blur", default="false",
+                        help="true/false: physical 180-degree shutter motion blur (camera + objects)")
+    parser.add_argument("--persistent-data", default="true",
+                        help="true/false: keep static scene data between frames (faster contiguous chunks)")
     parser.add_argument("--out-dir", required=True)
     return parser.parse_args(argv)
 
@@ -46,6 +50,12 @@ def main() -> None:
     scene.cycles.use_animated_seed = True
     scene.cycles.tile_size = args.tile_size
     scene.view_settings.view_transform = args.view_transform
+
+    # Physical shutter: 180-degree (0.5 frame) centred on the frame, like a cine camera at 24 fps / 1/48 s
+    scene.render.use_motion_blur = str(args.motion_blur).lower() in ("1", "true", "yes")
+    scene.render.motion_blur_shutter = 0.5
+    scene.render.motion_blur_position = "CENTER"
+    scene.render.use_persistent_data = str(args.persistent_data).lower() in ("1", "true", "yes")
 
     # Resumable safety settings (Section 5.4)
     scene.render.use_overwrite = False
@@ -101,6 +111,8 @@ def main() -> None:
         "width": args.width,
         "height": args.height,
         "samples": args.samples,
+        "motion_blur": bool(scene.render.use_motion_blur),
+        "persistent_data": bool(scene.render.use_persistent_data),
         "rendered_count": len(rendered),
         "skipped_count": len(skipped),
         "peak_rss_gb": peak_rss_gb,

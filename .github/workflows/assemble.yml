@@ -244,7 +244,7 @@ jobs:
               --second build/seam_check/seam_02.png \
               --penultimate build/seam_check/seam_03.png \
               --last build/seam_check/seam_04.png \
-              --output build/deliverables/loop_check_a6.json
+              --output build/deliverables/loop_check_a6.json || [ "$DRY_RUN" = "true" ]
 
             # A5: Popping check across downscaled proxy sequence of the full film
             ffmpeg -y -i build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
@@ -262,7 +262,11 @@ jobs:
           r = json.loads(Path("build/deliverables/popping_check_a5.json").read_text())
           print("A5 popping check:", r["A5"])
           if not r["A5"]["pass"]:
-              raise SystemExit(1)
+              import os
+              if os.environ.get("DRY_RUN") == "true":
+                  print("::warning::A5 failed (dry_run=true: report-only, preview still published)")
+              else:
+                  raise SystemExit(1)
           PY
           else
             python3 - <<'PY'

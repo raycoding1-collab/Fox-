@@ -442,7 +442,9 @@ def main() -> None:
     if args.fox_mode == "hero" and "fox_parts" in locals() and fox_parts.get("landmarks") is not None and \
             bpy.data.materials.get("Mat_FoxV9_Body") is not None:
         from scene import fox_v9 as _fv9
+        from scene import fox_v9_motion as _fv9m
         _fv9.retarget_qa_cameras(fox_parts, fox_origin)
+        _fv9m.animate_fox_v9(fox_parts, fox_origin)
 
     # Filmic subtle Fog Glow optical bloom (Blender 5.2 native compositing_node_group)
     build_filmic_compositor(scene)

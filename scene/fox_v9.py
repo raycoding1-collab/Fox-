@@ -693,8 +693,13 @@ def grow_v9_fur(fox_obj: bpy.types.Object, masks: dict, landmarks: dict, col, n_
 
 
 def carve_eye_sockets(mesh: bpy.types.Mesh, eye_pts: dict[str, Vector], depth: float = 0.016) -> int:
-    """Push the head surface back inside the concept's almond eye openings (watertight: vertices move, none deleted)."""
+    """Push the head surface back inside the concept's almond eye openings (watertight: vertices move, none deleted).
+
+    Stores per-vertex `socket_carve` (metres pushed back) and `socket_h` (lid coordinate, -1 bottom .. +1 top) so the
+    motion field can close the lids (blink) by un-carving the socket top-down."""
     moved = 0
+    carve = [0.0] * len(mesh.vertices)
+    lid_h = [0.0] * len(mesh.vertices)
     for side, sx in (("L", 1.0), ("R", -1.0)):
         e = eye_pts.get(f"eye_{side}")
         if e is None:
@@ -710,8 +715,14 @@ def carve_eye_sockets(mesh: bpy.types.Mesh, eye_pts: dict[str, Vector], depth: f
             w += 0.18 * inner * inner          # pointed inner tear corner
             d2 = u * u + w * w * (1.0 + 0.35 * abs(u))
             if d2 < 1.0:
-                v.co.y += depth * math.sqrt(1.0 - d2)
+                dy = depth * math.sqrt(1.0 - d2)
+                v.co.y += dy
+                carve[v.index] = dy
+                lid_h[v.index] = max(-1.0, min(1.0, w))
                 moved += 1
+    for name, vals in (("socket_carve", carve), ("socket_h", lid_h)):
+        a = mesh.attributes.get(name) or mesh.attributes.new(name, "FLOAT", "POINT")
+        a.data.foreach_set("value", vals)
     mesh.update()
     return moved
 
