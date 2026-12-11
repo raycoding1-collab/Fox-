@@ -1,12 +1,22 @@
 # Production Progress Log
 
 ## Next action
-**Environment v4.1 is committed; Gate 2 v4.1 CI evidence renders are dispatched (`gate2_seasons` 1080p 64 spp 8 shards + `gate2_orbit` 540p 28 spp 4 shards).**
-1. When both runs finish: `stage_evidence.yml` (run_id, `*-bundle`) -> download from the `ci-scratch` draft release into `build/dl_gate2_*` -> `python3 scripts/packaging/package_gate2_v32.py <SEASONS_RUN> <ORBIT_RUN>` -> Layer B (100% crops + 100% of `gate2_exr_spots_sheet.png`) -> fresh Gate 2 critic.
-2. Gate 3 v8.9 evidence (`48380987547`) is packaged in `qa/evidence/gate-3/` (uncommitted). Layer B found fundamental Hero Fox gaps (see 2026-12-11 entry) -> owner decision requested on approach / quality bar before further Gate 3 iteration.
-3. Gate 4/5 transition-smoothness backlog: replace scale-to-zero particle/petal visibility with spawn-time emission windows (particles already in the air finish falling), animate the shoulder petal blowing away instead of shrinking.
+**Environment v4.2 (`a4f2eba`) Gate 2 CI evidence renders are running; Hero Fox image-to-3D rebuild (owner-approved approach) in progress.**
+1. Gate 2: when the v4.2 `gate_evidence.yml` runs finish -> `stage_evidence.yml` -> package (`scripts/packaging/package_gate2_v32.py`) -> Layer B (100% crops + 100% of the EXR spot sheet) -> fresh independent Gate 2 critic (C5-C8, C10).
+2. Hero Fox (Gate 3): owner chose the image-to-3D rebuild from the Gate 1 turnaround.
+   - TRELLIS / TRELLIS.2 Spaces (`gen_fox_mesh_trellis.yml`) are reachable but refuse anonymous runner calls: *"You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token"*. **Owner action to unblock:** add an `HF_TOKEN` repository secret (Settings -> Secrets and variables -> Actions) from the existing HF account, then re-run `gen_fox_mesh_trellis.yml`; or approve the Hugging Face MCP Space calls in a session.
+   - Meanwhile CPU Hunyuan3D-2mini runs (`gen_fox_mesh.yml`, FlashVDM off, clean-plate inputs) were dispatched: turbo -> draft `assets-fox-base-v2`, standard -> draft `assets-fox-base-v2-std`.
+   - Then: render with `gate_evidence.yml` `fox_base_tag=<tag>` (head GLB hook in `scene/fox_anatomy.py`), refit eyes/nose/fur/armor, Layer B, Gate 3 critic.
+3. Gate 4/5 smoothness work done so far: spawn-time particle emission, petal blow-off, organic canopy ring wave, no first-frame ring pop, periodic orbit camera, eased lantern schedule, Summer day-to-dusk arc.
 
 Chronological log of completed tasks, commits, and gate outcomes.
+
+## 2026-12-11 (cont.) — Environment v4.2, Season-Transition Smoothness Pass 2, Hero Fox Image-to-3D Attempts
+- **Gate 2 v4.1 CI evidence (`48803062466` seasons, `48803066019` orbit):** `A1` PASS (9/9 PNG, 8/8 EXR, 48/48 orbit), `A7` PASS incl. all 48 orbit frames (v4.0 orbit clipping fixed), `A2` display PASS (0); `A2` linear EXR 45 flagged spots, 100% tiled on `gate2_exr_spots_sheet.png` (Spring: armor/kabuto/wet-rock specular glints + one sunlit petal; Autumn: sky pixels through leaf gaps; water detail: brass crest/water/rock glints; Summer: 25 emissive fireflies).
+- **Layer B fixes -> Environment v4.2 (`a4f2eba`):** fireflies (and the lantern) appeared in broad Summer daylight -> Summer is now a day-to-dusk arc (midday side key -> warm low dusk sun handing off to the Autumn golden hour; Summer HDRI rotates/warms with it) and fireflies + lantern flame/lights (new eased `LANTERN_SCHEDULE`) only come alive at dusk; isolated flat bright-green moss "pads" on bare rock -> cushions clustered into continuous carpets, softer sheen; grey island floor (the CC0 `mossy_rock` scan is mostly bare grey rock) -> A10-auditable procedural moss blend so moss reads green as in Gate 1; bark darkening eased so backlit limbs keep texture.
+- **Transition smoothness pass 2:** falling petals/leaves/snow/rain now use spawn-time emission (visibility fixed for each whole fall: particles in the air land naturally when a season ends; probe: 0 mid-air visibility changes, petals taper over ~20 s, snow over ~8 s, seamless across the loop); the shoulder petal is blown off by the Hanafubuki gust (and drifts back in during the Thaw) instead of shrinking; canopy ring front widened to a +/-1.4 m soft edge with +/-0.6 m per-instance stagger (organic wave, ~1.2 s per umbel); ring sweep starts at -2.2 m.
+- **Hero Fox image-to-3D:** added `gen_fox_mesh_trellis.yml` + `scripts/generate_fox_mesh_trellis.py` (clean-plate prop removal, signature-driven calls). Blocked by anonymous ZeroGPU quota (see Next action). CPU Hunyuan3D-2mini path repaired (FlashVDM off) and dispatched.
+- **Local verification:** `check_blender_scene.py` A8/A9/A10/A11/A14 PASS on v4.2.
 
 ## 2026-12-11 — Environment v4.1 (Layer B fixes from v4.0 CI evidence) + Season-Transition Smoothness Fixes
 - **Handoff:** Took over from the previous agent. CI runs `48380973481` (gate2_seasons), `48380980008` (gate2_orbit) and `48380987547` (gate3_lookdev) all finished `success`. Review sandboxes cannot reach the Actions artifact blob hosts, so added `.github/workflows/stage_evidence.yml` (copies a run's bundles onto the private `ci-scratch` DRAFT release; never published, no tag) and made the Gate 2/3 packaging scripts reuse pre-extracted bundles.
