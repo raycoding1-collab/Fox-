@@ -122,28 +122,81 @@ def _add_thin_petal_quad(bm: bmesh.types.BMesh, mat: Matrix, length: float, widt
 
 
 def _add_thin_leaf_mesh(bm: bmesh.types.BMesh, mat: Matrix, length: float, width: float) -> None:
-    """Create a wafer-thin, V-folded, curved oval cherry leaf (100% manifold closed shell)."""
-    t_h = 0.0007
-    # 6-point pointed oval leaf with midrib V-fold and graceful tip droop
-    pts_top = [
-        Vector((0.0, 0.0, t_h)),
-        Vector((length * 0.30,  width * 0.48,  0.005 + t_h)),
-        Vector((length * 0.72,  width * 0.38,  0.003 + t_h)),
-        Vector((length * 1.00,  0.0,          -0.007 + t_h)),
-        Vector((length * 0.72, -width * 0.38,  0.003 + t_h)),
-        Vector((length * 0.30, -width * 0.48,  0.005 + t_h)),
-    ]
-    pts_bot = [Vector((p.x, p.y, p.z - 2.0 * t_h)) for p in pts_top]
-    vt = [bm.verts.new(mat @ p) for p in pts_top]
-    vb = [bm.verts.new(mat @ p) for p in pts_bot]
+    """Prunus serrulata leaf (v4.4): elliptic-obovate blade with an acuminate tip, serrated margin (14 teeth per
+    side), midrib V-fold and tip droop; closed manifold shell. Writes a leaf-local `leaf` UV (u along the midrib,
+    v across the blade) for the vein shader. (v4.3 used a 6-point hexagon card.)"""
+    t_h = 0.00035
+    M = 14
+    uv_leaf = bm.loops.layers.uv.get("leaf") or bm.loops.layers.uv.new("leaf")
 
-    bm.faces.new((vt[0], vt[1], vt[2], vt[3]))
-    bm.faces.new((vt[0], vt[3], vt[4], vt[5]))
-    bm.faces.new((vb[3], vb[2], vb[1], vb[0]))
-    bm.faces.new((vb[5], vb[4], vb[3], vb[0]))
-    for i in range(len(vt)):
-        ni = (i + 1) % len(vt)
-        bm.faces.new((vt[i], vb[i], vb[ni], vt[ni]))
+    def half_w(t: float) -> float:
+        if t <= 0.0 or t >= 1.0:
+            return 0.0
+        return 0.5 * width * (math.sin(math.pi * (t ** 0.78)) ** 1.15)
+
+    def zc(t: float) -> float:
+        return 0.0035 * math.sin(math.pi * t) - 0.012 * t * t           # gentle arch + tip droop
+
+    mid = [Vector((length * i / M, 0.0, zc(i / M))) for i in range(M + 1)]
+    sides = []
+    for sgn in (1.0, -1.0):
+        rim = []
+        for i in range(M):
+            t0, tm = i / M, (i + 0.62) / M
+            w0, wm = half_w(t0), half_w(tm) * 1.07
+            rim.append((Vector((length * t0, sgn * w0, zc(t0) + 0.22 * w0)), t0, sgn * w0))
+            rim.append((Vector((length * tm, sgn * wm, zc(tm) + 0.22 * wm)), tm, sgn * wm))
+        sides.append(rim)
+
+    def mk(layer_off: float):
+        mv = [bm.verts.new(mat @ (p + Vector((0, 0, layer_off)))) for p in mid]
+        sv = [[bm.verts.new(mat @ (r[0] + Vector((0, 0, layer_off)))) for r in rim] for rim in sides]
+        return mv, sv
+
+    top_m, top_s = mk(t_h)
+    bot_m, bot_s = mk(-t_h)
+
+    def face(vs, uvs, flip):
+        if len(set(vs)) < 3:
+            return
+        if flip:
+            vs, uvs = vs[::-1], uvs[::-1]
+        try:
+            f = bm.faces.new(vs)
+        except ValueError:
+            return
+        for lp, uv in zip(f.loops, uvs):
+            lp[uv_leaf].uv = uv
+
+    def uv_mid(i):
+        return (i / M, 0.5)
+
+    for side_idx, sgn in enumerate((1.0, -1.0)):
+        rim = sides[side_idx]
+        for layer, (mv, sv, flip_base) in enumerate(((top_m, top_s, sgn > 0), (bot_m, bot_s, sgn < 0))):
+            rv = sv[side_idx]
+            for i in range(M):
+                a_i, tooth = 2 * i, 2 * i + 1
+                nxt = 2 * (i + 1)
+                rv_a = rv[a_i] if i > 0 else mv[0]
+                rv_n = rv[nxt] if nxt < len(rv) else mv[M]
+                uva = (rim[a_i][1], 0.5 + rim[a_i][2] / width) if i > 0 else uv_mid(0)
+                uvt = (rim[tooth][1], 0.5 + rim[tooth][2] / width)
+                uvn = (rim[nxt][1], 0.5 + rim[nxt][2] / width) if nxt < len(rv) else uv_mid(M)
+                face([mv[i], rv_a, rv[tooth]], [uv_mid(i), uva, uvt], flip_base)
+                face([mv[i], rv[tooth], rv_n], [uv_mid(i), uvt, uvn], flip_base)
+                face([mv[i], rv_n, mv[i + 1]], [uv_mid(i), uvn, uv_mid(i + 1)], flip_base)
+    # side walls along the rim loop (base -> left rim -> tip -> right rim -> base)
+    loop_t = [top_m[0]] + top_s[0][1:] + [top_m[M]] + top_s[1][1:][::-1]
+    loop_b = [bot_m[0]] + bot_s[0][1:] + [bot_m[M]] + bot_s[1][1:][::-1]
+    n = len(loop_t)
+    for i in range(n):
+        j = (i + 1) % n
+        face([loop_t[i], loop_b[i], loop_b[j], loop_t[j]], [(0, 0)] * 4, True)
+    for sv in (top_s, bot_s):                      # the zero-width base rim vertices coincide with the midrib
+        for rv in sv:
+            if not rv[0].link_faces:
+                bm.verts.remove(rv[0])
 
 
 def _write_box_uvs(bm: bmesh.types.BMesh, scale: float = 4.0) -> None:
@@ -192,20 +245,19 @@ def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: 
 
     bm = bmesh.new()
     rng = random.Random(101)
-    flower_centers = [
-        (0.000,  0.000,  0.038),
-        (0.056,  0.032,  0.022),
-        (-0.054, 0.038,  0.026),
-        (0.030, -0.058,  0.016),
-        (-0.048,-0.044,  0.024),
-        (0.088, -0.014, -0.002),
-        (-0.082,-0.008,  0.008),
-        (-0.018, 0.078,  0.032),
-        (0.018,  0.024, -0.022),
-        (0.068,  0.064,  0.010),
-        (-0.062, 0.062, -0.004),
-        (0.012, -0.082, -0.008),
-    ]
+    # v4.4: true Yoshino scale and habit — 9 umbels of 3-5 flowers (~3 cm each) on short pedicels from a twig spur
+    # (v4.3 had 12 single ~9-16 cm flowers packed into one solid mass)
+    flower_centers = []
+    umbel_pts = []
+    for ui in range(9):
+        ua = 2.0 * math.pi * ui / 9.0 + rng.uniform(-0.30, 0.30)
+        ur = 0.035 + 0.085 * math.sqrt(rng.random())
+        upt = Vector((ur * math.cos(ua), ur * math.sin(ua), rng.uniform(-0.025, 0.035)))
+        umbel_pts.append(upt)
+        for fi in range(rng.randint(3, 5)):
+            fa = 2.0 * math.pi * fi / 4.0 + rng.uniform(-0.6, 0.6)
+            fr = rng.uniform(0.014, 0.024)
+            flower_centers.append((upt.x + fr * math.cos(fa), upt.y + fr * math.sin(fa), upt.z + rng.uniform(-0.006, 0.012)))
     for fx, fy, fz in flower_centers:
         c = Vector((fx, fy, fz))
         rot_tilt = (
@@ -213,37 +265,37 @@ def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: 
             @ Matrix.Rotation(rng.uniform(-0.55, 0.55), 4, "Y")
             @ Matrix.Rotation(rng.uniform(0.0, 6.28), 4, "Z")
         )
-        sc = rng.uniform(0.90, 1.30)
+        sc = rng.uniform(0.88, 1.12)
         # Slot 0: 5 cupped rounded obovate sakura petals
         for p_idx in range(5):
             ang = 2.0 * math.pi * p_idx / 5.0 + rng.uniform(-0.06, 0.06)
             pm = Matrix.Translation(c) @ rot_tilt @ Matrix.Rotation(ang, 4, "Z")
-            _add_thin_petal_quad(bm, pm, length=0.030 * sc, width=0.025 * sc, cup=0.0072 * sc)
+            _add_thin_petal_quad(bm, pm, length=0.0158 * sc, width=0.0132 * sc, cup=0.0040 * sc)
 
         # Slot 1: Deep rosy-crimson inner calyx cup (material_index = 1)
-        cx_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation((0.0, 0.0, 0.0018 * sc)) @ Matrix.Diagonal((0.0052 * sc, 0.0052 * sc, 0.0024 * sc, 1.0))
+        cx_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation((0.0, 0.0, 0.0010 * sc)) @ Matrix.Diagonal((0.0028 * sc, 0.0028 * sc, 0.0013 * sc, 1.0))
         ret_cx = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=cx_m)
         for v in ret_cx["verts"]:
             for lf in v.link_faces:
                 lf.material_index = 1
 
         # Slot 2: 7 delicate golden-pollen stamen anthers clustered inside the blossom throat (material_index = 2)
-        for si in range(7):
-            sa = 2.0 * math.pi * si / 7.0 + rng.uniform(-0.15, 0.15)
-            sr = 0.0046 * sc
-            sh = 0.0062 * sc
+        for si in range(5):
+            sa = 2.0 * math.pi * si / 5.0 + rng.uniform(-0.15, 0.15)
+            sr = 0.0025 * sc
+            sh = 0.0034 * sc
             anther_pos = Vector((sr * math.cos(sa), sr * math.sin(sa), sh))
-            an_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation(anther_pos) @ Matrix.Diagonal((0.0013 * sc, 0.0010 * sc, 0.0020 * sc, 1.0))
+            an_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation(anther_pos) @ Matrix.Diagonal((0.0008 * sc, 0.0006 * sc, 0.0012 * sc, 1.0))
             ret_an = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=an_m)
             for v in ret_an["verts"]:
                 for lf in v.link_faces:
                     lf.material_index = 2
 
         # Slot 3: Short delicate 1.6 cm sage-green calyx pedicel tucked cleanly behind each flower cup (ZERO dark radial spokes!)
-        ped_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation((0.0, 0.0, -0.0085 * sc))
+        ped_m = Matrix.Translation(c) @ rot_tilt @ Matrix.Translation((0.0, 0.0, -0.0105 * sc))
         ret_sm = bmesh.ops.create_cone(
             bm, cap_ends=True, cap_tris=False, segments=4,
-            radius1=0.00045 * sc, radius2=0.00075 * sc, depth=0.016 * sc,
+            radius1=0.00035 * sc, radius2=0.00055 * sc, depth=0.020 * sc,
             matrix=ped_m,
         )
         for v in ret_sm["verts"]:
@@ -253,8 +305,8 @@ def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: 
     # Add 4 plump unopened deep-rose sakura teardrop buds perched on outer tips of the umbel
     for bi in range(4):
         ba = 2.0 * math.pi * bi / 4.0 + 0.4
-        bp = Vector((0.068 * math.cos(ba), 0.068 * math.sin(ba), 0.024 + (bi % 2) * 0.014))
-        bm_bud = Matrix.Translation(bp) @ Matrix.Rotation(ba, 4, "Z") @ Matrix.Diagonal((0.0065, 0.0050, 0.0095, 1.0))
+        bp = umbel_pts[(bi * 2) % len(umbel_pts)] + Vector((0.012 * math.cos(ba), 0.012 * math.sin(ba), 0.018))
+        bm_bud = Matrix.Translation(bp) @ Matrix.Rotation(ba, 4, "Z") @ Matrix.Diagonal((0.0036, 0.0028, 0.0055, 1.0))
         ret_bd = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=bm_bud)
         for v in ret_bd["verts"]:
             for lf in v.link_faces:
@@ -281,6 +333,7 @@ def _build_blossom_cluster_proto(collection: bpy.types.Collection, mat_blossom: 
 def _build_leaf_cluster_proto(collection: bpy.types.Collection, mat_leaf: bpy.types.Material) -> bpy.types.Object:
     """Create a 9-leaf wafer-thin curved Japanese cherry foliage sprig prototype (~0.26 m across)."""
     bm = bmesh.new()
+    bm.loops.layers.uv.new("UVMap")    # active render UV (uniform box UVs); leaf-local `leaf` UV is the second layer
     rng = random.Random(202)
     leaf_specs = [
         ((0.00,  0.00,  0.020),  0.0,  0.22, 1.05),
@@ -300,7 +353,7 @@ def _build_leaf_cluster_proto(collection: bpy.types.Collection, mat_leaf: bpy.ty
             @ Matrix.Rotation(pitch, 4, "Y")
             @ Matrix.Rotation(rng.uniform(-0.22, 0.22), 4, "X")
         )
-        _add_thin_leaf_mesh(bm, lm, length=0.092 * sc, width=0.044 * sc)
+        _add_thin_leaf_mesh(bm, lm, length=0.092 * sc, width=0.046 * sc)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     _write_box_uvs(bm, scale=4.5)
@@ -326,6 +379,7 @@ def _build_canopy_gn_object(
     seed: int,
     base_scale: float,
     collection: bpy.types.Collection,
+    spacing: float = 0.13,
 ) -> bpy.types.Object:
     """Create a Geometry Nodes instanced canopy driven frame-purely by SeasonController.
 
@@ -336,7 +390,6 @@ def _build_canopy_gn_object(
     """
     rng = random.Random(seed)
     verts = []
-    spacing = 0.13   # v4.3: ~35% fewer instances -> sky gaps between umbel clusters, light reaches the crown interior
     for path in twig_paths:
         for a, b in zip(path[:-1], path[1:]):
             seg = b - a
@@ -1035,8 +1088,9 @@ def build_cherry_tree(
         blossom_proto,
         ctrl_prop="blossom_amount",
         seed=501,
-        base_scale=1.48,
+        base_scale=0.92,        # v4.4: real ~3 cm flowers (finer umbels, denser spurs)
         collection=collection,
+        spacing=0.10,
     )
     _build_canopy_gn_object(
         "Cherry_Leaf_Canopy",
@@ -1045,7 +1099,7 @@ def build_cherry_tree(
         leaf_proto,
         ctrl_prop="leaf_amount",
         seed=709,
-        base_scale=1.46,
+        base_scale=1.12,        # v4.4: real 7-12 cm leaves
         collection=collection,
     )
 

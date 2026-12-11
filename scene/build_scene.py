@@ -311,9 +311,18 @@ def _uniform_unwrap_environment() -> list[str]:
     done = []
     seen_meshes = set()
     for o in objs:
-        if o is None or o.type != "MESH" or o.data.name in seen_meshes or not o.data.polygons:
+        if o is None or o.type != "MESH" or not o.data.polygons:
+            continue
+        if o.data.users > 1:
+            # v4.4: instanced scan meshes with different (non-uniform) object scales each need their own UVs,
+            # otherwise the shared UVs are sheared/stretched by the object scale (A8 checker: up to 3:1)
+            o.data = o.data.copy()
+        if o.data.name in seen_meshes:
             continue
         seen_meshes.add(o.data.name)
+        from mathutils import Matrix as _Mx
+        s_mat = _Mx.Diagonal((*o.scale, 1.0))
+        o.data.transform(s_mat)                 # unwrap in world proportions (restored below; beauty unchanged)
         for ob in bpy.context.view_layer.objects:
             ob.select_set(False)
         bpy.context.view_layer.objects.active = o
@@ -325,8 +334,7 @@ def _uniform_unwrap_environment() -> list[str]:
         bpy.ops.object.mode_set(mode="OBJECT")
         # Rescale so UV area equals world-space surface area (1 UV unit == 1 m)
         bm = bmesh.new()
-        bm.from_mesh(o.data)
-        bm.transform(o.matrix_world)
+        bm.from_mesh(o.data)                    # mesh is in world proportions here (rotation keeps areas)
         uv = bm.loops.layers.uv.active
         a3, auv = 0.0, 0.0
         for f in bm.faces:
@@ -338,6 +346,7 @@ def _uniform_unwrap_environment() -> list[str]:
         k = _m.sqrt(a3 / auv) if auv > 1e-12 else 1.0
         for loop_uv in o.data.uv_layers.active.data:
             loop_uv.uv = (loop_uv.uv[0] * k, loop_uv.uv[1] * k)
+        o.data.transform(s_mat.inverted())
         done.append(o.name)
     for ob in bpy.context.view_layer.objects:
         ob.select_set(False)

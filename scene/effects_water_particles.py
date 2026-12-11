@@ -344,6 +344,41 @@ def _build_floating_water_field(
     return obj
 
 
+def _loop_drift(nt, pos_socket, cycles: float, radius: float):
+    """Position + a closed circular drift with an integer number of cycles per 144 s loop (frame-pure, seamless)."""
+    from bpy_extras import anim_utils
+    ph = nt.nodes.new("ShaderNodeValue")
+    ph.label = "LoopPhase"
+    for f_k, v_k in ((1, 0.0), (TOTAL_FRAMES + 1, 1.0)):
+        ph.outputs[0].default_value = v_k
+        ph.outputs[0].keyframe_insert("default_value", frame=f_k)
+    ad = nt.animation_data
+    for fc in anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot).fcurves:
+        if fc.data_path.startswith(f'nodes["{ph.name}"]'):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+            fc.extrapolation = "LINEAR"
+    ang = nt.nodes.new("ShaderNodeMath")
+    ang.operation = "MULTIPLY"
+    ang.inputs[1].default_value = 6.283185 * cycles
+    nt.links.new(ph.outputs[0], ang.inputs[0])
+    cmb = nt.nodes.new("ShaderNodeCombineXYZ")
+    for op, dst in (("COSINE", "X"), ("SINE", "Y")):
+        t = nt.nodes.new("ShaderNodeMath")
+        t.operation = op
+        nt.links.new(ang.outputs["Value"], t.inputs[0])
+        m = nt.nodes.new("ShaderNodeMath")
+        m.operation = "MULTIPLY"
+        m.inputs[1].default_value = radius
+        nt.links.new(t.outputs["Value"], m.inputs[0])
+        nt.links.new(m.outputs["Value"], cmb.inputs[dst])
+    add = nt.nodes.new("ShaderNodeVectorMath")
+    add.operation = "ADD"
+    nt.links.new(pos_socket, add.inputs[0])
+    nt.links.new(cmb.outputs["Vector"], add.inputs[1])
+    return add.outputs["Vector"]
+
+
 def inject_water_caustics_and_ripples() -> None:
     """Enhance Mat_LakebedPebbles & Mat_RiverPebbles3D with crisp sunlit shallow-shelf caustics & patchy breeze ripples."""
     # 1. Dual-frequency domain-warped sunlit caustic filament network modulated by shallow depth, pebble upward normal & sunlit dapple
@@ -359,7 +394,7 @@ def inject_water_caustics_and_ripples() -> None:
                 warp_n = nt.nodes.new("ShaderNodeTexNoise")
                 warp_n.inputs["Scale"].default_value = 2.4
                 warp_n.inputs["Detail"].default_value = 4.0
-                nt.links.new(geom.outputs["Position"], warp_n.inputs["Vector"])
+                nt.links.new(_loop_drift(nt, geom.outputs["Position"], cycles=20.0, radius=0.22), warp_n.inputs["Vector"])
 
                 warp_mix = nt.nodes.new("ShaderNodeMix")
                 warp_mix.data_type = "VECTOR"

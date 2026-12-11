@@ -52,8 +52,8 @@ def build_seasonal_world(scene: bpy.types.Scene) -> None:
     #   Autumn: low golden backlight raking across the bay through valley mist (belfast_sunset_puresky, warmer)
     #   Winter: overcast snowy blue-hour twilight (kloofendal_overcast_puresky, cold tint, no hard sun)
     season_specs = [
-        (0, "spring", "belfast_sunset_puresky",              1.05, (1.02, 0.99, 1.00), math.radians(-36.4 - SUN_AZ_ELEV[0][0])),
-        (1, "summer", "kloofendal_48d_partly_cloudy_puresky", 1.00, (1.06, 1.00, 0.92), math.radians(-34.2 - SUN_AZ_ELEV[1][0])),
+        (0, "spring", "belfast_sunset_puresky",              1.05, (1.05, 1.00, 0.94), math.radians(-36.4 - SUN_AZ_ELEV[0][0])),
+        (1, "summer", "kloofendal_48d_partly_cloudy_puresky", 1.22, (1.06, 1.00, 0.92), math.radians(-34.2 - SUN_AZ_ELEV[1][0])),
         (2, "autumn", "belfast_sunset_puresky",              0.70, (1.10, 0.94, 0.80), math.radians(-36.4 - SUN_AZ_ELEV[2][0])),
         (3, "winter", "kloofendal_overcast_puresky",         0.52, (0.38, 0.51, 0.80), math.radians(-29.5 - SUN_AZ_ELEV[3][0])),
     ]
@@ -179,16 +179,16 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     su_mid = (90.0 - SUMMER_ARC[1][2], SUMMER_ARC[1][1] + 90.0)
     su_dusk = (90.0 - SUMMER_ARC[2][2], SUMMER_ARC[2][1] + 90.0)
     sun_keys = [
-        (1,    9.0,  (1.00, 0.84, 0.68), *sp, 2.2),  # Spring: low warm pastel dawn sun from the right-hand bay
-        (576,  9.0,  (1.00, 0.84, 0.68), *sp, 2.2),
-        (865,  9.0,  (1.00, 0.93, 0.80), *su, 1.2),  # Summer midday: crisp sun breaking from a cumulus edge
-        (1250, 8.8,  (1.00, 0.88, 0.70), *su_mid, 1.3),  # late afternoon
+        (1,    10.0, (1.00, 0.84, 0.68), *sp, 2.2),  # Spring: low warm pastel dawn sun from the right-hand bay
+        (576,  10.0, (1.00, 0.84, 0.68), *sp, 2.2),
+        (865,  10.2, (1.00, 0.93, 0.80), *su, 1.2),  # Summer midday: crisp sun breaking from a cumulus edge
+        (1250, 9.8,  (1.00, 0.88, 0.70), *su_mid, 1.3),  # late afternoon
         (1440, 7.6,  (1.00, 0.74, 0.46), *su_dusk, 1.5),  # golden dusk (fireflies + lantern come alive)
         (1729, 8.6,  (1.00, 0.70, 0.40), *au, 1.4),  # Autumn: low golden backlight through valley mist
         (2304, 8.6,  (1.00, 0.70, 0.40), *au, 1.4),
         (2593, 0.42, (0.70, 0.80, 1.00), *wi, 12.0),  # Winter: deep overcast blue hour (very soft, faint directional cue)
         (3168, 0.42, (0.70, 0.80, 1.00), *wi, 12.0),
-        (3456, 9.0,  (1.00, 0.84, 0.68), *sp, 2.2),  # Seamless loop back to Spring
+        (3456, 10.0, (1.00, 0.84, 0.68), *sp, 2.2),  # Seamless loop back to Spring
     ]
     for f, energy, col, rx, rz, ang in sun_keys:
         sun_data.energy = energy
@@ -289,11 +289,11 @@ def build_seasonal_lights(collection: bpy.types.Collection) -> None:
     # Calibrated for 1 km alpine valley scale (creates silky multi-range mountain separation + golden Autumn god rays without milky wash!)
     for f, dens in [
         # v4.3 near-island densities (far field is ~35% of these via r_in)
-        (1,    0.0020), (576,  0.0020),  # Spring luminous pastel dawn lake mist
+        (1,    0.0012), (576,  0.0012),  # Spring dawn lake mist (v4.4 thinner: the far shore must read)
         (865,  0.0013), (1250, 0.0016), (1440, 0.0026),  # Summer clear midday -> humid golden dusk haze
-        (1729, 0.0027), (2304, 0.0027),  # Autumn valley mist carrying low backlit sun shafts
+        (1729, 0.0020), (2304, 0.0020),  # Autumn valley mist carrying low backlit sun shafts (v4.4: lake reads)
         (2593, 0.0028), (3168, 0.0028),  # Winter snowy blue-hour haze
-        (3456, 0.0020),
+        (3456, 0.0012),
     ]:
         m_dens.outputs[0].default_value = dens
         m_dens.outputs[0].keyframe_insert("default_value", frame=f)

@@ -122,14 +122,16 @@ def build_island_mesh(collection: bpy.types.Collection, mat_island: bpy.types.Ma
 def _lake_bed_z(x: float, y: float) -> float:
     """Deterministic elevation of the shallow pebble shelf dropping into the dark deep basin."""
     rad = math.hypot(x, y)
-    if rad <= 5.0:
+    # v4.4: narrower pebble shelf, then a real drop-off into dark jade depth (v4.3's shelf stayed < 0.8 m deep out
+    # to 10.5 m, so the lakebed read through the whole foreground of the wide shots)
+    if rad <= 5.2:
         z = -0.18
-    elif rad <= 10.5:
-        t = (rad - 5.0) / 5.5
-        z = -0.18 - 0.58 * (t ** 1.2)
-    elif rad <= 22.0:
-        t = (rad - 10.5) / 11.5
-        z = -0.76 - 5.2 * (t ** 1.35)
+    elif rad <= 8.0:
+        t = (rad - 5.2) / 2.8
+        z = -0.18 - 0.92 * (t ** 1.3)
+    elif rad <= 16.0:
+        t = (rad - 8.0) / 8.0
+        z = -1.10 - 4.9 * (t ** 1.1)
     else:
         z = -6.0
     n = noise.noise(Vector((x * 0.25, y * 0.25, 0.3))) * (0.09 if rad < 12.0 else 0.35)

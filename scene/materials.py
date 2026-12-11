@@ -754,20 +754,71 @@ def build_environment_materials() -> dict:
     r_water.inputs["B"].default_value = 0.24
     nt_w.links.new(r_water.outputs["Result"], bsdf_w.inputs["Roughness"])
 
+    # v4.4: living surface — two ripple layers drift on closed circular paths with an integer number of cycles per
+    # 144 s loop (frame-pure, seamless at the loop seam); v4.3's ripple field was frozen in place
+    from scene.config import TOTAL_FRAMES as _TF
+    w_phase = nt_w.nodes.new("ShaderNodeValue")
+    w_phase.label = "WaterPhase"
+    for f_k, v_k in ((1, 0.0), (_TF + 1, 1.0)):
+        w_phase.outputs[0].default_value = v_k
+        w_phase.outputs[0].keyframe_insert("default_value", frame=f_k)
+    ad_w = nt_w.animation_data
+    if ad_w and ad_w.action:
+        from bpy_extras import anim_utils as _au
+        for fc in _au.action_get_channelbag_for_slot(ad_w.action, ad_w.action_slot).fcurves:
+            if fc.data_path.startswith(f'nodes["{w_phase.name}"]'):
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "LINEAR"
+                fc.extrapolation = "LINEAR"
+
+    def _drift(cycles: float, radius: float, sign: float):
+        ang = nt_w.nodes.new("ShaderNodeMath")
+        ang.operation = "MULTIPLY"
+        ang.inputs[1].default_value = 6.283185 * cycles * sign
+        nt_w.links.new(w_phase.outputs[0], ang.inputs[0])
+        cs = nt_w.nodes.new("ShaderNodeMath")
+        cs.operation = "COSINE"
+        nt_w.links.new(ang.outputs["Value"], cs.inputs[0])
+        sn = nt_w.nodes.new("ShaderNodeMath")
+        sn.operation = "SINE"
+        nt_w.links.new(ang.outputs["Value"], sn.inputs[0])
+        cmb = nt_w.nodes.new("ShaderNodeCombineXYZ")
+        for src, dst in ((cs, "X"), (sn, "Y")):
+            m = nt_w.nodes.new("ShaderNodeMath")
+            m.operation = "MULTIPLY"
+            m.inputs[1].default_value = radius
+            nt_w.links.new(src.outputs["Value"], m.inputs[0])
+            nt_w.links.new(m.outputs["Value"], cmb.inputs[dst])
+        add = nt_w.nodes.new("ShaderNodeVectorMath")
+        add.operation = "ADD"
+        nt_w.links.new(geom_w.outputs["Position"], add.inputs[0])
+        nt_w.links.new(cmb.outputs["Vector"], add.inputs[1])
+        return add.outputs["Vector"]
+
     rip1 = nt_w.nodes.new("ShaderNodeTexNoise")
     rip1.inputs["Scale"].default_value = 2.6
     rip1.inputs["Detail"].default_value = 6.0
     rip1.inputs["Roughness"].default_value = 0.46
-    nt_w.links.new(geom_w.outputs["Position"], rip1.inputs["Vector"])
+    nt_w.links.new(_drift(16.0, 0.35, 1.0), rip1.inputs["Vector"])
+    rip2 = nt_w.nodes.new("ShaderNodeTexNoise")
+    rip2.inputs["Scale"].default_value = 9.0
+    rip2.inputs["Detail"].default_value = 4.0
+    rip2.inputs["Roughness"].default_value = 0.5
+    nt_w.links.new(_drift(27.0, 0.11, -1.0), rip2.inputs["Vector"])
+    rip_sum = nt_w.nodes.new("ShaderNodeMath")
+    rip_sum.operation = "MULTIPLY_ADD"
+    rip_sum.inputs[1].default_value = 0.35
+    nt_w.links.new(rip2.outputs["Fac"], rip_sum.inputs[0])
+    nt_w.links.new(rip1.outputs["Fac"], rip_sum.inputs[2])
 
     bump_w = nt_w.nodes.new("ShaderNodeBump")
     bump_w.inputs["Distance"].default_value = 0.015
-    nt_w.links.new(rip1.outputs["Fac"], bump_w.inputs["Height"])
+    nt_w.links.new(rip_sum.outputs["Value"], bump_w.inputs["Height"])
     b_str = nt_w.nodes.new("ShaderNodeMix")
     b_str.data_type = "FLOAT"
     b_str.clamp_factor = True
     nt_w.links.new(ice_mask.outputs["Result"], b_str.inputs["Factor"])
-    b_str.inputs["A"].default_value = 0.075
+    b_str.inputs["A"].default_value = 0.10
     b_str.inputs["B"].default_value = 0.26
     # Organic wind patches: glassy calm streaks alternating with cat's-paw ripple fields (no perfect mirror)
     wind_n = nt_w.nodes.new("ShaderNodeTexNoise")
@@ -901,7 +952,7 @@ def build_environment_materials() -> dict:
     vol_abs = nt_w.nodes.new("ShaderNodeVolumeAbsorption")
     vol_abs.location = (260, -280)
     vol_abs.inputs["Color"].default_value = (0.10, 0.56, 0.46, 1.0)   # jade-teal transmittance
-    vol_abs.inputs["Density"].default_value = 1.10
+    vol_abs.inputs["Density"].default_value = 1.45                     # v4.4: deeper water reads dark jade
     nt_w.links.new(vol_abs.outputs["Volume"], out_w.inputs["Volume"])
     mats["water"] = mat_w
 
@@ -1077,21 +1128,23 @@ def build_environment_materials() -> dict:
     mat_lf, nt_lf, bsdf_lf, out_lf = _create_or_clear_material("Mat_CherryLeaf")
     oi_lf = nt_lf.nodes.new("ShaderNodeObjectInfo")
     r_sum = nt_lf.nodes.new("ShaderNodeValToRGB")
-    r_sum.color_ramp.elements[0].color = (0.038, 0.135, 0.030, 1.0)
+    # v4.4: natural mid-summer Prunus greens (v4.3 hit display saturation 1.0): olive-to-fresh spread per leaf
+    r_sum.color_ramp.elements[0].color = (0.046, 0.098, 0.030, 1.0)
     e_sm = r_sum.color_ramp.elements.new(0.55)
-    e_sm.color = (0.088, 0.235, 0.044, 1.0)
-    r_sum.color_ramp.elements[2].color = (0.155, 0.320, 0.062, 1.0)
+    e_sm.color = (0.078, 0.148, 0.046, 1.0)
+    r_sum.color_ramp.elements[2].color = (0.128, 0.190, 0.068, 1.0)
     nt_lf.links.new(oi_lf.outputs["Random"], r_sum.inputs["Fac"])
 
     r_aut = nt_lf.nodes.new("ShaderNodeValToRGB")
+    # v4.4: mixed cherry autumn (not one orange): russet-brown, wine, vermilion, amber, yellow, a few late olive
     r_aut.color_ramp.elements[0].position = 0.0
-    r_aut.color_ramp.elements[0].color = (0.32, 0.026, 0.022, 1.0)     # deep wine crimson
-    e_mid = r_aut.color_ramp.elements.new(0.45)
-    e_mid.color = (0.62, 0.125, 0.024, 1.0)                            # vermilion maple red
-    e_gld = r_aut.color_ramp.elements.new(0.76)
-    e_gld.color = (0.76, 0.34, 0.036, 1.0)                             # glowing autumn amber
-    r_aut.color_ramp.elements[3].position = 1.0
-    r_aut.color_ramp.elements[3].color = (0.80, 0.52, 0.055, 1.0)      # burnished autumn gold
+    r_aut.color_ramp.elements[0].color = (0.24, 0.080, 0.034, 1.0)     # russet brown
+    for pos_a, col_a in ((0.18, (0.36, 0.034, 0.028)), (0.42, (0.60, 0.12, 0.030)), (0.66, (0.72, 0.31, 0.040)),
+                         (0.86, (0.70, 0.50, 0.080))):
+        e_a = r_aut.color_ramp.elements.new(pos_a)
+        e_a.color = (*col_a, 1.0)
+    r_aut.color_ramp.elements[-1].position = 1.0
+    r_aut.color_ramp.elements[-1].color = (0.40, 0.38, 0.070, 1.0)     # late olive-yellow
     nt_lf.links.new(oi_lf.outputs["Random"], r_aut.inputs["Fac"])
 
     aut_front = _add_ring_front_channel(nt_lf, "from_autumn", "to_autumn", loc=(-260, -180))
@@ -1099,14 +1152,73 @@ def build_environment_materials() -> dict:
     nt_lf.links.new(aut_front, mix_lf.inputs["Factor"])
     nt_lf.links.new(r_sum.outputs["Color"], mix_lf.inputs["A"])
     nt_lf.links.new(r_aut.outputs["Color"], mix_lf.inputs["B"])
-    nt_lf.links.new(mix_lf.outputs["Result"], bsdf_lf.inputs["Base Color"])
+    # v4.4: per-leaf age blotches + midrib / lateral vein relief on the leaf-local UV
+    uv_leaf = nt_lf.nodes.new("ShaderNodeUVMap")
+    uv_leaf.uv_map = "leaf"
+    blot = nt_lf.nodes.new("ShaderNodeTexNoise")
+    blot.inputs["Scale"].default_value = 5.0
+    blot.inputs["Detail"].default_value = 3.0
+    nt_lf.links.new(uv_leaf.outputs["UV"], blot.inputs["Vector"])
+    blot_r = nt_lf.nodes.new("ShaderNodeMapRange")
+    blot_r.clamp = True
+    blot_r.inputs["From Min"].default_value = 0.52
+    blot_r.inputs["From Max"].default_value = 0.78
+    blot_r.inputs["To Max"].default_value = 0.30
+    nt_lf.links.new(blot.outputs["Fac"], blot_r.inputs["Value"])
+    mix_blot = _make_mix_color(nt_lf, loc=(160, 120))
+    nt_lf.links.new(blot_r.outputs["Result"], mix_blot.inputs["Factor"])
+    nt_lf.links.new(mix_lf.outputs["Result"], mix_blot.inputs["A"])
+    mix_blot.inputs["B"].default_value = (0.070, 0.050, 0.026, 1.0)
+    nt_lf.links.new(mix_blot.outputs["Result"], bsdf_lf.inputs["Base Color"])
+    sep_uv = nt_lf.nodes.new("ShaderNodeSeparateXYZ")
+    nt_lf.links.new(uv_leaf.outputs["UV"], sep_uv.inputs["Vector"])
+    dv = nt_lf.nodes.new("ShaderNodeMath")
+    dv.operation = "SUBTRACT"
+    dv.inputs[1].default_value = 0.5
+    nt_lf.links.new(sep_uv.outputs["Y"], dv.inputs[0])
+    adv = nt_lf.nodes.new("ShaderNodeMath")
+    adv.operation = "ABSOLUTE"
+    nt_lf.links.new(dv.outputs["Value"], adv.inputs[0])
+    midrib = nt_lf.nodes.new("ShaderNodeMapRange")
+    midrib.clamp = True
+    midrib.inputs["From Min"].default_value = 0.03
+    midrib.inputs["From Max"].default_value = 0.0
+    nt_lf.links.new(adv.outputs["Value"], midrib.inputs["Value"])
+    lat_ph = nt_lf.nodes.new("ShaderNodeMath")
+    lat_ph.operation = "MULTIPLY_ADD"
+    lat_ph.inputs[1].default_value = -3.2 * 6.2832
+    nt_lf.links.new(adv.outputs["Value"], lat_ph.inputs[0])
+    lat_u = nt_lf.nodes.new("ShaderNodeMath")
+    lat_u.operation = "MULTIPLY"
+    lat_u.inputs[1].default_value = 9.0 * 6.2832
+    nt_lf.links.new(sep_uv.outputs["X"], lat_u.inputs[0])
+    nt_lf.links.new(lat_u.outputs["Value"], lat_ph.inputs[2])
+    lat_s = nt_lf.nodes.new("ShaderNodeMath")
+    lat_s.operation = "SINE"
+    nt_lf.links.new(lat_ph.outputs["Value"], lat_s.inputs[0])
+    lat_l = nt_lf.nodes.new("ShaderNodeMapRange")
+    lat_l.clamp = True
+    lat_l.inputs["From Min"].default_value = 0.80
+    lat_l.inputs["From Max"].default_value = 1.0
+    lat_l.inputs["To Max"].default_value = 0.45
+    nt_lf.links.new(lat_s.outputs["Value"], lat_l.inputs["Value"])
+    vein_h = nt_lf.nodes.new("ShaderNodeMath")
+    vein_h.operation = "MAXIMUM"
+    nt_lf.links.new(midrib.outputs["Result"], vein_h.inputs[0])
+    nt_lf.links.new(lat_l.outputs["Result"], vein_h.inputs[1])
+    vein_b = nt_lf.nodes.new("ShaderNodeBump")
+    vein_b.invert = True
+    vein_b.inputs["Strength"].default_value = 0.30
+    vein_b.inputs["Distance"].default_value = 0.0004
+    nt_lf.links.new(vein_h.outputs["Value"], vein_b.inputs["Height"])
+    nt_lf.links.new(vein_b.outputs["Normal"], bsdf_lf.inputs["Normal"])
     bsdf_lf.inputs["Roughness"].default_value = 0.46
     bsdf_lf.inputs["Specular IOR Level"].default_value = 0.20
     bsdf_lf.inputs["Subsurface Weight"].default_value = 0.0
 
     tr_lf = nt_lf.nodes.new("ShaderNodeBsdfTranslucent")
     tr_lf.location = (260, -240)
-    nt_lf.links.new(mix_lf.outputs["Result"], tr_lf.inputs["Color"])
+    nt_lf.links.new(mix_blot.outputs["Result"], tr_lf.inputs["Color"])
     ms_lf = nt_lf.nodes.new("ShaderNodeMixShader")
     ms_lf.location = (460, 0)
     ms_lf.inputs["Fac"].default_value = 0.40
