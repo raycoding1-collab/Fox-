@@ -65,6 +65,10 @@ jobs:
   render_shard:
     needs: plan_shards
     runs-on: ubuntu-latest
+    # contents: write is needed only so GITHUB_TOKEN can read DRAFT releases (Hero Fox base mesh); nothing is pushed
+    permissions:
+      contents: write
+      actions: read
     timeout-minutes: 120
     strategy:
       fail-fast: false
