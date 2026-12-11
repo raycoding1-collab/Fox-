@@ -48,7 +48,7 @@ This repository is public and ships **only** CC0, self-made, or freely redistrib
 | `kloofendal_overcast_puresky` | HDRI (2K EXR) | CC0 1.0 Universal | https://polyhaven.com/a/kloofendal_overcast_puresky | Phase 3 | Neutral overcast lookdev turntable lighting |
 
 
-## Hero Fox v9 base mesh (generated, 2026-12-11) — OWNER CONFIRMATION REQUESTED
+## Hero Fox v9 base mesh (generated, 2026-12-11) — accepted by the owner (2026-12-11)
 
 | Asset | Source | License / terms | Notes |
 |---|---|---|---|

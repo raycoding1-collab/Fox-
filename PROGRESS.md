@@ -4,7 +4,7 @@
 **Environment v4.3c + Hero Fox v9 (`9476ee8`) evidence is rendering on CI: `gate3_lookdev` (4K, 48 spp), `gate2_seasons` (1080p, 64 spp), `gate2_orbit` (144 frames) — all built with `fox_base_tag=assets-fox-base-v2-std`. Owner instruction: no final render until every gate genuinely passes.**
 1. When the runs finish: stage -> package Gate 2 (Iter 7) and Gate 3 (v9 Iter 1) -> Layer B -> fresh isolated critics (critic packets exclude builder notes and prior reviews).
 2. Hero Fox v9 known gaps to watch: armour macro detail is limited by the 864 px concept projection (procedural lame/weave relief added); iris colour fairly flat; small residual cheek ribbon.
-3. **Owner decisions pending:** (a) confirm the Hunyuan3D-2mini (Tencent community license, EU/UK/SK excluded) base mesh is acceptable under the CC0/self-made rule — see LICENSES.md; (b) optional `HF_TOKEN` repo secret to unlock the MIT TRELLIS route.
+3. Owner (2026-12-11): accepts the Hunyuan3D-2mini-generated base mesh; no HF_TOKEN needed — priority is the finished film.
 4. Gate 5: full-rate transition A5 already PASSES (0 spikes, v4.2); re-run `gate5_transitions_full` on the final environment, then the critic. Gate 6: `cam_film_main` ready.
 
 Chronological log of completed tasks, commits, and gate outcomes.
