@@ -1,0 +1,66 @@
+name: Stage CI Evidence to Draft Release
+
+# Copies the artifacts of a finished workflow run onto a DRAFT (non-public) GitHub Release
+# so that review sandboxes whose network cannot reach the Actions artifact blob storage can
+# still download the full-resolution evidence (release assets are served from
+# release-assets.githubusercontent.com). Draft releases are only visible to collaborators,
+# never create a git tag, and do not count toward repository size.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run id whose artifacts should be staged"
+        required: true
+      artifact_pattern:
+        description: "Shell glob over artifact names to stage (e.g. '*-bundle')"
+        required: true
+        default: "*-bundle"
+      release_tag:
+        description: "Draft release tag name used as the staging area"
+        required: true
+        default: "ci-scratch"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      PATTERN: ${{ inputs.artifact_pattern }}
+      TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Ensure draft staging release exists
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --title "CI evidence staging (draft, not a deliverable)" \
+              --notes "Scratch area for CI evidence bundles. Never published; deleted after review."
+          fi
+
+      - name: Download matching artifacts and upload as zip assets
+        run: |
+          set -euo pipefail
+          mkdir -p stage
+          names=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" --jq '.artifacts[] | select(.expired == false) | .name')
+          count=0
+          for n in $names; do
+            case "$n" in
+              $PATTERN) ;;
+              *) continue ;;
+            esac
+            echo "Staging $n"
+            gh run download "$RUN_ID" -n "$n" -D "stage/$n"
+            (cd "stage/$n" && zip -q -r -1 "../../${RUN_ID}__${n}.zip" .)
+            ls -lh "${RUN_ID}__${n}.zip"
+            gh release upload "$TAG" "${RUN_ID}__${n}.zip" --clobber
+            rm -rf "stage/$n" "${RUN_ID}__${n}.zip"
+            count=$((count + 1))
+          done
+          echo "Staged $count artifact(s) from run $RUN_ID onto draft release $TAG"
+          test "$count" -gt 0
