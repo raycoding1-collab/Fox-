@@ -1,0 +1,73 @@
+name: Generate Hero Fox Base Meshes (TRELLIS image-to-3D, Gate 1 turnaround)
+
+# Calls a public TRELLIS (MIT) Hugging Face Space through its Gradio API from the runner (anonymous ZeroGPU
+# quota unless an HF_TOKEN secret exists) and publishes the resulting .glb base meshes + inputs + report to a
+# DRAFT release (not public, no tag, not counted in repo size). gate_evidence.yml consumes them via fox_base_tag.
+
+on:
+  workflow_dispatch:
+    inputs:
+      spaces:
+        description: "Comma-separated TRELLIS Spaces to try in order"
+        required: true
+        default: "trellis-community/TRELLIS,microsoft/TRELLIS.2,cpuai/TRELLIS-2"
+      products:
+        description: "Comma-separated products (full_character,head_hires)"
+        required: true
+        default: "full_character,head_hires"
+      seed:
+        description: "Generation seed"
+        required: true
+        default: "2026"
+      release_tag:
+        description: "Draft release tag that receives the .glb files"
+        required: true
+        default: "assets-fox-base-v2"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Gradio client
+        run: pip install --no-cache-dir "gradio_client>=1.5" pillow
+
+      - name: Generate base meshes via TRELLIS Space
+        id: gen
+        continue-on-error: true
+        run: |
+          python3 scripts/generate_fox_mesh_trellis.py \
+            --out-dir build/fox_meshes \
+            --spaces "${{ inputs.spaces }}" \
+            --products "${{ inputs.products }}" \
+            --seed "${{ inputs.seed }}"
+
+      - name: Publish meshes, inputs and report to draft release
+        if: always()
+        run: |
+          ls -lh build/fox_meshes build/fox_meshes/inputs || true
+          TAG="${{ inputs.release_tag }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --title "Hero Fox TRELLIS base meshes ($TAG, draft)" \
+              --notes "TRELLIS (MIT) image-to-3D base meshes generated from the approved Gate 1 Option A turnaround."
+          fi
+          (cd build/fox_meshes && zip -q -r ../fox_mesh_inputs_${{ github.run_id }}.zip inputs generation_report.json)
+          shopt -s nullglob
+          gh release upload "$TAG" build/fox_meshes/*.glb build/fox_mesh_inputs_${{ github.run_id }}.zip --clobber
+
+      - name: Fail if no mesh was generated
+        if: steps.gen.outcome != 'success'
+        run: exit 1
