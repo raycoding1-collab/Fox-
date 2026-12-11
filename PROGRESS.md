@@ -1,12 +1,12 @@
 # Production Progress Log
 
 ## Next action
-**Hero Fox v9 now performs (`scene/fox_v9_motion.py`: breathing, blinks, ear flicks, tail twitches, head turns) and the film render path (`render.yml`) uses v9 with motion blur. Evidence `9476ee8` finished: Gate 2 seasons/orbit + Gate 3 lookdev packaged (A1/A7/scene checks PASS; Gate 3 A2 EXR 0 spots; Gate 2 A2 EXR 100 spots: 90 = sky through backlit autumn leaf gaps).**
-1. Layer B on Gate 3 found look defects (glossy hakama, white paint bleed on sleeves, brown stains on the neck ruff) -> fixed in `classify_regions`; re-run `gate3_lookdev` on the fixed build, then the fresh isolated Gate 3 critic.
-2. Full-length 960x540 film preview: `render.yml` round 1 (20 jobs x 173 frames, 14 spp + OIDN, `cam_film_main`, motion blur, `qa_enforce=false`, chunks `film-preview-540p-chunks`) -> auto-chained `assemble.yml` (dry_run) -> draft release `film-preview-540p`.
-3. Gate 2 Iter 7: verify the autumn EXR spots against a 4x-sample reference (persisting = physical sky through leaves), then the fresh isolated critic.
-4. Gate 4 / Gate 5 evidence on the final build, critics; Gate 6 benchmark (`bench.yml`) + render-time projection; Gate 7 production.
-5. Owner (2026-12-11): accepts the Hunyuan3D-2mini-generated base mesh; no HF_TOKEN needed — priority is the finished film.
+**Environment v4.4 (`a871fb7`) answers the Gate 2 Iter 7 critic FAIL (C5 4.0, C6 4.0, C7 5.0, C8 5.0, C10 4.0; A8 rock UV stretch; one A2 spot unverified): real-size Yoshino umbels, serrated veined leaves, natural greens, deeper/living water, lighting, per-boulder UVs. Hero Fox v9 performs (breathing, blinks, ears, tail, head).**
+1. CI on v4.4: `gate2_seasons` + `gate2_orbit` -> package -> Layer B -> Gate 2 Iter 8 critic (reuse the A2 seed/4x persistence test for autumn sky-through-leaf spots).
+2. Full-length 960x540 film preview on v4.4 (`render.yml` 20 x 173 frames, 14 spp, motion blur, `qa_enforce=false`) -> auto `assemble.yml` (dry run) -> draft release `film-preview-540p`.
+3. Gate 3 look-fix evidence (`48881520193`) -> stage -> package -> fresh Gate 3 critic.
+4. Then Gate 4 / Gate 5 evidence on v4.4 + critics; Gate 6 `bench.yml` (motion blur) + rounds projection; Gate 7.
+5. Owner (2026-12-11): accepts the generated fox base mesh; priority is the finished film; keep token use lean.
 
 Chronological log of completed tasks, commits, and gate outcomes.
 
