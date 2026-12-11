@@ -412,16 +412,28 @@ def _build_canopy_gn_object(
     f_rad = nodes.new("ShaderNodeValue")
     keyframe_season_value(f_rad.outputs[0], "front_radius")
 
+    # Per-instance +/-0.6 m stagger so neighbouring umbels/leaves never change in lockstep (organic wave, not a line)
+    r_stag = nodes.new("FunctionNodeRandomValue")
+    r_stag.data_type = "FLOAT"
+    r_stag.inputs["Min"].default_value = -0.6
+    r_stag.inputs["Max"].default_value = 0.6
+    r_stag.inputs["Seed"].default_value = seed + 29
+    dist_st = nodes.new("ShaderNodeMath")
+    dist_st.operation = "ADD"
+    links.new(dist_f.outputs["Value"], dist_st.inputs[0])
+    links.new(r_stag.outputs["Value"], dist_st.inputs[1])
+
     sub_r = nodes.new("ShaderNodeMath")
     sub_r.operation = "SUBTRACT"
     links.new(f_rad.outputs[0], sub_r.inputs[0])
-    links.new(dist_f.outputs["Value"], sub_r.inputs[1])
+    links.new(dist_st.outputs["Value"], sub_r.inputs[1])
 
+    # Wide +/-1.4 m soft edge: each instance eases over ~1.2 s as the front passes (v4.0: +/-0.8 m, ~0.7 s)
     ring_mask = nodes.new("ShaderNodeMapRange")
     ring_mask.interpolation_type = "SMOOTHSTEP"
     ring_mask.clamp = True
-    ring_mask.inputs["From Min"].default_value = -0.8
-    ring_mask.inputs["From Max"].default_value = 0.8
+    ring_mask.inputs["From Min"].default_value = -1.4
+    ring_mask.inputs["From Max"].default_value = 1.4
     links.new(sub_r.outputs["Value"], ring_mask.inputs["Value"])
 
     f_act = nodes.new("ShaderNodeValue")

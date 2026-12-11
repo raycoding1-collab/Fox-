@@ -39,9 +39,9 @@ TRANSITION_CENTERS = {
 
 
 # Ring-front radius sweep (metres). The sweep starts at a NEGATIVE radius so that on the first transition frame
-# every ring-masked shader/Geometry-Nodes element (soft edge <= +/-0.8 m plus +/-0.45 m noise) is still fully
-# outside the ring: front_active can switch on without a single-frame partial pop near the trigger point.
-FRONT_RADIUS_START = -1.6
+# every ring-masked shader/Geometry-Nodes element (widest soft edge: canopy +/-1.4 m plus +/-0.6 m per-instance
+# stagger) is still fully outside the ring: front_active can switch on without a single-frame partial pop.
+FRONT_RADIUS_START = -2.2
 FRONT_RADIUS_END = 18.0
 
 
