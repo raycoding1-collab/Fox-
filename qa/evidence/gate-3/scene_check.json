@@ -354,6 +354,24 @@
               "p0_5_linear": 0.0252,
               "p99_5_linear": 0.6308,
               "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.4,
+                0.385,
+                0.37
+              ],
+              "pass": true
+            },
+            {
+              "source": "constant",
+              "rgb": [
+                0.035,
+                0.03,
+                0.03
+              ],
+              "pass": true
             }
           ],
           "pass": true
