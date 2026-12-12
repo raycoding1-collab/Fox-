@@ -130,6 +130,20 @@ FILM_FOX_CENTER = Vector((0.0, -0.30, 0.0))
 FILM_CLOSE_AZ = math.radians(-78.0)               # close-up from the fox's front three-quarter (fox faces -Y)
 
 
+# Winter gets its own move instead of repeating the other seasons' orbit exactly (owner note 2026-12-12): a low,
+# frontal, longer-lens portrait in the snowfall at mid-hold, then a slow crane up to look down on the fox in the snow,
+# settling back onto the common path before the thaw. Each offset is a sin^4 window (zero value, slope and curvature
+# at both ends), so the move stays C2-continuous; frames outside cycle 3, s < WINTER_VAR_END (2593-3145), are unchanged.
+WINTER_CYCLE = 3
+WINTER_VAR_END = 0.64
+
+
+def _win(s: float, a: float, b: float) -> float:
+    if s <= a or s >= b:
+        return 0.0
+    return math.sin(math.pi * (s - a) / (b - a)) ** 4
+
+
 def film_camera_state(frame: float) -> dict:
     """Pure function of the frame: camera position, look-at target, lens and f-stop of cam_film_main."""
     u = ((frame - 1) % TOTAL_FRAMES) / TOTAL_FRAMES
@@ -141,13 +155,21 @@ def film_camera_state(frame: float) -> dict:
     az = FILM_CLOSE_AZ + 2.0 * math.pi * (cyc - 1.0 / 3.0) + 0.30 * math.sin(2.0 * math.pi * (s - 5.0 / 6.0))
     radius = 3.4 + (12.6 - 3.4) * wide
     height = 1.30 + (2.45 - 1.30) * wide
+    lens = 24.5 + (50.0 - 24.5) * close
+    if int(math.floor(cyc)) == WINTER_CYCLE:
+        w_low = _win(s, 0.0, 0.60)               # peaks at the winter portrait
+        w_crane = _win(s, 0.30, WINTER_VAR_END)  # peaks ~frame 3000
+        az -= math.radians(12.0) * w_low         # frontal instead of three-quarter
+        radius += 0.9 * w_low
+        lens += 15.0 * w_low                     # 65 mm: the snowfall compresses behind the fox
+        height += -0.50 * w_low + 3.0 * w_crane
     center = FILM_FOX_CENTER.lerp(FILM_ISLAND_CENTER, wide)
     target = FILM_FOX_TARGET.lerp(FILM_ISLAND_TARGET, wide)
     loc = Vector((center.x + radius * math.cos(az), center.y + radius * math.sin(az), height))
     return {
         "location": loc,
         "target": target,
-        "lens": 24.5 + (50.0 - 24.5) * close,
+        "lens": lens,
         "fstop": 4.0 - 1.2 * close,
         "phase": s,
         "wide": wide,
