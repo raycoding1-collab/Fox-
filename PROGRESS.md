@@ -1,7 +1,7 @@
 # Production Progress Log
 
 ## Next action
-**FINAL 1080p FILM RENDERING.** Round 1 (`48905369533`, frames 1-880, 44/job): 16/20 segments; gaps 02/06/11/13 (2 over the time limit on slow runners, 1 apt flake, 1 lost runner) re-rendering as 11-frame sub-chunks on `render-patch-1080p-sNN` (runs `48940618072`, `48940623929`, `48940630006`, `48940636098`) -> `merge_patch.yml` merges them into `render-chunks-1080p-v1`. Frames 881-3456 continue on a 36-frame grid: `render.yml` round 2 `48940651576` (`frame_offset=880`, `first_round=2`, auto-chained rounds 2-5) -> `assemble.yml` -> draft release `v1.0.0-1080p`. ETA ~03:00 CET Sunday. Then rename assets to 1080p names and report.
+**FINAL 1080p FILM RENDERING.** Round 1 (`48905369533`, frames 1-880): 16/20 segments + gap patches 02/06/11/13 all rendered (16 sub-chunks on `render-patch-1080p-sNN`, 2026-12-12 08:10 UTC). `merge_patch.yml` (slots 02,06,11,13) dispatched; it queues until a runner frees from round 2. Frames 881-3456 continue on a 36-frame grid: `render.yml` round 2 `48940651576` (`frame_offset=880`, `first_round=2`, auto-chained rounds 2-5) -> `assemble.yml` -> draft release `v1.0.0-1080p`. Before assembly, confirm all 20 `round001_slot*.mkv` are on `render-chunks-1080p-v1` (re-dispatch merge_patch if not). ETA ~03:00 CET Sunday. Then rename assets to 1080p names and report.
 
 Chronological log of completed tasks, commits, and gate outcomes.
 
