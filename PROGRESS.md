@@ -1,7 +1,7 @@
 # Production Progress Log
 
 ## Next action
-**FINAL FILM RENDERING (owner decision 2026-12-12: 1080p now).** `render.yml` run `48905369533` (round 1 of 4, auto-chained) -> `assemble.yml` -> draft release `v1.0.0-1080p` (chunks on `render-chunks-1080p-v1`). Watch each round; if a job fails, re-dispatch the same round (uploaded chunks are skipped). After publishing: rename the release assets to 1080p names, verify the film (A5/A6/D1 reports), report to the owner.
+**FINAL 1080p FILM RENDERING.** Round 1 (`48905369533`, frames 1-880, 44/job): 16/20 segments; gaps 02/06/11/13 (2 over the time limit on slow runners, 1 apt flake, 1 lost runner) re-rendering as 11-frame sub-chunks on `render-patch-1080p-sNN` (runs `48940618072`, `48940623929`, `48940630006`, `48940636098`) -> `merge_patch.yml` merges them into `render-chunks-1080p-v1`. Frames 881-3456 continue on a 36-frame grid: `render.yml` round 2 `48940651576` (`frame_offset=880`, `first_round=2`, auto-chained rounds 2-5) -> `assemble.yml` -> draft release `v1.0.0-1080p`. ETA ~03:00 CET Sunday. Then rename assets to 1080p names and report.
 
 Chronological log of completed tasks, commits, and gate outcomes.
 
