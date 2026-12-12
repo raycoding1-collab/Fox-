@@ -55,6 +55,18 @@ on:
         type: boolean
         required: false
         default: true
+      frame_offset:
+        description: "Frames already covered by earlier rounds of a different chunk size (round N starts at offset + (N - first_round) * jobs * frames_per_job + 1)"
+        required: false
+        default: "0"
+      first_round:
+        description: "Round number at which frame_offset applies (segments keep sorting round001 < round002 ...)"
+        required: false
+        default: "1"
+      jobs_per_round:
+        description: "Matrix jobs per round (<= 20)"
+        required: false
+        default: "20"
       qa_enforce:
         description: "Fail chunks on Layer A QA (true for production; false = report-only, for preview renders)"
         type: boolean
@@ -102,6 +114,9 @@ jobs:
           ROUND: ${{ inputs.round }}
           FPJ: ${{ inputs.frames_per_job }}
           TOTAL: ${{ inputs.total_frames }}
+          FRAME_OFFSET: ${{ inputs.frame_offset }}
+          FIRST_ROUND: ${{ inputs.first_round }}
+          JOBS_PER_ROUND: ${{ inputs.jobs_per_round }}
           CHUNKS_TAG: ${{ inputs.chunks_release_tag }}
         run: |
           gh release view "$CHUNKS_TAG" -R "$GH_REPO" >/dev/null 2>&1 || \
@@ -114,10 +129,12 @@ jobs:
           round_num = int(os.environ["ROUND"])
           fpj = int(os.environ["FPJ"])
           total = int(os.environ["TOTAL"])
-          jobs_per_round = 20
+          jobs_per_round = max(1, min(20, int(os.environ.get("JOBS_PER_ROUND") or 20)))
+          offset = int(os.environ.get("FRAME_OFFSET") or 0)
+          first_round = int(os.environ.get("FIRST_ROUND") or 1)
 
           round_pad = f"{round_num:03d}"
-          round_start = (round_num - 1) * jobs_per_round * fpj + 1
+          round_start = offset + (round_num - first_round) * jobs_per_round * fpj + 1
           chunks = []
           expected_segments = []
           for idx in range(jobs_per_round):
@@ -136,7 +153,7 @@ jobs:
           if not chunks:
               raise SystemExit(f"Round {round_num} starts past total_frames={total}")
 
-          next_round_start = round_num * jobs_per_round * fpj + 1
+          next_round_start = offset + (round_num - first_round + 1) * jobs_per_round * fpj + 1
           has_next_round = "true" if next_round_start <= total else "false"
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
@@ -193,8 +210,11 @@ jobs:
       - name: Install system dependencies
         if: steps.resume_check.outputs.skip != 'true'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1
+          for attempt in 1 2 3 4; do
+            if sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg time libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libxkbcommon0 libsm6 libegl1; then break; fi
+            echo "apt attempt $attempt failed; retrying"; sleep $(( attempt * 20 ))
+          done
+          command -v ffmpeg >/dev/null
 
       - uses: actions/setup-python@v5
         if: steps.resume_check.outputs.skip != 'true'
@@ -260,7 +280,7 @@ jobs:
         if: steps.resume_check.outputs.skip != 'true'
         run: |
           BLENDER_BIN="$HOME/.local/blender-5.2.5/blender"
-          /usr/bin/time -v "$BLENDER_BIN" -b build/scene.blend -P scene/render_chunk.py -- \
+          /usr/bin/time -v nice -n 10 "$BLENDER_BIN" -b build/scene.blend -P scene/render_chunk.py -- \
             --camera "$CAMERA" \
             --frame-start "$FRAME_START" \
             --frame-end "$FRAME_END" \
@@ -362,6 +382,9 @@ jobs:
       FOX_BASE_TAG: ${{ inputs.fox_base_tag }}
       MOTION_BLUR: ${{ inputs.motion_blur }}
       QA_ENFORCE: ${{ inputs.qa_enforce }}
+      FRAME_OFFSET: ${{ inputs.frame_offset }}
+      FIRST_ROUND: ${{ inputs.first_round }}
+      JOBS_PER_ROUND: ${{ inputs.jobs_per_round }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Verify round completion & chain next round or assembly
@@ -424,6 +447,9 @@ jobs:
               -f fox_base_tag="$FOX_BASE_TAG" \
               -f motion_blur="$MOTION_BLUR" \
               -f qa_enforce="$QA_ENFORCE" \
+              -f frame_offset="$FRAME_OFFSET" \
+              -f first_round="$FIRST_ROUND" \
+              -f jobs_per_round="$JOBS_PER_ROUND" \
               -f auto_chain=true \
               -f final_release_tag="$FINAL_RELEASE_TAG" \
               -f dry_run="$DRY_RUN"
