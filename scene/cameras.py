@@ -156,6 +156,7 @@ def film_camera_state(frame: float) -> dict:
     radius = 3.4 + (12.6 - 3.4) * wide
     height = 1.30 + (2.45 - 1.30) * wide
     lens = 24.5 + (50.0 - 24.5) * close
+    w_crane = 0.0
     if int(math.floor(cyc)) == WINTER_CYCLE:
         w_low = _win(s, 0.0, 0.60)               # peaks at the winter portrait
         w_crane = _win(s, 0.30, WINTER_VAR_END)  # peaks ~frame 3000
@@ -165,6 +166,8 @@ def film_camera_state(frame: float) -> dict:
         height += -0.50 * w_low + 3.0 * w_crane
     center = FILM_FOX_CENTER.lerp(FILM_ISLAND_CENTER, wide)
     target = FILM_FOX_TARGET.lerp(FILM_ISLAND_TARGET, wide)
+    if w_crane > 0.0:
+        target = target.lerp(FILM_FOX_TARGET - Vector((0.0, 0.0, 0.35)), 0.85 * w_crane)  # keep the fox centred from above
     loc = Vector((center.x + radius * math.cos(az), center.y + radius * math.sin(az), height))
     return {
         "location": loc,
