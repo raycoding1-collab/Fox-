@@ -1,0 +1,67 @@
+name: Merge Patch Segments into a Chunks Release
+
+# Re-rendered gap slots are rendered as smaller sub-chunks on per-slot patch releases (render.yml with
+# frame_offset / jobs_per_round); this job losslessly concatenates them (FFV1 intra, stream copy) into the
+# missing round###_slot##.mkv of the main chunks release, after verifying the frame count.
+
+on:
+  workflow_dispatch:
+    inputs:
+      slots:
+        description: "Comma-separated missing slots of the target round, e.g. 02,06,11,13"
+        required: true
+      round_pad:
+        description: "Target round, zero-padded (e.g. 001)"
+        required: true
+        default: "001"
+      patch_prefix:
+        description: "Patch release tag prefix (slot appended), e.g. render-patch-1080p-s"
+        required: true
+        default: "render-patch-1080p-s"
+      target_tag:
+        description: "Main chunks release tag"
+        required: true
+        default: "render-chunks-1080p-v1"
+      frames_per_slot:
+        description: "Expected frames in each merged slot"
+        required: true
+        default: "44"
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SLOTS: ${{ inputs.slots }}
+      ROUND_PAD: ${{ inputs.round_pad }}
+      PREFIX: ${{ inputs.patch_prefix }}
+      TARGET: ${{ inputs.target_tag }}
+      NFRAMES: ${{ inputs.frames_per_slot }}
+    steps:
+      - name: Install ffmpeg
+        run: |
+          for attempt in 1 2 3 4; do
+            if sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; then break; fi
+            sleep $(( attempt * 20 ))
+          done
+          command -v ffmpeg >/dev/null
+      - name: Merge and publish
+        run: |
+          set -euo pipefail
+          for SS in ${SLOTS//,/ }; do
+            mkdir -p "parts_$SS"
+            gh release download "${PREFIX}${SS}" -R "$GH_REPO" -p 'round*_slot*.mkv' -D "parts_$SS"
+            ls "parts_$SS"/*.mkv | sort | sed "s/^/file '/; s/$/'/" > "list_$SS.txt"
+            OUT="round${ROUND_PAD}_slot${SS}.mkv"
+            ffmpeg -y -loglevel error -f concat -safe 0 -i "list_$SS.txt" -c copy "$OUT"
+            N=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$OUT")
+            PIX=$(ffprobe -v error -select_streams v:0 -show_entries stream=pix_fmt -of csv=p=0 "$OUT")
+            echo "$OUT: $N frames, $PIX, $(du -h "$OUT" | cut -f1)"
+            if [ "$N" != "$NFRAMES" ]; then echo "::error::$OUT has $N frames (expected $NFRAMES)"; exit 1; fi
+            gh release upload "$TARGET" "$OUT" -R "$GH_REPO" --clobber
+          done
