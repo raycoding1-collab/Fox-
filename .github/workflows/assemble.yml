@@ -93,6 +93,11 @@ jobs:
               raise SystemExit(1)
           PY
 
+      - name: Generate the procedural soundtrack and mux it into the H.265 encode
+        run: |
+          audio/mux_soundtrack.sh build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4
+          cp build/audio/white_fox_soundtrack.flac build/deliverables/
+
       - name: Upload H.265 master artifact for verification & publish
         uses: actions/upload-artifact@v4
         with:
@@ -100,6 +105,7 @@ jobs:
           path: |
             build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4
             build/deliverables/segments_d1_h265.json
+            build/deliverables/white_fox_soundtrack.flac
             build/deliverables/disk_a12_h265.json
           retention-days: 7
 
@@ -152,6 +158,10 @@ jobs:
           if not d["pass"]:
               raise SystemExit(1)
           PY
+
+      - name: Generate the procedural soundtrack and mux it into the H.264 encode
+        run: |
+          audio/mux_soundtrack.sh build/deliverables/white_fox_four_seasons_4k_h264.mp4
 
       - name: Upload H.264 delivery artifact for verification & publish
         uses: actions/upload-artifact@v4
@@ -313,6 +323,7 @@ jobs:
           gh release upload "$RELEASE_TAG" -R "$GH_REPO" \
             build/deliverables/white_fox_four_seasons_4k_h265_10bit.mp4 \
             build/deliverables/white_fox_four_seasons_4k_h264.mp4 \
+            build/deliverables/white_fox_soundtrack.flac \
             build/deliverables/segments_d1_h265.json \
             build/deliverables/segments_d1_h264.json \
             build/deliverables/deliverables_d1.json \
