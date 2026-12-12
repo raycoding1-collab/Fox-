@@ -1,12 +1,7 @@
 # Production Progress Log
 
 ## Next action
-**Environment v4.4 (`a871fb7`) answers the Gate 2 Iter 7 critic FAIL (C5 4.0, C6 4.0, C7 5.0, C8 5.0, C10 4.0; A8 rock UV stretch; one A2 spot unverified): real-size Yoshino umbels, serrated veined leaves, natural greens, deeper/living water, lighting, per-boulder UVs. Hero Fox v9 performs (breathing, blinks, ears, tail, head).**
-1. CI on v4.4: `gate2_seasons` + `gate2_orbit` -> package -> Layer B -> Gate 2 Iter 8 critic (reuse the A2 seed/4x persistence test for autumn sky-through-leaf spots).
-2. Full-length 960x540 film preview on v4.4 (`render.yml` 20 x 173 frames, 14 spp, motion blur, `qa_enforce=false`) -> auto `assemble.yml` (dry run) -> draft release `film-preview-540p`.
-3. Gate 3 look-fix evidence (`48881520193`) -> stage -> package -> fresh Gate 3 critic.
-4. Then Gate 4 / Gate 5 evidence on v4.4 + critics; Gate 6 `bench.yml` (motion blur) + rounds projection; Gate 7.
-5. Owner (2026-12-11): accepts the generated fox base mesh; priority is the finished film; keep token use lean.
+**FINAL FILM RENDERING (owner decision 2026-12-12: 1080p now).** `render.yml` run `48905369533` (round 1 of 4, auto-chained) -> `assemble.yml` -> draft release `v1.0.0-1080p` (chunks on `render-chunks-1080p-v1`). Watch each round; if a job fails, re-dispatch the same round (uploaded chunks are skipped). After publishing: rename the release assets to 1080p names, verify the film (A5/A6/D1 reports), report to the owner.
 
 Chronological log of completed tasks, commits, and gate outcomes.
 
