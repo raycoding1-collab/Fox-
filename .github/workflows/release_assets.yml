@@ -1,0 +1,53 @@
+name: Rename / Delete Release Assets
+
+# Small maintenance job for render-chunk releases, e.g. re-ordering segments by name before assembly
+# (stream_assemble.py concatenates round###_slot##.mkv in name order) or retiring superseded segments.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag"
+        required: true
+        default: "render-chunks-1080p-v1"
+      rename:
+        description: "Space-separated old=new asset-name pairs"
+        required: false
+        default: ""
+      delete:
+        description: "Space-separated asset names to delete"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      RENAME: ${{ inputs.rename }}
+      DELETE: ${{ inputs.delete }}
+    steps:
+      - name: Apply renames and deletions
+        run: |
+          set -euo pipefail
+          REL=$(gh api "repos/${GH_REPO}/releases/tags/${TAG}" --jq .id)
+          list() { gh api --paginate "repos/${GH_REPO}/releases/${REL}/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"'; }
+          ASSETS=$(list)
+          id_of() { awk -v n="$1" '$2 == n {print $1}' <<< "$ASSETS"; }
+          for pair in $RENAME; do
+            old="${pair%%=*}"; new="${pair#*=}"; id=$(id_of "$old")
+            if [ -z "$id" ]; then echo "::error::asset $old not found"; exit 1; fi
+            if [ -n "$(id_of "$new")" ]; then echo "::error::target name $new already exists"; exit 1; fi
+            gh api -X PATCH "repos/${GH_REPO}/releases/assets/${id}" -f name="$new" --jq '"renamed '"$old"' -> \(.name)"'
+          done
+          for name in $DELETE; do
+            id=$(id_of "$name")
+            if [ -z "$id" ]; then echo "already absent: $name"; continue; fi
+            gh api -X DELETE "repos/${GH_REPO}/releases/assets/${id}" && echo "deleted $name"
+          done
+          echo "--- assets now:"; list | awk '{print $2}' | sort | sed 's/_slot.*//' | uniq -c
