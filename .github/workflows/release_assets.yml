@@ -35,7 +35,9 @@ jobs:
       - name: Apply renames and deletions
         run: |
           set -euo pipefail
-          REL=$(gh api "repos/${GH_REPO}/releases/tags/${TAG}" --jq .id)
+          # releases/tags/<tag> 404s on drafts, so resolve the id from the full release list.
+          REL=$(gh api --paginate "repos/${GH_REPO}/releases?per_page=100" --jq ".[] | select(.tag_name == \"${TAG}\") | .id" | head -n1)
+          if [ -z "$REL" ]; then echo "::error::release $TAG not found"; exit 1; fi
           list() { gh api --paginate "repos/${GH_REPO}/releases/${REL}/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"'; }
           ASSETS=$(list)
           id_of() { awk -v n="$1" '$2 == n {print $1}' <<< "$ASSETS"; }
